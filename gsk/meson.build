@@ -50,6 +50,7 @@ gsk_public_sources = files([
   'gskroundedclipnode.c',
   'gskroundedrect.c',
   'gskshadownode.c',
+  'gskreclipse.c',
   'gskstroke.c',
   'gskstrokenode.c',
   'gsksubsurfacenode.c',
