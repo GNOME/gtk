@@ -597,6 +597,51 @@ gsk_path_builder_add_rounded_rect (GskPathBuilder       *self,
   gsk_path_builder_add_contour (self, gsk_rounded_rect_contour_new (rect));
 }
 
+void
+gsk_path_builder_add_reclipse (GskPathBuilder    *self,
+                               const GskReclipse *reclipse)
+{
+  g_return_if_fail (self != NULL);
+  g_return_if_fail (reclipse != NULL);
+
+  gsk_path_builder_add_contour (self, gsk_reclipse_contour_new (reclipse));
+}
+
+/**
+ * gsk_path_builder_add_superellipse:
+ * @self: a path builder
+ * @rect: the rounded rectangle
+ * @exponent: (array fixed-size=4): the superellipse exponents for the corner arcs,
+ *     must be >= 0
+ *
+ * Adds a superellipse as a new contour.
+ *
+ * This is a generalized rounded rectangle where the corner shapes are
+ * superellipse arcs with the given exponents instead of ellipse arcs.
+ *
+ * The wikipedia article about [superellipses](https://en.wikipedia.org/wiki/Superellipse)
+ * explains these shapes and has helpful illustrations. The well-known
+ * [squircle](https://en.wikipedia.org/wiki/Squircle) is an example of
+ * a superellipse that has an exponent of 4.
+ *
+ * If the exponent is 2, then a superellipse is just a regular ellipse, and a
+ * generalized rounded rectangle with an exponent of 2 is just a regular rounded
+ * rectangle.
+ *
+ * Since: 4.26
+ */
+void
+gsk_path_builder_add_superellipse (GskPathBuilder       *self,
+                                   const GskRoundedRect *rect,
+                                   const float           exponent[4])
+{
+  g_return_if_fail (self != NULL);
+  g_return_if_fail (rect != NULL);
+  g_return_if_fail (exponent[0] >= 0 && exponent[1] >= 0 && exponent[2] >= 0 && exponent[3] >= 0);
+
+  gsk_path_builder_add_reclipse (self, &GSK_RECLIPSE_INIT_FROM_ROUNDED_RECT (rect, exponent));;
+}
+
 /**
  * gsk_path_builder_add_circle:
  * @self: a path builder

@@ -67,6 +67,11 @@ void                    gsk_path_builder_add_rect               (GskPathBuilder 
 GDK_AVAILABLE_IN_4_14
 void                    gsk_path_builder_add_rounded_rect       (GskPathBuilder         *self,
                                                                  const GskRoundedRect   *rect);
+GDK_AVAILABLE_IN_4_26
+void                    gsk_path_builder_add_superellipse       (GskPathBuilder         *self,
+                                                                 const GskRoundedRect   *rect,
+                                                                 const float             exponent[4]);
+
 GDK_AVAILABLE_IN_4_14
 void                    gsk_path_builder_add_circle             (GskPathBuilder         *self,
                                                                  const graphene_point_t *center,

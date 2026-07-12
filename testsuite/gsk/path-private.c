@@ -578,6 +578,48 @@ test_angles (void)
   gsk_path_unref (path);
 
   builder = gsk_path_builder_new ();
+  gsk_rounded_rect_init_from_rect (&rect, &GRAPHENE_RECT_INIT (0, 0, 20, 20), 5);
+  gsk_path_builder_add_superellipse (builder, &rect, (float[]) { 2, 2, 2, 2 });
+  path = gsk_path_builder_free_to_path (builder);
+  g_assert_true (gsk_path_get_flags (path) == (GSK_PATH_CLOSED | GSK_PATH_OBTUSE | GSK_PATH_SMOOTH));
+  gsk_path_unref (path);
+
+  builder = gsk_path_builder_new ();
+  gsk_rounded_rect_init_from_rect (&rect, &GRAPHENE_RECT_INIT (0, 0, 20, 20), 5);
+  gsk_path_builder_add_superellipse (builder, &rect, (float[]) { 1.5, 1.5, 1.5, 1.5 });
+  path = gsk_path_builder_free_to_path (builder);
+  g_assert_true (gsk_path_get_flags (path) == (GSK_PATH_CLOSED | GSK_PATH_OBTUSE | GSK_PATH_SMOOTH));
+  gsk_path_unref (path);
+
+  builder = gsk_path_builder_new ();
+  gsk_rounded_rect_init_from_rect (&rect, &GRAPHENE_RECT_INIT (0, 0, 20, 20), 5);
+  gsk_path_builder_add_superellipse (builder, &rect, (float[]) { 1, 1, 1, 1 });
+  path = gsk_path_builder_free_to_path (builder);
+  g_assert_true (gsk_path_get_flags (path) == (GSK_PATH_CLOSED | GSK_PATH_FLAT));
+  gsk_path_unref (path);
+
+  builder = gsk_path_builder_new ();
+  gsk_rounded_rect_init_from_rect (&rect, &GRAPHENE_RECT_INIT (0, 0, 20, 20), 5);
+  gsk_path_builder_add_superellipse (builder, &rect, (float[]) { 0.8, 0.8, 0.8, 0.8 });
+  path = gsk_path_builder_free_to_path (builder);
+  g_assert_true (gsk_path_get_flags (path) == (GSK_PATH_CLOSED));
+  gsk_path_unref (path);
+
+  builder = gsk_path_builder_new ();
+  gsk_rounded_rect_init_from_rect (&rect, &GRAPHENE_RECT_INIT (0, 0, 20, 20), 5);
+  gsk_path_builder_add_superellipse (builder, &rect, (float[]) { 0, 0, 0, 0 });
+  path = gsk_path_builder_free_to_path (builder);
+  g_assert_true (gsk_path_get_flags (path) == (GSK_PATH_CLOSED | GSK_PATH_FLAT ));
+  gsk_path_unref (path);
+
+  builder = gsk_path_builder_new ();
+  gsk_rounded_rect_init_from_rect (&rect, &GRAPHENE_RECT_INIT (0, 0, 20, 20), 5);
+  gsk_path_builder_add_superellipse (builder, &rect, (float[]) { INFINITY, INFINITY, INFINITY, INFINITY });
+  path = gsk_path_builder_free_to_path (builder);
+  g_assert_true (gsk_path_get_flags (path) == (GSK_PATH_CLOSED | GSK_PATH_FLAT | GSK_PATH_OBTUSE ));
+  gsk_path_unref (path);
+
+  builder = gsk_path_builder_new ();
   gsk_path_builder_move_to (builder, 5, 5);
   gsk_path_builder_line_to (builder, 10, 10);
   path = gsk_path_builder_free_to_path (builder);

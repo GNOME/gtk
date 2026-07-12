@@ -24,6 +24,7 @@
 
 #include "gskpathopprivate.h"
 #include "gskboundingboxprivate.h"
+#include "gskreclipseprivate.h"
 
 G_BEGIN_DECLS
 
@@ -69,6 +70,8 @@ gboolean                gsk_path_foreach_with_tolerance         (GskPath        
 
 void                    gsk_path_builder_add_contour            (GskPathBuilder         *builder,
                                                                  GskContour             *contour);
+void                    gsk_path_builder_add_reclipse           (GskPathBuilder         *builder,
+                                                                 const GskReclipse      *reclipse);
 
 void                    gsk_path_builder_add_op                 (GskPathBuilder         *builder,
                                                                  GskPathOperation        op,
