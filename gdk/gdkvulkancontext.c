@@ -1037,7 +1037,7 @@ gdk_vulkan_context_frame_complete_fd_cb (gint         fd,
   return G_SOURCE_REMOVE;
 }
 
-static void
+static gboolean
 gdk_vulkan_context_frame_add_fd_completion (GdkVulkanContextFrame *vframe)
 {
   GdkDrawContextFrame *frame = (GdkDrawContextFrame *) vframe;
@@ -1050,13 +1050,23 @@ gdk_vulkan_context_frame_add_fd_completion (GdkVulkanContextFrame *vframe)
       func_vkGetFenceFdKHR = (PFN_vkGetFenceFdKHR) vkGetDeviceProcAddr (display->vk_device, "vkGetFenceFdKHR");
       if (func_vkGetFenceFdKHR)
         {
-          GDK_VK_CHECK (func_vkGetFenceFdKHR, display->vk_device,
-                                              &(VkFenceGetFdInfoKHR) {
-                                                  .sType = VK_STRUCTURE_TYPE_FENCE_GET_FD_INFO_KHR,
-                                                  .fence = vframe->present->vk_fence,
-                                                  .handleType = VK_EXTERNAL_FENCE_HANDLE_TYPE_SYNC_FD_BIT,
-                                              },
-                                              &vframe->completion_fd);
+          VkResult res;
+
+          res = GDK_VK_CHECK (func_vkGetFenceFdKHR, display->vk_device,
+                                                    &(VkFenceGetFdInfoKHR) {
+                                                        .sType = VK_STRUCTURE_TYPE_FENCE_GET_FD_INFO_KHR,
+                                                        .fence = vframe->present->vk_fence,
+                                                        .handleType = VK_EXTERNAL_FENCE_HANDLE_TYPE_SYNC_FD_BIT,
+                                                    },
+                                                    &vframe->completion_fd);
+
+          /* -1 means the fence has already signaled */
+          if (res == VK_SUCCESS && vframe->completion_fd < 0)
+            {
+              gdk_vulkan_present_reset (self, vframe->present);
+              gdk_draw_context_frame_gpu_complete (frame, g_get_monotonic_time_ns ());
+              return TRUE;
+            }
         }
       else
         {
@@ -1071,6 +1081,8 @@ gdk_vulkan_context_frame_add_fd_completion (GdkVulkanContextFrame *vframe)
                                  NULL);
         }
     }
+
+  return FALSE;
 }
 
 #endif
@@ -1117,7 +1129,8 @@ gdk_vulkan_context_frame_add_completion (GdkVulkanContextFrame *vframe)
 {
   vframe->completion_fd = -1;
 #ifdef G_OS_UNIX
-  gdk_vulkan_context_frame_add_fd_completion (vframe);
+  if (gdk_vulkan_context_frame_add_fd_completion (vframe))
+    return;
 #endif
 #ifdef GDK_WINDOWING_WIN32
   if (vframe->completion_source == NULL)
