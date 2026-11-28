@@ -48,6 +48,7 @@
 #endif
 
 #include <glib/gi18n-lib.h>
+#include <errno.h>
 #include <math.h>
 
 #ifdef HAVE_SYNC_FILE
@@ -878,8 +879,10 @@ gdk_vulkan_context_wait_present (GdkVulkanContext *self,
         {
           int res = g_poll (poll_fds, n_polls, -1);
 
+          if (res < 0 && errno == EINTR)
+            continue;
           g_warn_if_fail (res > 0);
-          if (!wait_all || res >= n_polls)
+          if (!wait_all || res <= 0 || res >= n_polls)
             break;
 
           for (i = n_polls; i > 0; i--)
