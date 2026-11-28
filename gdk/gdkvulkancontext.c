@@ -866,7 +866,7 @@ gdk_vulkan_context_wait_present (GdkVulkanContext *self,
         {
           if (presents[i].frame)
             {
-              if (presents[i].frame->completion_fd > 0)
+              if (presents[i].frame->completion_fd >= 0)
                 poll_fds[n_polls++] = (GPollFD) { presents[i].frame->completion_fd, COMPLETION_FD_EVENTS, 0 };
 #ifdef GDK_WINDOWING_WIN32
               else if (presents[i].vk_fence_handle != INVALID_HANDLE_VALUE)
