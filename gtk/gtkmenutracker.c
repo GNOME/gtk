@@ -342,7 +342,6 @@ gtk_menu_tracker_add_items (GtkMenuTracker         *tracker,
 
           *change_point = g_slist_prepend (*change_point, subsection);
           g_free (action_namespace);
-          g_object_unref (submenu);
         }
       else
         {
@@ -407,6 +406,8 @@ gtk_menu_tracker_add_items (GtkMenuTracker         *tracker,
 
           g_object_unref (item);
         }
+
+      g_clear_object (&submenu);
     }
 }
 
