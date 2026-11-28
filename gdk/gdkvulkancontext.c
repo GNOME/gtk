@@ -1576,7 +1576,7 @@ gdk_vulkan_context_surface_detach (GdkDrawContext *context)
 
   vk_device = gdk_vulkan_context_get_device (self);
 
-  gdk_vulkan_context_wait_present (self, priv->presents, G_N_ELEMENTS (priv->presents), FALSE);
+  gdk_vulkan_context_wait_present (self, priv->presents, G_N_ELEMENTS (priv->presents), TRUE);
 
   for (i = 0; i < G_N_ELEMENTS (priv->presents); i++)
     {
