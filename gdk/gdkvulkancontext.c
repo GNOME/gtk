@@ -884,7 +884,7 @@ gdk_vulkan_context_wait_present (GdkVulkanContext *self,
 
           for (i = n_polls; i > 0; i--)
             {
-              if (poll_fds[i - 1].revents == 0)
+              if (poll_fds[i - 1].revents != 0)
                 {
                   if (i < n_polls)
                     poll_fds[i - 1] = poll_fds[n_polls - 1];
