@@ -21,6 +21,7 @@
 
 #include "gtkmediastream.h"
 
+#include "gdk/gdkprivate.h"
 
 /**
  * GtkMediaStream:
@@ -52,6 +53,9 @@ struct _GtkMediaStreamPrivate
   gint64 duration;
   GError *error;
   double volume;
+
+  guint num_continuous_seek;
+  guint continue_after_seek;
 
   guint has_audio : 1;
   guint has_video : 1;
@@ -549,6 +553,7 @@ gtk_media_stream_pause (GtkMediaStream *self)
 
   GTK_MEDIA_STREAM_GET_CLASS (self)->pause (self);
 
+  priv->continue_after_seek = FALSE;
   priv->playing = FALSE;
   g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_PLAYING]);
 }
@@ -722,6 +727,8 @@ gtk_media_stream_get_error (GtkMediaStream *self)
   return priv->error;
 }
 
+#define SEEK_CONTINUOUS_SEEK_TIMEOUT 250
+
 /**
  * gtk_media_stream_seek:
  * @self: a `GtkMediaStream`
@@ -766,6 +773,63 @@ gtk_media_stream_seek (GtkMediaStream *self,
     g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_SEEKING]);
 
   g_object_thaw_notify (G_OBJECT (self));
+}
+
+/**
+ * gtk_media_stream_start_continuous_seek:
+ * @self: a `GtkMediaStream`
+ *
+ * During a continuous seek, the media stream is paused, without changing its
+ * public playing state. This can be used to avoid playback stuttering.
+ *
+ * This functionality is often described as scrubbing.
+ */
+void
+gtk_media_stream_start_continuous_seek (GtkMediaStream *self)
+{
+  GtkMediaStreamPrivate *priv = gtk_media_stream_get_instance_private (self);
+
+  g_return_if_fail (GTK_IS_MEDIA_STREAM (self));
+
+  priv->num_continuous_seek += 1;
+
+  if (priv->num_continuous_seek == 1)
+    priv->continue_after_seek = priv->playing;
+
+  GTK_MEDIA_STREAM_GET_CLASS (self)->pause (self);
+
+  if (!priv->seeking)
+    {
+      priv->seeking = TRUE;
+      g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_SEEKING]);
+    }
+}
+
+/**
+ * gtk_media_stream_stop_continuous_seek:
+ * @self: a `GtkMediaStream`
+ *
+ * Counterpart to [method@Gtk.MediaStream.start_continuous_seek]. A paused
+ * media stream is continued, iff it was playing before the continuous seek.
+ */
+void
+gtk_media_stream_stop_continuous_seek (GtkMediaStream *self)
+{
+  GtkMediaStreamPrivate *priv = gtk_media_stream_get_instance_private (self);
+
+  g_return_if_fail (GTK_IS_MEDIA_STREAM (self));
+  g_return_if_fail (priv->seeking && priv->num_continuous_seek > 0);
+
+  priv->num_continuous_seek -= 1;
+
+  if (priv->num_continuous_seek == 0 && priv->continue_after_seek)
+    {
+      priv->continue_after_seek = FALSE;
+      gtk_media_stream_play (self);
+    }
+
+  priv->seeking = FALSE;
+  g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_SEEKING]);
 }
 
 /**
@@ -1382,8 +1446,11 @@ gtk_media_stream_seek_success (GtkMediaStream *self)
 
   g_object_freeze_notify (G_OBJECT (self));
 
-  priv->seeking = FALSE;
-  g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_SEEKING]);
+  if (priv->num_continuous_seek == 0)
+    {
+      priv->seeking = FALSE;
+      g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_SEEKING]);
+    }
 
   if (priv->ended)
     {
