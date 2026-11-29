@@ -41,6 +41,7 @@ int                _gtk_range_get_stop_positions           (GtkRange      *range
 
 GtkWidget         *gtk_range_get_slider_widget             (GtkRange *range);
 GtkWidget         *gtk_range_get_trough_widget             (GtkRange *range);
+GtkGesture        *gtk_range_get_drag_gesture              (GtkRange *range);
 
 
 void               gtk_range_start_autoscroll              (GtkRange      *range,

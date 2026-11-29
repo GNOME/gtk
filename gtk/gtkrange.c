@@ -3060,6 +3060,14 @@ gtk_range_get_round_digits (GtkRange *range)
   return priv->round_digits;
 }
 
+GtkGesture *
+gtk_range_get_drag_gesture (GtkRange *range)
+{
+  GtkRangePrivate *priv = gtk_range_get_instance_private (range);
+
+  return priv->drag_gesture;
+}
+
 GtkWidget *
 gtk_range_get_slider_widget (GtkRange *range)
 {
