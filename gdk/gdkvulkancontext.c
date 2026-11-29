@@ -48,6 +48,7 @@
 #endif
 
 #include <glib/gi18n-lib.h>
+#include <errno.h>
 #include <math.h>
 
 #ifdef HAVE_SYNC_FILE
@@ -865,7 +866,7 @@ gdk_vulkan_context_wait_present (GdkVulkanContext *self,
         {
           if (presents[i].frame)
             {
-              if (presents[i].frame->completion_fd > 0)
+              if (presents[i].frame->completion_fd >= 0)
                 poll_fds[n_polls++] = (GPollFD) { presents[i].frame->completion_fd, COMPLETION_FD_EVENTS, 0 };
 #ifdef GDK_WINDOWING_WIN32
               else if (presents[i].vk_fence_handle != INVALID_HANDLE_VALUE)
@@ -878,13 +879,15 @@ gdk_vulkan_context_wait_present (GdkVulkanContext *self,
         {
           int res = g_poll (poll_fds, n_polls, -1);
 
+          if (res < 0 && errno == EINTR)
+            continue;
           g_warn_if_fail (res > 0);
-          if (!wait_all || res >= n_polls)
+          if (!wait_all || res <= 0 || res >= n_polls)
             break;
 
           for (i = n_polls; i > 0; i--)
             {
-              if (poll_fds[i - 1].revents == 0)
+              if (poll_fds[i - 1].revents != 0)
                 {
                   if (i < n_polls)
                     poll_fds[i - 1] = poll_fds[n_polls - 1];
@@ -1034,7 +1037,7 @@ gdk_vulkan_context_frame_complete_fd_cb (gint         fd,
   return G_SOURCE_REMOVE;
 }
 
-static void
+static gboolean
 gdk_vulkan_context_frame_add_fd_completion (GdkVulkanContextFrame *vframe)
 {
   GdkDrawContextFrame *frame = (GdkDrawContextFrame *) vframe;
@@ -1047,13 +1050,23 @@ gdk_vulkan_context_frame_add_fd_completion (GdkVulkanContextFrame *vframe)
       func_vkGetFenceFdKHR = (PFN_vkGetFenceFdKHR) vkGetDeviceProcAddr (display->vk_device, "vkGetFenceFdKHR");
       if (func_vkGetFenceFdKHR)
         {
-          GDK_VK_CHECK (func_vkGetFenceFdKHR, display->vk_device,
-                                              &(VkFenceGetFdInfoKHR) {
-                                                  .sType = VK_STRUCTURE_TYPE_FENCE_GET_FD_INFO_KHR,
-                                                  .fence = vframe->present->vk_fence,
-                                                  .handleType = VK_EXTERNAL_FENCE_HANDLE_TYPE_SYNC_FD_BIT,
-                                              },
-                                              &vframe->completion_fd);
+          VkResult res;
+
+          res = GDK_VK_CHECK (func_vkGetFenceFdKHR, display->vk_device,
+                                                    &(VkFenceGetFdInfoKHR) {
+                                                        .sType = VK_STRUCTURE_TYPE_FENCE_GET_FD_INFO_KHR,
+                                                        .fence = vframe->present->vk_fence,
+                                                        .handleType = VK_EXTERNAL_FENCE_HANDLE_TYPE_SYNC_FD_BIT,
+                                                    },
+                                                    &vframe->completion_fd);
+
+          /* -1 means the fence has already signaled */
+          if (res == VK_SUCCESS && vframe->completion_fd < 0)
+            {
+              gdk_vulkan_present_reset (self, vframe->present);
+              gdk_draw_context_frame_gpu_complete (frame, g_get_monotonic_time_ns ());
+              return TRUE;
+            }
         }
       else
         {
@@ -1068,6 +1081,8 @@ gdk_vulkan_context_frame_add_fd_completion (GdkVulkanContextFrame *vframe)
                                  NULL);
         }
     }
+
+  return FALSE;
 }
 
 #endif
@@ -1114,7 +1129,8 @@ gdk_vulkan_context_frame_add_completion (GdkVulkanContextFrame *vframe)
 {
   vframe->completion_fd = -1;
 #ifdef G_OS_UNIX
-  gdk_vulkan_context_frame_add_fd_completion (vframe);
+  if (gdk_vulkan_context_frame_add_fd_completion (vframe))
+    return;
 #endif
 #ifdef GDK_WINDOWING_WIN32
   if (vframe->completion_source == NULL)
@@ -1576,7 +1592,7 @@ gdk_vulkan_context_surface_detach (GdkDrawContext *context)
 
   vk_device = gdk_vulkan_context_get_device (self);
 
-  gdk_vulkan_context_wait_present (self, priv->presents, G_N_ELEMENTS (priv->presents), FALSE);
+  gdk_vulkan_context_wait_present (self, priv->presents, G_N_ELEMENTS (priv->presents), TRUE);
 
   for (i = 0; i < G_N_ELEMENTS (priv->presents); i++)
     {
