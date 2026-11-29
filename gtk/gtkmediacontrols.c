@@ -24,7 +24,9 @@
 #include "gtkadjustment.h"
 #include "gtkbutton.h"
 #include <glib/gi18n-lib.h>
+#include "gtkgesturedrag.h"
 #include "gtklabel.h"
+#include "gtkrangeprivate.h"
 #include "gtkwidgetprivate.h"
 #include "gtkprivate.h"
 
@@ -144,6 +146,22 @@ time_adjustment_changed (GtkAdjustment    *adjustment,
 
   gtk_media_stream_seek (controls->stream,
                          gtk_adjustment_get_value (adjustment) * G_USEC_PER_SEC + 0.5);
+}
+
+static void
+seek_gesture_begin (GtkGesture       *gesture,
+                    GdkEventSequence *sequence,
+                    GtkMediaControls *controls)
+{
+  gtk_media_stream_start_continuous_seek (controls->stream);
+}
+
+static void
+seek_gesture_end (GtkGesture       *gesture,
+                  GdkEventSequence *sequence,
+                  GtkMediaControls *controls)
+{
+  gtk_media_stream_stop_continuous_seek (controls->stream);
 }
 
 static void
@@ -303,7 +321,16 @@ gtk_media_controls_class_init (GtkMediaControlsClass *klass)
 static void
 gtk_media_controls_init (GtkMediaControls *controls)
 {
+  GtkGesture *gesture;
+
   gtk_widget_init_template (GTK_WIDGET (controls));
+
+  /* Enable continous seeking when scale is dragged */
+  gesture = gtk_range_get_drag_gesture (GTK_RANGE (controls->seek_scale));
+  g_signal_connect_object (gesture, "begin", G_CALLBACK (seek_gesture_begin),
+                           controls, G_CONNECT_DEFAULT);
+  g_signal_connect_object (gesture, "end", G_CALLBACK (seek_gesture_end),
+                           controls, G_CONNECT_DEFAULT);
 }
 
 /**
