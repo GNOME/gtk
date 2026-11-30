@@ -205,6 +205,8 @@ check_headers = [
   'sys/sysmacros.h',
   'sys/time.h',
   'unistd.h',
+  'fnmatch.h',
+  'xlocale.h',
 ]
 
 foreach h : check_headers
@@ -228,6 +230,7 @@ check_functions = [
   'sincos',
   'sincosf',
   'memmem',
+  'newlocale',
 ]
 
 foreach func : check_functions
@@ -241,6 +244,19 @@ foreach func : check_functions
                        '#include <fcntl.h>\n' +
                        '#include <math.h>',
                      dependencies: libm)
+    cdata.set('HAVE_' + func.underscorify().to_upper(), 1)
+  endif
+endforeach
+
+# has_function (... dependencies: libm) fails for these
+check_functions2 = [
+  'newlocale',
+  'uselocale',
+]
+
+foreach func : check_functions2
+  if cc.has_function(func,
+                     args: '-D_GNU_SOURCE')
     cdata.set('HAVE_' + func.underscorify().to_upper(), 1)
   endif
 endforeach
