@@ -181,6 +181,7 @@ do_images (GtkWidget *do_widget)
       gtk_box_append (GTK_BOX (vbox), frame);
 
       video = gtk_video_new_for_resource ("/images/gtk-logo.webm");
+      gtk_widget_set_size_request (video, 128, 128);
       gtk_media_stream_set_loop (gtk_video_get_media_stream (GTK_VIDEO (video)), TRUE);
       gtk_frame_set_child (GTK_FRAME (frame), video);
 
