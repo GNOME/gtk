@@ -932,46 +932,38 @@ G_GNUC_END_IGNORE_DEPRECATIONS
 #if GST_GL_HAVE_WINDOW_WIN32 && (GST_GL_HAVE_PLATFORM_WGL || GST_GL_HAVE_PLATFORM_EGL) && defined (GDK_WINDOWING_WIN32)
   if (GDK_IS_WIN32_DISPLAY (display))
     {
-      gboolean is_gles = gdk_gl_context_get_use_es (self->gdk_context);
-      const char *gl_type = is_gles ? "EGL" : "WGL";
+      gpointer display_ptr = NULL;
 
-      platform = is_gles ? GST_GL_PLATFORM_EGL : GST_GL_PLATFORM_WGL;
+#if GST_GL_HAVE_PLATFORM_EGL
+      display_ptr = gdk_win32_display_get_egl_display (display);
+      if (display_ptr != NULL)
+        {
+          GST_DEBUG_OBJECT (self, "got EGL on Win32!");
+          platform = GST_GL_PLATFORM_EGL;
+          self->gst_display = GST_GL_DISPLAY (gst_gl_display_egl_new_with_egl_display (display_ptr));
+        }
+#endif
+      if (display_ptr == NULL) /* keep CLang happy ... */
+        {
+          GST_DEBUG_OBJECT (self, "got WGL on Win32!");
+          platform = GST_GL_PLATFORM_WGL;
+          self->gst_display = gst_gl_display_new_with_type (GST_GL_DISPLAY_TYPE_WIN32);
+        }
+
       gl_api = gst_gl_context_get_current_gl_api (platform, NULL, NULL);
-
-      GST_DEBUG_OBJECT (self, "got %s on Win32!", gl_type);
+      gst_gl_display_filter_gl_api (self->gst_display, gl_api);
 
       gl_handle = gst_gl_context_get_current_gl_context (platform);
 
       if (gl_handle)
         {
-          /*
-           * We must force a win32 GstGL display type and if using desktop GL, the GL_Platform to be WGL
-           * and an appropriate GstGL API depending on the gl_api we receive.  We also ensure that we use
-           * an EGL GstGL API if we are using EGL in GDK.  Envvars are required, unless
-           * gst_gl_display_new_with_type() is available, unfortunately, so that gst_gl_display_new() does
-           * things correctly if we have GstGL built with both EGL and WGL support for the WGL case,
-           * otherwise gst_gl_display_new() will assume an EGL display, which won't work for us
-           */
-
-          if (gl_api & (GST_GL_API_OPENGL3 | GST_GL_API_OPENGL))
-            {
-              self->gst_display = gst_gl_display_new_with_type (GST_GL_DISPLAY_TYPE_WIN32);
-            }
-#if GST_GL_HAVE_PLATFORM_EGL
-          else
-            {
-              gpointer display_ptr = gdk_win32_display_get_egl_display (display);
-              self->gst_display = GST_GL_DISPLAY (gst_gl_display_egl_new_with_egl_display (display_ptr));
-            }
-#endif
-
-          gst_gl_display_filter_gl_api (self->gst_display, gl_api);
           self->gst_gdk_context = gst_gl_context_new_wrapped (self->gst_display, gl_handle, platform, gl_api);
         }
       else
         {
-          GST_ERROR_OBJECT (self, "Failed to get handle from GdkGLContext, not using %s", gl_type);
-	      return FALSE;
+          GST_ERROR_OBJECT (self, "Failed to get handle from GdkGLContext, not using %s",
+                            platform == GST_GL_PLATFORM_EGL ? "EGL" : "WGL");
+          return FALSE;
         }
     }
   else
