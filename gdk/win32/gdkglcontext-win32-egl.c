@@ -48,12 +48,27 @@ typedef struct _GdkWin32GLContextClass    GdkWin32GLContextEGLClass;
 
 G_DEFINE_TYPE (GdkWin32GLContextEGL, gdk_win32_gl_context_egl, GDK_TYPE_WIN32_GL_CONTEXT)
 
+static gboolean
+gdk_win32_gl_context_egl_surface_attach (GdkDrawContext  *context,
+                                         GError         **error)
+{
+  if (!GDK_DRAW_CONTEXT_CLASS (gdk_win32_gl_context_egl_parent_class)->surface_attach (context, error))
+    return FALSE;
+
+  gdk_gl_context_set_egl_native_window (GDK_GL_CONTEXT (context), 
+                                        GDK_WIN32_GL_CONTEXT (context)->handle);
+
+  return TRUE;
+}
+
 static void
 gdk_win32_gl_context_egl_class_init (GdkWin32GLContextClass *klass)
 {
   GdkGLContextClass *context_class = GDK_GL_CONTEXT_CLASS(klass);
+  GdkDrawContextClass *draw_context_class = GDK_DRAW_CONTEXT_CLASS (klass);
 
   context_class->backend_type = GDK_GL_EGL;
+  draw_context_class->surface_attach = gdk_win32_gl_context_egl_surface_attach;
 }
 
 static void
