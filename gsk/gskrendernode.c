@@ -391,10 +391,16 @@ gsk_render_node_draw_full (GskRenderNode *node,
                            cairo_t       *cr,
                            GskCairoData  *data)
 {
+  graphene_rect_t clip;
+
   /* Check that the calling function did pass a correct color state */
   g_assert (data->ccs == gdk_color_state_get_rendering_color_state (data->ccs));
 
   if (cairo_status (cr))
+    return;
+
+  _graphene_rect_init_from_clip_extents (&clip, cr);
+  if (!gsk_rect_intersects (&clip, &node->bounds))
     return;
 
   cairo_save (cr);
