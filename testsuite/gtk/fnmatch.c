@@ -1,6 +1,8 @@
 #include <gtk/gtk.h>
 #include "gtk/gtkprivate.h"
 
+#include <locale.h>
+
 #if !defined(G_OS_WIN32) && !defined(G_WITH_CYGWIN)
 #define DO_ESCAPE 1
 #endif
@@ -157,6 +159,8 @@ test_ci_glob (gconstpointer data)
 int
 main (int argc, char *argv[])
 {
+  setlocale (LC_ALL, "");
+
   (g_test_init) (&argc, &argv, NULL);
 
   for (int i = 0; i < G_N_ELEMENTS (tests); i++)

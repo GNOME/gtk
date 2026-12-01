@@ -1,4 +1,4 @@
-/* Copyright (C) 1991, 1992, 1993 Free Software Foundation, Inc.
+/* Copyright (C) 1991, 1992, 1993 Free Softwutf8are Foundation, Inc.
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -34,6 +34,60 @@
 #include <string.h>
 
 #include <glib.h>
+
+#if defined(G_OS_WIN32) || defined(G_WITH_CYGWIN)
+#define DO_ESCAPE 0
+#else
+#define DO_ESCAPE 1
+#endif
+
+#if defined(HAVE_USELOCALE) && defined(HAVE_NEWLOCALE) && defined(HAVE_FNMATCH_H)
+#include <fnmatch.h>
+#include <locale.h>
+#ifdef HAVE_XLOCALE_H
+#include <xlocale.h>
+#endif
+
+static locale_t
+get_Cutf8_locale (void)
+{
+  static gsize initialized = FALSE;
+  static locale_t Cutf8_locale = NULL;
+
+  if (g_once_init_enter (&initialized))
+    {
+      Cutf8_locale = newlocale (LC_ALL_MASK, "C.utf8", NULL);
+      g_once_init_leave (&initialized, TRUE);
+    }
+
+  return Cutf8_locale;
+}
+
+gboolean
+_gtk_fnmatch (const char *pattern,
+              const char *string,
+              gboolean no_leading_period,
+              gboolean casefold)
+{
+  int flags = FNM_PATHNAME;
+  locale_t old_locale;
+  int ret;
+
+  old_locale = uselocale (get_Cutf8_locale ());
+
+  if (no_leading_period)
+    flags |= FNM_PERIOD;
+  if (casefold)
+    flags |= FNM_CASEFOLD;
+
+  ret = fnmatch (pattern, string, flags);
+
+  uselocale (old_locale);
+
+  return ret == 0;
+}
+
+#else
 
 static gunichar
 get_char (const char **str,
@@ -251,8 +305,20 @@ _gtk_fnmatch (const char *pattern,
 	      gboolean no_leading_period,
               gboolean casefold)
 {
+#ifdef HAVE_FNMATCH
+  int flags = FNM_PATHNAME;
+
+  if (no_leading_period)
+    flags |= FNM_PERIOD;
+  if (casefold)
+    flags |= FNM_CASEFOLD;
+
+  return fnmatch (pattern, string, flags) == 0;
+#else
   return gtk_fnmatch_intern (pattern, string, TRUE, no_leading_period, casefold);
+#endif
 }
+#endif /* !HAVE_FNMATCH */
 
 /* Turn a glob pattern into a case-insensitive one, by replacing
  * alphabetic characters by [xX] ranges.
