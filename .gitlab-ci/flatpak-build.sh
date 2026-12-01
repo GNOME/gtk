@@ -13,7 +13,7 @@ flatpak-builder \
         ${builddir} \
         build-aux/flatpak/${appid}.json
 
-flatpak build ${builddir} meson \
+flatpak build ${builddir} meson setup \
                 --prefix=/app \
                 --libdir=/app/lib \
                 --buildtype=debugoptimized \
