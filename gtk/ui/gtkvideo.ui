@@ -10,24 +10,29 @@
           </object>
         </property>
         <child type="overlay">
-          <object class="GtkImage" id="overlay_icon">
-            <style>
-              <class name="osd"/>
-              <class name="circular"/>
-            </style>
+          <object class="GtkRevealer" id="overlay_revealer">
             <property name="halign">3</property>
             <property name="valign">3</property>
-            <property name="icon-name">media-playback-start-symbolic</property>
-            <property name="icon-size">2</property>
-            <property name="accessible-role">button</property>
-            <accessibility>
-              <property name="label" translatable="yes">Play</property>
-            </accessibility>
-            <child>
-              <object class="GtkGestureClick">
-                <signal name="pressed" handler="overlay_clicked_cb"/>
+            <property name="transition-type">0</property>
+            <property name="child">
+              <object class="GtkImage" id="overlay_icon">
+                <style>
+                  <class name="osd"/>
+                  <class name="circular"/>
+                </style>
+                <property name="icon-name">media-playback-start-symbolic</property>
+                <property name="icon-size">2</property>
+                <property name="accessible-role">button</property>
+                <accessibility>
+                  <property name="label" translatable="yes">Play</property>
+                </accessibility>
+                <child>
+                  <object class="GtkGestureClick">
+                    <signal name="pressed" handler="overlay_clicked_cb"/>
+                  </object>
+                </child>
               </object>
-            </child>
+            </property>
             <layout>
               <property name="measure">1</property>
             </layout>
