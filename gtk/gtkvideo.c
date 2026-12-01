@@ -67,6 +67,7 @@ struct _GtkVideo
 
   GtkWidget *box;
   GtkWidget *video_picture;
+  GtkWidget *overlay_revealer;
   GtkWidget *overlay_icon;
   GtkWidget *controls_revealer;
   GtkWidget *controls;
@@ -460,6 +461,7 @@ gtk_video_class_init (GtkVideoClass *klass)
   gtk_widget_class_set_template_from_resource (widget_class, "/org/gtk/libgtk/ui/gtkvideo.ui");
   gtk_widget_class_bind_template_child (widget_class, GtkVideo, box);
   gtk_widget_class_bind_template_child (widget_class, GtkVideo, video_picture);
+  gtk_widget_class_bind_template_child (widget_class, GtkVideo, overlay_revealer);
   gtk_widget_class_bind_template_child (widget_class, GtkVideo, overlay_icon);
   gtk_widget_class_bind_template_child (widget_class, GtkVideo, controls);
   gtk_widget_class_bind_template_child (widget_class, GtkVideo, controls_revealer);
@@ -654,7 +656,7 @@ gtk_video_update_playing (GtkVideo *self)
 {
   gboolean playing = gtk_video_get_playing (self);
 
-  gtk_widget_set_visible (self->overlay_icon, !playing);
+  gtk_revealer_set_reveal_child (GTK_REVEALER (self->overlay_revealer), !playing);
   gtk_widget_set_cursor (GTK_WIDGET (self), NULL);
   self->cursor_hidden = FALSE;
 }
