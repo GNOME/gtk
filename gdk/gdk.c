@@ -43,6 +43,7 @@
 #include <ctype.h>
 
 #include <fribidi.h>
+#include <libdex.h>
 
 /* GTK has a general architectural assumption that gsize is pointer-sized
  * (equivalent to uintptr_t), making it non-portable to architectures like
@@ -331,6 +332,8 @@ gdk_pre_parse (void)
   GdkFeatures disabled_features;
 
   gdk_initialized = TRUE;
+
+  dex_init ();
 
   gdk_ensure_resources ();
 

@@ -34,6 +34,7 @@ sysprof_req        = '>= 3.38.0'
 vulkan_req         = '>= 1.3'
 gstreamer_req      = '>= 1.28.0'
 gi_req             = '>= 1.84'
+dex_req            = '>= 1.3.alpha'
 
 fs = import('fs')
 gnome = import('gnome')
@@ -533,8 +534,9 @@ if os_win32
   gstd3d12_dep    = dependency('gstreamer-d3d12-1.0', version: gstreamer_req,
                                required: get_option('media-gstreamer'))
 else
-  gstd3d12_dep = dependency('', required: false)
+  gstd3d12_dep    = dependency('', required: false)
 endif
+dex_dep           = dependency('libdex-1', version: dex_req)
 
 if gstplay_dep.found() and gstgl_dep.found() and gstallocators_dep.found()
   cdata.set('HAVE_GSTREAMER', 1)

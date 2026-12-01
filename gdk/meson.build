@@ -239,6 +239,7 @@ gdk_deps = [
   tiff_dep,
   jpeg_dep,
   gst_deps,
+  dex_dep,
 ]
 
 if profiler_enabled
