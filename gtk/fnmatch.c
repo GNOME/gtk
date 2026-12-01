@@ -1,4 +1,4 @@
-/* Copyright (C) 1991, 1992, 1993 Free Softwutf8are Foundation, Inc.
+/* Copyright (C) 1991, 1992, 1993 Free Software Foundation, Inc.
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
