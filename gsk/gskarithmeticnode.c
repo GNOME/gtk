@@ -363,9 +363,23 @@ gsk_arithmetic_node_new (const graphene_rect_t *clip,
   self->factors[2] = factors[2];
   self->factors[3] = factors[3];
 
-  if (factors[3] > 0.0)
+  if (factors[3] != 0)
     {
       node->bounds = *clip;
+    }
+  else if (factors[1] == 0 && factors[2] == 0)
+    {
+      graphene_rect_t child_bounds;
+      graphene_rect_intersection (&first->bounds, &second->bounds, &child_bounds);
+      graphene_rect_intersection (clip, &child_bounds, &node->bounds);
+    }
+  else if (factors[0] == 0 && factors[2] == 0)
+    {
+      node->bounds = first->bounds;
+    }
+  else if (factors[0] == 0 && factors[1] == 0)
+    {
+      node->bounds = second->bounds;
     }
   else
     {

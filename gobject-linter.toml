@@ -137,3 +137,6 @@ ignore = [
   "gdk/win32/wintab.h",
   "gtk/roaring/roaring.h",
 ]
+
+[rules.use_g_strconcat]
+level = "ignore"
