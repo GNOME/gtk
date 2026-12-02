@@ -1002,7 +1002,7 @@ gtk_popover_activate_default (GtkPopover *popover)
   GtkWidget *focus_widget;
 
   focus_widget = gtk_window_get_focus (GTK_WINDOW (gtk_widget_get_root (GTK_WIDGET (popover))));
-  if (!gtk_widget_is_ancestor (focus_widget, GTK_WIDGET (popover)))
+  if (focus_widget != NULL && !gtk_widget_is_ancestor (focus_widget, GTK_WIDGET (popover)))
     focus_widget = NULL;
 
   if (priv->default_widget && gtk_widget_is_sensitive (priv->default_widget) &&
@@ -1165,7 +1165,7 @@ gtk_popover_focus (GtkWidget        *widget,
            * the popover, hence creating an infinite loop below. To avoid this, just
            * say we had focus and stop here.
            */
-          if (!gtk_widget_is_ancestor (p, widget) && p != widget)
+          if (p == NULL || (!gtk_widget_is_ancestor (p, widget) && p != widget))
             return TRUE;
 
           /* Cycle around with (Shift+)Tab */
