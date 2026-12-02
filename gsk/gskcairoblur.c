@@ -143,7 +143,7 @@ gsk_cairo_blur_start_drawing (cairo_t         *cr,
 
   /* Create a larger surface to center the blur. */
   surface = cairo_surface_create_similar_image (cairo_get_target (cr),
-                                                CAIRO_FORMAT_A8,
+                                                CAIRO_FORMAT_ARGB32,
                                                 clip_width,
                                                 clip_height);
   cairo_surface_set_device_scale (surface, x_scale, y_scale);
