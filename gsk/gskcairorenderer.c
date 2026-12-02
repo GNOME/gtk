@@ -95,7 +95,6 @@ typedef struct _GskCairoRenderTask GskCairoRenderTask;
 
 struct _GskCairoRenderTask
 {
-  GskRenderer           *renderer;
   GskRenderNode         *root;
   guchar                *data;
   GdkMemoryLayout        layout;
@@ -156,16 +155,16 @@ gsk_cairo_renderer_render_task (gpointer data)
     }
 }
 
-static GdkTexture *
-gsk_cairo_renderer_render_texture (GskRenderer           *renderer,
-                                   GskRenderNode         *root,
-                                   const graphene_rect_t *viewport)
+static void
+gsk_cairo_renderer_render_threaded (GskRenderNode         *root,
+                                    guchar                *data,
+                                    const GdkMemoryLayout *layout,
+                                    const graphene_rect_t *viewport)
 {
-  GdkTexture *texture;
-  GBytes *bytes;
   GskCairoRenderTask task = {
-    .renderer = renderer,
     .root = root,
+    .data = data,
+    .layout = *layout,
     .viewport = *viewport,
     .tile_width = MAX_TILE_SIZE,
     .tile_height = MAX_TILE_SIZE,
@@ -173,17 +172,6 @@ gsk_cairo_renderer_render_texture (GskRenderer           *renderer,
   };
   guint tiles_x, tiles_y;
 
-  gdk_memory_layout_init (&task.layout,
-                          GDK_MEMORY_DEFAULT,
-                          ceil (viewport->size.width),
-                          ceil (viewport->size.height),
-                          4); /* cairo does 4 byte alignment internally */
-  task.data = g_try_malloc (task.layout.size);
-  if (task.data == NULL)
-    {
-      g_critical ("Image size %zux%zu too large", task.layout.width, task.layout.height);
-      return NULL;
-    }
   tiles_x = (task.layout.width + task.tile_width - 1) / task.tile_width;
   tiles_y = (task.layout.height + task.tile_height - 1) / task.tile_height;
   if (tiles_x * tiles_y < g_get_num_processors ())
@@ -199,10 +187,35 @@ gsk_cairo_renderer_render_texture (GskRenderer           *renderer,
   task.n_tasks = tiles_x * tiles_y;
 
   gdk_parallel_task_run (gsk_cairo_renderer_render_task, &task, task.n_tasks);
+}
 
-  bytes = g_bytes_new_take (task.data, task.layout.size);
+static GdkTexture *
+gsk_cairo_renderer_render_texture (GskRenderer           *renderer,
+                                   GskRenderNode         *root,
+                                   const graphene_rect_t *viewport)
+{
+  GdkMemoryLayout layout;
+  GdkTexture *texture;
+  GBytes *bytes;
+  guchar *data;
+
+  gdk_memory_layout_init (&layout,
+                          GDK_MEMORY_DEFAULT,
+                          ceil (viewport->size.width),
+                          ceil (viewport->size.height),
+                          4); /* cairo does 4 byte alignment internally */
+  data = g_try_malloc (layout.size);
+  if (data == NULL)
+    {
+      g_critical ("Image size %zux%zu too large", layout.width, layout.height);
+      return NULL;
+    }
+
+  gsk_cairo_renderer_render_threaded (root, data, &layout, viewport);
+
+  bytes = g_bytes_new_take (data, layout.size);
   texture = gdk_memory_texture_new_from_layout (bytes,
-                                                &task.layout,
+                                                &layout,
                                                 GDK_COLOR_STATE_SRGB,
                                                 NULL, NULL);
   g_bytes_unref (bytes);
