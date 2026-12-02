@@ -1636,6 +1636,8 @@ gdk_display_init_egl (GdkDisplay  *self,
     epoxy_has_egl_extension (priv->egl_display, "EGL_KHR_gl_colorspace");
   self->have_egl_sync_fd = (major > 1 || minor >= 5) &&
     epoxy_has_egl_extension (priv->egl_display, "EGL_ANDROID_native_fence_sync");
+  self->have_egl_angle_direct_composition =
+    epoxy_has_egl_extension (priv->egl_display, "EGL_ANGLE_direct_composition");
 
   if (self->have_egl_no_config_context)
     {

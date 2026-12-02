@@ -94,6 +94,7 @@
 
 #ifdef GDK_WINDOWING_WIN32
 # include "gdk/win32/gdkwin32.h"
+# include "gdk/win32/gdkdisplay-win32.h"
 #endif
 
 #include <epoxy/gl.h>
@@ -642,6 +643,10 @@ gdk_gl_context_set_egl_native_window (GdkGLContext *self,
     }
 }
 
+#ifndef EGL_DIRECT_COMPOSITION_ANGLE
+#define EGL_DIRECT_COMPOSITION_ANGLE 0x33a5
+#endif
+
 static void
 gdk_gl_context_ensure_egl_surface (GdkGLContext   *self,
                                    GdkMemoryDepth  depth)
@@ -687,6 +692,15 @@ gdk_gl_context_ensure_egl_surface (GdkGLContext   *self,
           surface->is_srgb = TRUE;
         }
 */
+#ifdef GDK_WINDOWING_WIN32
+      if (display->have_egl_angle_direct_composition &&
+          gdk_win32_display_get_dcomp_device (GDK_WIN32_DISPLAY (display)) != NULL)
+        {
+          attribs[i++] = EGL_DIRECT_COMPOSITION_ANGLE;
+          attribs[i++] = EGL_TRUE;
+        }
+#endif
+
       g_assert (i < G_N_ELEMENTS (attribs));
       attribs[i++] = EGL_NONE;
 
