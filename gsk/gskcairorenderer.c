@@ -88,7 +88,7 @@ gsk_cairo_renderer_unrealize (GskRenderer *renderer)
     }
 }
 
-#define MAX_IMAGE_SIZE 16383
+#define MAX_TILE_SIZE 16383
 
 typedef struct _GskCairoRenderTask GskCairoRenderTask;
 
@@ -100,6 +100,8 @@ struct _GskCairoRenderTask
   GdkMemoryLayout        layout;
   graphene_rect_t        viewport;
   guint                  n_tasks;
+  gsize                  tile_width;
+  gsize                  tile_height;
 
   int                    n_done;
 };
@@ -110,7 +112,7 @@ gsk_cairo_renderer_render_task (gpointer data)
   GskCairoRenderTask *task = data;
   guint i, tasks_per_row;
 
-  tasks_per_row = (task->layout.width + MAX_IMAGE_SIZE - 1) / MAX_IMAGE_SIZE;
+  tasks_per_row = (task->layout.width + task->tile_width - 1) / task->tile_width;
 
   for (i = g_atomic_int_add (&task->n_done, 1);
        i < task->n_tasks;
@@ -123,16 +125,16 @@ gsk_cairo_renderer_render_task (gpointer data)
 
       x = i % tasks_per_row;
       y = i / tasks_per_row;
-      x *= MAX_IMAGE_SIZE;
-      y *= MAX_IMAGE_SIZE;
+      x *= task->tile_width;
+      y *= task->tile_height;
 
       gdk_memory_layout_init_sublayout (&sub,
                                         &task->layout,
                                         &(cairo_rectangle_int_t) {
                                             x,
                                             y,
-                                            MIN (MAX_IMAGE_SIZE, task->layout.width - x),
-                                            MIN (MAX_IMAGE_SIZE, task->layout.height - y)
+                                            MIN (task->tile_width, task->layout.width - x),
+                                            MIN (task->tile_height, task->layout.height - y)
                                         });
       surface = cairo_image_surface_create_for_data (task->data + sub.planes[0].offset,
                                                      CAIRO_FORMAT_ARGB32,
@@ -164,6 +166,8 @@ gsk_cairo_renderer_render_texture (GskRenderer           *renderer,
     .renderer = renderer,
     .root = root,
     .viewport = *viewport,
+    .tile_width = MAX_TILE_SIZE,
+    .tile_height = MAX_TILE_SIZE,
     .n_done = 0,
   };
 
@@ -178,8 +182,8 @@ gsk_cairo_renderer_render_texture (GskRenderer           *renderer,
       g_critical ("Image size %zux%zu too large", task.layout.width, task.layout.height);
       return NULL;
     }
-  task.n_tasks = ((task.layout.width + MAX_IMAGE_SIZE - 1) / MAX_IMAGE_SIZE) * 
-                 ((task.layout.height + MAX_IMAGE_SIZE - 1) / MAX_IMAGE_SIZE);
+  task.n_tasks = ((task.layout.width + task.tile_width - 1) / task.tile_width) * 
+                 ((task.layout.height + task.tile_height - 1) / task.tile_height);
 
   gdk_parallel_task_run (gsk_cairo_renderer_render_task, &task, task.n_tasks);
 
