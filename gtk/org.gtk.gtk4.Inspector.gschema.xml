@@ -36,5 +36,73 @@
     </key>
   </schema>
 
+  <schema id="org.gtk.gtk4.Inspector.Overlays" path='/org/gtk/gtk4/inspector/overlays/'>
+    <key name='layout' type='b'>
+      <default>false</default>
+      <summary>Show layout overlay</summary>
+      <description>
+        If this setting is true, the inspector will show layout information
+        as an overlay.
+      </description>
+    </key>
+    <key name='updates' type='b'>
+      <default>false</default>
+      <summary>Show updates overlay</summary>
+      <description>
+        If this setting is true, the inspector will show updates information
+        as an overlay.
+      </description>
+    </key>
+    <key name='fps' type='b'>
+      <default>false</default>
+      <summary>Show fps overlay</summary>
+      <description>
+        If this setting is true, the inspector will show the fps overlay.
+      </description>
+    </key>
+    <key name='focus' type='b'>
+      <default>false</default>
+      <summary>Show focus overlay</summary>
+      <description>
+        If this setting is true, the inspector will show the focus overlay.
+      </description>
+    </key>
+    <key name='a11y' type='b'>
+      <default>false</default>
+      <summary>Show a11y overlay</summary>
+      <description>
+        If this setting is true, the inspector will show the accessibility overlay.
+      </description>
+    </key>
+    <key name='baselines' type='b'>
+      <default>false</default>
+      <summary>Show baseline overlay</summary>
+      <description>
+        If this setting is true, the inspector will show the baseline overlay.
+      </description>
+    </key>
+    <key name='frametimes' type='b'>
+      <default>false</default>
+      <summary>Show frame times overlay</summary>
+      <description>
+        If this setting is true, the inspector will show the frame times overlay.
+      </description>
+    </key>
+    <key name='fallback' type='b'>
+      <default>false</default>
+      <summary>Highlight fallback rendering</summary>
+      <description>
+        If this setting is true, the inspector will highlight cairo rendering.
+      </description>
+    </key>
+    <key name='offload' type='b'>
+      <default>false</default>
+      <summary>Show offload overlay</summary>
+      <description>
+        If this setting is true, the inspector will show the graphics offload overlay.
+      </description>
+    </key>
+  </schema>
+
 </schemalist>
 

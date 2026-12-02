@@ -121,6 +121,8 @@ struct _GtkInspectorVisual
 
   GdkDisplay *display;
   GtkSettings *settings;
+
+  GSettings *gsettings;
 };
 
 typedef struct _GtkInspectorVisualClass
@@ -1236,7 +1238,29 @@ inspect_inspector (GtkButton          *button,
 static void
 gtk_inspector_visual_init (GtkInspectorVisual *vis)
 {
+  GSettingsSchema *schema;
+
   gtk_widget_init_template (GTK_WIDGET (vis));
+
+  schema = g_settings_schema_source_lookup (g_settings_schema_source_get_default (),
+                                            "org.gtk.gtk4.Inspector.Overlays",
+                                            TRUE);
+  if (schema)
+    {
+      vis->gsettings = g_settings_new_full (schema, NULL, NULL);
+
+      g_settings_bind (vis->gsettings, "layout", vis->layout_switch, "active", G_SETTINGS_BIND_DEFAULT);
+      g_settings_bind (vis->gsettings, "updates", vis->updates_switch, "active", G_SETTINGS_BIND_DEFAULT);
+      g_settings_bind (vis->gsettings, "fps", vis->fps_switch, "active", G_SETTINGS_BIND_DEFAULT);
+      g_settings_bind (vis->gsettings, "focus", vis->focus_switch, "active", G_SETTINGS_BIND_DEFAULT);
+      g_settings_bind (vis->gsettings, "a11y", vis->a11y_switch, "active", G_SETTINGS_BIND_DEFAULT);
+      g_settings_bind (vis->gsettings, "baselines", vis->baselines_switch, "active", G_SETTINGS_BIND_DEFAULT);
+      g_settings_bind (vis->gsettings, "frametimes", vis->frametime_switch, "active", G_SETTINGS_BIND_DEFAULT);
+      g_settings_bind (vis->gsettings, "fallback", vis->cairo_switch, "active", G_SETTINGS_BIND_DEFAULT);
+      g_settings_bind (vis->gsettings, "offload", vis->subsurface_switch, "active", G_SETTINGS_BIND_DEFAULT);
+
+      g_settings_schema_unref (schema);
+    }
 }
 
 static void
@@ -1252,6 +1276,21 @@ gtk_inspector_visual_constructed (GObject *object)
   g_signal_connect (vis->visual_box, "row-activated", G_CALLBACK (row_activated), vis);
   g_signal_connect (vis->debug_box, "row-activated", G_CALLBACK (row_activated), vis);
   g_signal_connect (vis->misc_box, "row-activated", G_CALLBACK (row_activated), vis);
+}
+
+static void
+gtk_inspector_visual_root (GtkWidget *widget)
+{
+  GtkInspectorVisual *vis = GTK_INSPECTOR_VISUAL (widget);
+
+  GTK_WIDGET_CLASS (gtk_inspector_visual_parent_class)->root (widget);
+
+  layout_activate (GTK_SWITCH (vis->layout_switch), NULL, vis);
+  updates_activate (GTK_SWITCH (vis->updates_switch), NULL, vis);
+  fps_activate (GTK_SWITCH (vis->fps_switch), NULL, vis);
+  focus_activate (GTK_SWITCH (vis->focus_switch), NULL, vis);
+  a11y_activate (GTK_SWITCH (vis->a11y_switch), NULL, vis);
+  baselines_activate (GTK_SWITCH (vis->baselines_switch), NULL, vis);
 }
 
 static void
@@ -1285,6 +1324,12 @@ gtk_inspector_visual_unroot (GtkWidget *widget)
       gtk_inspector_window_remove_overlay (iw, vis->a11y_overlay);
       vis->a11y_overlay = NULL;
     }
+  if (vis->baseline_overlay)
+    {
+      gtk_inspector_window_remove_overlay (iw, vis->baseline_overlay);
+      vis->baseline_overlay = NULL;
+    }
+
 
   GTK_WIDGET_CLASS (gtk_inspector_visual_parent_class)->unroot (widget);
 }
@@ -1295,6 +1340,8 @@ gtk_inspector_visual_dispose (GObject *object)
   GtkInspectorVisual *vis = GTK_INSPECTOR_VISUAL (object);
 
   gtk_widget_dispose_template (GTK_WIDGET (vis), GTK_TYPE_INSPECTOR_VISUAL);
+
+  g_clear_object (&vis->gsettings);
 
   G_OBJECT_CLASS (gtk_inspector_visual_parent_class)->dispose (object);
 }
@@ -1308,6 +1355,7 @@ gtk_inspector_visual_class_init (GtkInspectorVisualClass *klass)
   object_class->constructed = gtk_inspector_visual_constructed;
   object_class->dispose = gtk_inspector_visual_dispose;
 
+  widget_class->root = gtk_inspector_visual_root;
   widget_class->unroot = gtk_inspector_visual_unroot;
 
   gtk_widget_class_set_template_from_resource (widget_class, "/org/gtk/libgtk/inspector/visual.ui");
