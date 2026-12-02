@@ -29,6 +29,7 @@
 #include "gdk/gdkcairocontextprivate.h"
 #include "gdk/gdkdrawcontextprivate.h"
 #include "gdk/gdkmemorytextureprivate.h"
+#include "gdk/gdkparalleltaskprivate.h"
 #include "gdk/gdktextureprivate.h"
 
 typedef struct {
@@ -87,30 +88,69 @@ gsk_cairo_renderer_unrealize (GskRenderer *renderer)
     }
 }
 
-static void
-gsk_cairo_renderer_render_into (GskRenderer           *renderer,
-                                GskRenderNode         *root,
-                                guchar                *data,
-                                const GdkMemoryLayout *layout,
-                                const graphene_rect_t *viewport)
+#define MAX_IMAGE_SIZE 16383
+
+typedef struct _GskCairoRenderTask GskCairoRenderTask;
+
+struct _GskCairoRenderTask
 {
-  cairo_surface_t *surface;
-  cairo_t *cr;
+  GskRenderer           *renderer;
+  GskRenderNode         *root;
+  guchar                *data;
+  GdkMemoryLayout        layout;
+  graphene_rect_t        viewport;
+  guint                  n_tasks;
 
-  g_assert (layout->format == GDK_MEMORY_DEFAULT);
+  int                    n_done;
+};
 
-  surface = cairo_image_surface_create_for_data (data + layout->planes[0].offset,
-                                                 CAIRO_FORMAT_ARGB32,
-                                                 layout->width, layout->height,
-                                                 layout->planes[0].stride);
+static void
+gsk_cairo_renderer_render_task (gpointer data)
+{
+  GskCairoRenderTask *task = data;
+  guint i, tasks_per_row;
 
-  cr = cairo_create (surface);
-  cairo_translate (cr, - viewport->origin.x, - viewport->origin.y);
-  gsk_render_node_draw_with_color_state (root, cr, GDK_COLOR_STATE_SRGB);
-  cairo_destroy (cr);
+  tasks_per_row = (task->layout.width + MAX_IMAGE_SIZE - 1) / MAX_IMAGE_SIZE;
 
-  cairo_surface_finish (surface);
-  cairo_surface_destroy (surface);
+  for (i = g_atomic_int_add (&task->n_done, 1);
+       i < task->n_tasks;
+       i = g_atomic_int_add (&task->n_done, 1))
+    {
+      GdkMemoryLayout sub;
+      cairo_surface_t *surface;
+      cairo_t *cr;
+      guint x, y;
+
+      x = i % tasks_per_row;
+      y = i / tasks_per_row;
+      x *= MAX_IMAGE_SIZE;
+      y *= MAX_IMAGE_SIZE;
+
+      gdk_memory_layout_init_sublayout (&sub,
+                                        &task->layout,
+                                        &(cairo_rectangle_int_t) {
+                                            x,
+                                            y,
+                                            MIN (MAX_IMAGE_SIZE, task->layout.width - x),
+                                            MIN (MAX_IMAGE_SIZE, task->layout.height - y)
+                                        });
+      surface = cairo_image_surface_create_for_data (task->data + sub.planes[0].offset,
+                                                     CAIRO_FORMAT_ARGB32,
+                                                     sub.width, sub.height,
+                                                     sub.planes[0].stride);
+
+      cr = cairo_create (surface);
+      cairo_translate (cr, - (float) x, - (float) y);
+      cairo_translate (cr, - task->viewport.origin.x, - task->viewport.origin.y);
+      cairo_set_operator (cr, CAIRO_OPERATOR_CLEAR);
+      cairo_paint (cr);
+      cairo_set_operator (cr, CAIRO_OPERATOR_OVER);
+      gsk_render_node_draw_with_color_state (task->root, cr, GDK_COLOR_STATE_SRGB);
+      cairo_destroy (cr);
+
+      cairo_surface_finish (surface);
+      cairo_surface_destroy (surface);
+    }
 }
 
 static GdkTexture *
@@ -119,53 +159,33 @@ gsk_cairo_renderer_render_texture (GskRenderer           *renderer,
                                    const graphene_rect_t *viewport)
 {
   GdkTexture *texture;
-  GdkMemoryLayout layout;
-  gsize x, y;
   GBytes *bytes;
-  guchar *data;
-  /* limit from cairo's source code */
-#define MAX_IMAGE_SIZE 16383
+  GskCairoRenderTask task = {
+    .renderer = renderer,
+    .root = root,
+    .viewport = *viewport,
+    .n_done = 0,
+  };
 
-  gdk_memory_layout_init (&layout,
+  gdk_memory_layout_init (&task.layout,
                           GDK_MEMORY_DEFAULT,
                           ceil (viewport->size.width),
                           ceil (viewport->size.height),
                           4); /* cairo does 4 byte alignment internally */
-
-  data = g_try_malloc (layout.size);
-  if (data == NULL)
+  task.data = g_try_malloc (task.layout.size);
+  if (task.data == NULL)
     {
-      g_critical ("Image size %zux%zu too large", layout.width, layout.height);
+      g_critical ("Image size %zux%zu too large", task.layout.width, task.layout.height);
       return NULL;
     }
+  task.n_tasks = ((task.layout.width + MAX_IMAGE_SIZE - 1) / MAX_IMAGE_SIZE) * 
+                 ((task.layout.height + MAX_IMAGE_SIZE - 1) / MAX_IMAGE_SIZE);
 
-  for (y = 0; y < layout.height; y += MAX_IMAGE_SIZE)
-    {
-      for (x = 0; x < layout.width; x += MAX_IMAGE_SIZE)
-        {
-          GdkMemoryLayout sub;
+  gdk_parallel_task_run (gsk_cairo_renderer_render_task, &task, task.n_tasks);
 
-          gdk_memory_layout_init_sublayout (&sub,
-                                            &layout,
-                                            &(cairo_rectangle_int_t) {
-                                                x,
-                                                y,
-                                                MIN (MAX_IMAGE_SIZE, layout.width - x),
-                                                MIN (MAX_IMAGE_SIZE, layout.height - y)
-                                            });
-          gsk_cairo_renderer_render_into (renderer,
-                                          root,
-                                          data,
-                                          &sub,
-                                          &GRAPHENE_RECT_INIT (x, y,
-                                                               MIN (MAX_IMAGE_SIZE, viewport->size.width - x),
-                                                               MIN (MAX_IMAGE_SIZE, viewport->size.height - y)));
-        }
-    }
-
-  bytes = g_bytes_new_take (data, layout.size);
+  bytes = g_bytes_new_take (task.data, task.layout.size);
   texture = gdk_memory_texture_new_from_layout (bytes,
-                                                &layout,
+                                                &task.layout,
                                                 GDK_COLOR_STATE_SRGB,
                                                 NULL, NULL);
   g_bytes_unref (bytes);
