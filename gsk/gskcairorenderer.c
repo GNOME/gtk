@@ -98,7 +98,9 @@ struct _GskCairoRenderTask
   GskRenderNode         *root;
   guchar                *data;
   GdkMemoryLayout        layout;
-  graphene_rect_t        viewport;
+  const cairo_region_t  *clip;
+  graphene_point_t       offset;
+  graphene_size_t        scale;
   guint                  n_tasks;
   gsize                  tile_width;
   gsize                  tile_height;
@@ -143,11 +145,18 @@ gsk_cairo_renderer_render_task (gpointer data)
 
       cr = cairo_create (surface);
       cairo_translate (cr, - (float) x, - (float) y);
-      cairo_translate (cr, - task->viewport.origin.x, - task->viewport.origin.y);
+      if (task->clip)
+        {
+          gdk_cairo_region (cr, task->clip);
+          cairo_clip (cr);
+        }
+      cairo_translate (cr, - task->offset.x, - task->offset.y);
+      cairo_scale (cr, task->scale.width, task->scale.height);
       cairo_set_operator (cr, CAIRO_OPERATOR_CLEAR);
       cairo_paint (cr);
       cairo_set_operator (cr, CAIRO_OPERATOR_OVER);
-      gsk_render_node_draw_with_color_state (task->root, cr, GDK_COLOR_STATE_SRGB);
+      if (task->root)
+        gsk_render_node_draw_with_color_state (task->root, cr, GDK_COLOR_STATE_SRGB);
       cairo_destroy (cr);
 
       cairo_surface_finish (surface);
@@ -156,16 +165,20 @@ gsk_cairo_renderer_render_task (gpointer data)
 }
 
 static void
-gsk_cairo_renderer_render_threaded (GskRenderNode         *root,
-                                    guchar                *data,
-                                    const GdkMemoryLayout *layout,
-                                    const graphene_rect_t *viewport)
+gsk_cairo_renderer_render_threaded (GskRenderNode          *root,
+                                    guchar                 *data,
+                                    const GdkMemoryLayout  *layout,
+                                    const cairo_region_t   *clip,
+                                    const graphene_point_t *offset,
+                                    const graphene_size_t  *scale)
 {
   GskCairoRenderTask task = {
     .root = root,
     .data = data,
     .layout = *layout,
-    .viewport = *viewport,
+    .clip = clip,
+    .offset = *offset,
+    .scale = *scale,
     .tile_width = MAX_TILE_SIZE,
     .tile_height = MAX_TILE_SIZE,
     .n_done = 0,
@@ -211,7 +224,12 @@ gsk_cairo_renderer_render_texture (GskRenderer           *renderer,
       return NULL;
     }
 
-  gsk_cairo_renderer_render_threaded (root, data, &layout, viewport);
+  gsk_cairo_renderer_render_threaded (root,
+                                      data,
+                                      &layout,
+                                      NULL,
+                                      &viewport->origin,
+                                      &GRAPHENE_SIZE_INIT (1, 1));
 
   bytes = g_bytes_new_take (data, layout.size);
   texture = gdk_memory_texture_new_from_layout (bytes,
