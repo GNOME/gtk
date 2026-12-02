@@ -25,8 +25,9 @@
 #include "gskdebugprivate.h"
 #include "gskrendererprivate.h"
 #include "gskrendernodeprivate.h"
-#include "gdk/gdkcolorstateprivate.h"
 #include "gdk/gdkcairocontextprivate.h"
+#include "gdk/gdkcairoprivate.h"
+#include "gdk/gdkcolorstateprivate.h"
 #include "gdk/gdkdrawcontextprivate.h"
 #include "gdk/gdkmemorytextureprivate.h"
 #include "gdk/gdkparalleltaskprivate.h"
@@ -249,7 +250,7 @@ gsk_cairo_renderer_render (GskRenderer          *renderer,
   GdkDrawContext *draw_context;
   GdkDrawContextFrame *frame;
   GdkCairoContextFrame *cframe;
-  cairo_t *cr;
+  cairo_surface_t *surface;
   float scale;
 
   draw_context = GDK_DRAW_CONTEXT (self->cairo_context);
@@ -260,24 +261,19 @@ gsk_cairo_renderer_render (GskRenderer          *renderer,
                                              region);
   cframe = (GdkCairoContextFrame *) frame;
 
-  cr = cairo_create (gdk_cairo_context_frame_get_surface (cframe));
-
-  gdk_cairo_region (cr, gdk_draw_context_frame_get_damage (frame));
-  cairo_clip (cr);
-
-  cairo_set_operator (cr, CAIRO_OPERATOR_CLEAR);
-  cairo_paint (cr);
-  cairo_set_operator (cr, CAIRO_OPERATOR_OVER);
-
+  surface = gdk_cairo_context_frame_get_surface (cframe);
   scale = gdk_surface_get_scale (gdk_draw_context_get_surface (draw_context));
-  cairo_scale (cr, scale, scale);
 
-  g_return_if_fail (cr != NULL);
-
-  if (root)
-    gsk_render_node_draw_with_color_state (root, cr, gdk_draw_context_frame_get_color_state (frame));
-
-  cairo_destroy (cr);
+  gsk_cairo_renderer_render_threaded (root,
+                                      cairo_image_surface_get_data (surface),
+                                      &GDK_MEMORY_LAYOUT_SIMPLE (
+                                          gdk_cairo_format_to_memory_format (cairo_image_surface_get_format (surface)),
+                                          cairo_image_surface_get_width (surface),
+                                          cairo_image_surface_get_height (surface),
+                                          cairo_image_surface_get_stride (surface)),
+                                      gdk_draw_context_frame_get_damage (frame),
+                                      &GRAPHENE_POINT_INIT (0, 0),
+                                      &GRAPHENE_SIZE_INIT (scale, scale));
 
   gdk_draw_context_end_frame_full (GDK_DRAW_CONTEXT (self->cairo_context), NULL);
 }
