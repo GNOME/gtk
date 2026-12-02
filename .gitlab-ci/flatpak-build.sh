@@ -7,13 +7,16 @@ appid=$1
 builddir=flatpak_app
 repodir=repo
 
+echo "Using $(flatpak --version), $(flatpak-builder --version)"
+
 flatpak-builder \
         --user --disable-rofiles-fuse \
         --stop-at=gtk \
         ${builddir} \
         build-aux/flatpak/${appid}.json
 
-flatpak build ${builddir} meson setup \
+flatpak build --filesystem=host ${builddir} \
+        meson setup \
                 --prefix=/app \
                 --libdir=/app/lib \
                 --buildtype=debugoptimized \
@@ -25,9 +28,11 @@ flatpak build ${builddir} meson setup \
                 -Dintrospection=disabled \
                 -Dbuild-demos=true \
                 -Dprofile=devel \
-                _flatpak_build
+                _flatpak_build $(pwd)
 
-flatpak build --env=CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA ${builddir} ninja -C _flatpak_build install
+flatpak build --env=CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA \
+              --filesystem=host ${builddir} \
+        ninja -C _flatpak_build install
 
 flatpak-builder \
         --user --disable-rofiles-fuse \
