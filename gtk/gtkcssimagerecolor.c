@@ -480,3 +480,17 @@ static void
 _gtk_css_image_recolor_init (GtkCssImageRecolor *image_recolor)
 {
 }
+
+GtkCssImage *
+gtk_css_image_recolor_new (GFile *file)
+{
+  GtkCssImageRecolor *img;
+
+  img = g_object_new (GTK_TYPE_CSS_IMAGE_RECOLOR, NULL);
+
+  img->file = g_object_ref (file);
+  img->color = gtk_css_color_value_new_current_color ();
+  img->palette = gtk_css_palette_value_new_default ();
+
+  return GTK_CSS_IMAGE (img);
+}
