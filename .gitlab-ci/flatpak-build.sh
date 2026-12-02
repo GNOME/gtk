@@ -7,6 +7,8 @@ appid=$1
 builddir=flatpak_app
 repodir=repo
 
+echo "Using $(flatpak --version), $(flatpak-builder --version)"
+
 flatpak-builder \
         --user --disable-rofiles-fuse \
         --stop-at=gtk \
