@@ -4302,7 +4302,7 @@ cups_parse_user_options (const char     *filename,
                          cups_option_t **options)
 {
   FILE *fp;
-  char line[1024], *lineptr, *name;
+  char line[8192], *lineptr, *name;
 
   if ((fp = g_fopen (filename, "r")) == NULL)
     return num_options;
