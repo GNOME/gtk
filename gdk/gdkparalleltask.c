@@ -93,6 +93,16 @@ gdk_parallel_task_run (GdkTaskFunc task_func,
 
   gdk_parallel_task_thread_func (&task, NULL);
 
+G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+  while (g_atomic_int_get (&task.n_running_tasks) > 0)
+    {
+      if (g_thread_pool_remove (pool, &task))
+        g_atomic_int_add (&task.n_running_tasks, -1);
+      else
+        break;
+    }
+G_GNUC_END_IGNORE_DEPRECATIONS
+
   while (g_atomic_int_get (&task.n_running_tasks) > 0)
     g_thread_yield ();
 }
