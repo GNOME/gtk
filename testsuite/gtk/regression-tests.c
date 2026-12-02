@@ -148,6 +148,60 @@ test_text_view_detached_layout_cursor (void)
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
+static void
+test_popover_popup_without_focus (void)
+{
+  GtkWidget *window = gtk_window_new ();
+  GtkWidget *label = gtk_label_new ("Anchor");
+  GtkWidget *popover = gtk_popover_new ();
+
+  gtk_popover_set_child (GTK_POPOVER (popover), gtk_label_new ("Content"));
+  gtk_widget_set_parent (popover, label);
+  gtk_window_set_child (GTK_WINDOW (window), label);
+  gtk_window_present (GTK_WINDOW (window));
+  gtk_test_widget_wait_for_draw (label);
+  g_assert_null (gtk_window_get_focus (GTK_WINDOW (window)));
+
+  gtk_popover_popup (GTK_POPOVER (popover));
+  g_assert_true (gtk_widget_get_visible (popover));
+  g_assert_null (gtk_window_get_focus (GTK_WINDOW (window)));
+
+  gtk_widget_unparent (popover);
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
+static void
+count_activate (GtkWidget *button,
+                gpointer   data)
+{
+  int *count = data;
+
+  (*count)++;
+}
+
+static void
+test_popover_activate_default_without_focus (void)
+{
+  GtkWidget *window = gtk_window_new ();
+  GtkWidget *label = gtk_label_new ("Anchor");
+  GtkWidget *popover = gtk_popover_new ();
+  GtkWidget *button = gtk_button_new_with_label ("Default");
+  int activated = 0;
+
+  g_signal_connect (button, "activate", G_CALLBACK (count_activate), &activated);
+  gtk_popover_set_child (GTK_POPOVER (popover), button);
+  gtk_popover_set_default_widget (GTK_POPOVER (popover), button);
+  gtk_widget_set_parent (popover, label);
+  gtk_window_set_child (GTK_WINDOW (window), label);
+  g_assert_null (gtk_window_get_focus (GTK_WINDOW (window)));
+
+  g_signal_emit_by_name (popover, "activate-default");
+  g_assert_cmpint (activated, ==, 1);
+
+  gtk_widget_unparent (popover);
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -159,6 +213,8 @@ main (int argc, char *argv[])
   g_test_add_data_func ("/regression/textview/reset-buffer", NULL, test_text_view_reset_buffer);
   g_test_add_data_func ("/regression/textview/reset-buffer-property", GINT_TO_POINTER (1), test_text_view_reset_buffer);
   g_test_add_func ("/regression/textview/detached-layout-cursor", test_text_view_detached_layout_cursor);
+  g_test_add_func ("/regression/popover/popup-without-focus", test_popover_popup_without_focus);
+  g_test_add_func ("/regression/popover/activate-default-without-focus", test_popover_activate_default_without_focus);
 
   return g_test_run ();
 }
