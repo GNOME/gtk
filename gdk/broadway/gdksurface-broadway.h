@@ -58,7 +58,7 @@ struct _GdkBroadwaySurface
   int pre_maximize_width;
   int pre_maximize_height;
 
-  GSList *pending_frames;
+  GHashTable *pending_frames;
 
   gboolean dirty;
   gboolean last_synced;

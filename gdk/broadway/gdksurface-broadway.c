@@ -192,6 +192,7 @@ queue_flush (GdkSurface *surface)
 static void
 gdk_broadway_surface_init (GdkBroadwaySurface *impl)
 {
+  impl->pending_frames = g_hash_table_new (NULL, NULL);
 }
 
 static void
@@ -201,21 +202,13 @@ gdk_broadway_surface_submit_frame (GdkSurface          *surface,
   GdkBroadwaySurface *impl = GDK_BROADWAY_SURFACE (surface);
   GdkDisplay *display = gdk_surface_get_display (surface);
   GdkBroadwayDisplay *broadway_display = GDK_BROADWAY_DISPLAY (display);
+  guint32 tag = _gdk_display_get_next_serial (display);
 
-  impl->pending_frames = g_slist_prepend (impl->pending_frames, frame);
+  g_hash_table_insert (impl->pending_frames, GUINT_TO_POINTER (tag), frame);
 
-  _gdk_broadway_server_roundtrip (broadway_display->server, impl->id, _gdk_display_get_next_serial (display));
+  _gdk_broadway_server_roundtrip (broadway_display->server, impl->id, tag);
 
   gdk_display_flush (display);
-}
-
-static void
-gdk_broadway_surface_finalize_frame (GdkSurface          *surface,
-                                     GdkDrawContextFrame *frame)
-{
-  GdkBroadwaySurface *impl = GDK_BROADWAY_SURFACE (surface);
-
-  impl->pending_frames = g_slist_remove (impl->pending_frames, frame);
 }
 
 static void
@@ -281,25 +274,15 @@ gdk_broadway_surface_finalize (GObject *object)
 
   broadway_display->toplevels = g_list_remove (broadway_display->toplevels, impl);
 
+  g_hash_table_unref (impl->pending_frames);
+
   G_OBJECT_CLASS (gdk_broadway_surface_parent_class)->finalize (object);
 }
 
 static void
-stop_throttling_cb (GdkSurface *surface)
+stop_throttling_cb (GdkDrawContextFrame *frame)
 {
-  GdkBroadwaySurface *impl = GDK_BROADWAY_SURFACE (surface);
-  GSList *l, *next;
-  uint64_t now;
-
-  now = g_get_monotonic_time_ns ();
-
-  next = impl->pending_frames;
-  for (l = next; l; l = next)
-    {
-      next = l->next;
-      gdk_draw_context_frame_stop_throttling (l->data, now);
-    }
-  g_object_unref (surface);
+  gdk_draw_context_frame_stop_throttling (frame, g_get_monotonic_time_ns ());
 }
 
 void
@@ -308,23 +291,23 @@ _gdk_broadway_roundtrip_notify (GdkSurface  *surface,
                                 gboolean     local_reply)
 {
   GdkBroadwaySurface *impl = GDK_BROADWAY_SURFACE (surface);
-  GSList *l, *next;
-  uint64_t now;
+  GdkDrawContextFrame *frame;
 
-  /* If there is no remote web client, rate limit update to once a second */
+  if (!g_hash_table_steal_extended (impl->pending_frames, GUINT_TO_POINTER (tag),
+                                    NULL, (gpointer *) &frame))
+    return;
+
+  gdk_draw_context_frame_submitted (frame,
+                                    G_NSEC_PER_SEC / 30); /* default to 1/30th of a second */
+
   if (local_reply)
-    g_timeout_add_seconds_once (1, (GSourceOnceFunc) stop_throttling_cb, g_object_ref (surface));
-
-  now = g_get_monotonic_time_ns ();
-
-  next = impl->pending_frames;
-  for (l = next; l; l = next)
     {
-      next = l->next;
-      if (!local_reply)
-        gdk_draw_context_frame_stop_throttling (l->data, now);
-      gdk_draw_context_frame_submitted (l->data,
-                                        G_NSEC_PER_SEC / 30); /* default to 1/30th of a second */
+      /* If there is no remote web client, rate limit update to once a second */
+      g_timeout_add_seconds_once (1, (GSourceOnceFunc) stop_throttling_cb, g_steal_pointer (&frame));
+    }
+  else
+    {
+      gdk_draw_context_frame_stop_throttling (frame, g_get_monotonic_time_ns ());
     }
 }
 
@@ -1328,7 +1311,6 @@ gdk_broadway_surface_class_init (GdkBroadwaySurfaceClass *klass)
   impl_class->request_layout = gdk_broadway_surface_request_layout;
   impl_class->compute_size = gdk_broadway_surface_compute_size;
   impl_class->submit_frame = gdk_broadway_surface_submit_frame;
-  impl_class->finalize_frame = gdk_broadway_surface_finalize_frame;
 }
 
 #define LAST_PROP 1
