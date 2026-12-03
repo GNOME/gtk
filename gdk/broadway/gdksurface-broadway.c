@@ -296,8 +296,15 @@ stop_throttling_cb (GdkSurface *surface)
   next = impl->pending_frames;
   for (l = next; l; l = next)
     {
+      GdkDrawContextFrame *frame = l->data;
+
       next = l->next;
-      gdk_draw_context_frame_stop_throttling (l->data, now);
+
+      /* Ignore frames that are not yet acknowledged */
+      if (!frame->presentation_complete)
+        continue;
+
+      gdk_draw_context_frame_stop_throttling (frame, now);
     }
   g_object_unref (surface);
 }
