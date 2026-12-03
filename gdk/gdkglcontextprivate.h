@@ -26,6 +26,10 @@
 #include "gdkdmabufprivate.h"
 #include "gdkdebugprivate.h"
 
+#ifdef GDK_WINDOWING_WIN32
+#include <d3d11_4.h> /* ID3D11Device5, ID3D11Fence */
+#endif
+
 G_BEGIN_DECLS
 
 typedef enum {
@@ -74,6 +78,11 @@ struct _GdkGLContextFrame
   GSource *completion_source;
   GLsync completion_sync;
   int completion_fd;
+
+#ifdef GDK_WINDOWING_WIN32
+  ID3D11Device5 *d3d11_device;
+  ID3D11Fence *d3d11_fence;
+#endif
 };
 
 struct _GdkGLContext
