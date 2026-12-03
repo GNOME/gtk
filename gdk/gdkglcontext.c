@@ -100,6 +100,10 @@
 #include <epoxy/gl.h>
 #ifdef HAVE_EGL
 #include <epoxy/egl.h>
+
+#ifndef EGL_D3D11_DEVICE_ANGLE
+#define EGL_D3D11_DEVICE_ANGLE 0x33a1
+#endif
 #endif
 
 #ifdef HAVE_SYNC_FILE
@@ -151,6 +155,9 @@ struct _GdkGLContextPrivate
   GdkMemoryDepth egl_surface_depth;
   EGLContext egl_context;
   EGLBoolean (*eglSwapBuffersWithDamage) (EGLDisplay, EGLSurface, const EGLint *, EGLint);
+#endif
+#ifdef GDK_WINDOWING_WIN32
+  HANDLE gl_signal_handle;
 #endif
 };
 
@@ -841,6 +848,32 @@ gdk_gl_context_frame_complete_fd_cb (gint         fd,
 }
 #endif
 
+#ifdef GDK_WINDOWING_WIN32
+#define COMPLETION_HANDLE_EVENTS G_IO_IN
+
+static gboolean
+gdk_gl_context_frame_complete_win32_handle_cb (gint         fd,
+                                               GIOCondition condition,
+                                               gpointer     data)
+{
+  GdkGLContextFrame *glframe = data;
+  GdkDrawContextFrame *frame = data;
+  uint64_t timestamp;
+
+  timestamp = g_source_get_time_ns (glframe->completion_source);
+  glframe->completion_source = NULL;
+
+  g_win32_clear_com (&glframe->d3d11_fence);
+  g_win32_clear_com (&glframe->d3d11_device_ctx);
+  g_win32_clear_com (&glframe->d3d11_device);
+
+  gdk_draw_context_frame_gpu_complete (frame, timestamp);
+
+  return G_SOURCE_REMOVE;
+}
+
+#endif
+
 static void
 gdk_gl_context_frame_egl_completion (GdkGLContextFrame *glframe)
 {
@@ -873,6 +906,74 @@ gdk_gl_context_frame_egl_completion (GdkGLContextFrame *glframe)
           g_source_unref (glframe->completion_source);
         }
     }
+#endif
+#ifdef GDK_WINDOWING_WIN32
+  GdkDrawContextFrame *frame = (GdkDrawContextFrame *) glframe;
+  GdkDisplay *display = gdk_draw_context_get_display (frame->context);
+  EGLDisplay egl_display = gdk_display_get_egl_display (display);
+  GdkGLContextPrivate *gl_priv = gdk_gl_context_get_instance_private (GDK_GL_CONTEXT (frame->context));
+
+  EGLAttrib value = 0;
+  EGLAttrib d3d11_device_attrib = 0;
+  EGLDeviceEXT egl_device;
+  ID3D11Device *d3d11_device;
+  ID3D11DeviceContext *d3d11_device_ctx;
+
+  if (gl_priv->gl_signal_handle == INVALID_HANDLE_VALUE)
+    {
+      HANDLE h_event = CreateEvent (NULL, FALSE, FALSE, NULL);
+
+      if (h_event == NULL)
+        return;
+
+      gl_priv->gl_signal_handle = h_event;
+    }
+
+  eglQueryDisplayAttribEXT (egl_display, EGL_DEVICE_EXT, &value);
+  egl_device = (EGLDeviceEXT)value;
+  if (!eglQueryDeviceAttribEXT(egl_device, EGL_D3D11_DEVICE_ANGLE, &d3d11_device_attrib))
+    return;
+
+  d3d11_device = (ID3D11Device *) d3d11_device_attrib;
+  ID3D11Device_GetImmediateContext (d3d11_device, &d3d11_device_ctx);
+  hr_warn (ID3D11Device_QueryInterface (d3d11_device, &IID_ID3D11Device5, (void **)&glframe->d3d11_device));
+  hr_warn (ID3D11DeviceContext_QueryInterface (d3d11_device_ctx,
+                                               &IID_ID3D11DeviceContext4,
+                                               (void **)&glframe->d3d11_device_ctx));
+
+  hr_warn (ID3D11Device5_CreateFence (glframe->d3d11_device,
+                                      0,
+                                      D3D11_FENCE_FLAG_SHARED,
+                                      &IID_ID3D11Fence,
+                                      (void **)&glframe->d3d11_fence));
+
+  if (gl_priv->gl_signal_handle != INVALID_HANDLE_VALUE)
+    {
+      glFlush ();
+      glframe->target_value ++;
+      ID3D11DeviceContext4_Signal (glframe->d3d11_device_ctx,
+                                   glframe->d3d11_fence,
+                                   glframe->target_value);
+
+      if (ID3D11Fence_GetCompletedValue (glframe->d3d11_fence) < glframe->target_value) 
+        {
+          if (SUCCEEDED (ID3D11Fence_SetEventOnCompletion (glframe->d3d11_fence,
+                                                           glframe->target_value,
+                                                           gl_priv->gl_signal_handle)))
+            {
+              glframe->completion_source = gdk_win32_handle_source_new (gl_priv->gl_signal_handle, COMPLETION_HANDLE_EVENTS);
+              g_source_set_callback (glframe->completion_source,
+                                     (GSourceFunc) gdk_gl_context_frame_complete_win32_handle_cb,
+                                     glframe,
+                                     NULL);
+              g_source_set_static_name (glframe->completion_source, "[gtk] gdk_gl_context_gpu_complete_egl");
+              g_source_attach (glframe->completion_source, NULL);
+              g_source_unref (glframe->completion_source);
+            }
+        }
+    }
+
+   g_win32_clear_com (&d3d11_device_ctx);
 #endif
 }
 
@@ -993,21 +1094,36 @@ gdk_gl_context_finalize_frame (GdkDrawContext      *draw_context,
   if (glframe->completion_fd > 0)
     g_clear_fd (&glframe->completion_fd, NULL);
 
+#ifdef GDK_WINDOWING_WIN32
+  g_win32_clear_com (&glframe->d3d11_fence);
+  g_win32_clear_com (&glframe->d3d11_device_ctx);
+  g_win32_clear_com (&glframe->d3d11_device);
+#endif
+
   GDK_DRAW_CONTEXT_CLASS (gdk_gl_context_parent_class)->finalize_frame (draw_context, frame);
 }
 
 static void
 gdk_gl_context_surface_detach (GdkDrawContext *draw_context)
 {
-#ifdef HAVE_EGL
+#if defined (HAVE_EGL) || defined (GDK_WINDOWING_WIN32) /* make CLang happy... */
   GdkGLContext *self = GDK_GL_CONTEXT (draw_context);
   GdkGLContextPrivate *priv = gdk_gl_context_get_instance_private (self);
 
+#ifdef HAVE_EGL
   gdk_gl_context_set_egl_native_window (self, NULL);
   g_assert (priv->egl_native_window == NULL);
   g_assert (priv->egl_surface == NULL);
 
   priv->egl_surface_depth = GDK_MEMORY_NONE;
+#endif
+#ifdef GDK_WINDOWING_WIN32
+  if (priv->gl_signal_handle != INVALID_HANDLE_VALUE)
+    {
+      CloseHandle (priv->gl_signal_handle);
+      priv->gl_signal_handle = INVALID_HANDLE_VALUE;
+    }
+#endif
 #endif
 }
 
@@ -1109,6 +1225,10 @@ gdk_gl_context_init (GdkGLContext *self)
   GdkGLContextPrivate *priv = gdk_gl_context_get_instance_private (self);
 
   priv->allowed_apis = DEFAULT_ALLOWED_APIS;
+
+#ifdef GDK_WINDOWING_WIN32
+  priv->gl_signal_handle = INVALID_HANDLE_VALUE;
+#endif
 }
 
 /* Must have called gdk_display_prepare_gl() before */
