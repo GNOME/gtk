@@ -112,7 +112,7 @@ hyperlink_handle_get_property (GDBusConnection  *connection,
 
   if (g_strcmp0 (property_name, "NAnchors") == 0)
     {
-      return g_variant_new_int16 (1);
+      return g_variant_new_int32 (1);
     }
   else if (g_strcmp0 (property_name, "StartIndex") == 0)
     {
