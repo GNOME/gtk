@@ -12,7 +12,6 @@ static const GdkDebugKey gsk_debug_keys[] = {
   { "diff", GSK_DEBUG_DIFF, "Print the result of diff computations" },
   { "opacity", GSK_DEBUG_OPACITY, "Print the result of every opacity computation" },
   { "full-redraw", GSK_DEBUG_FULL_REDRAW, "Force full redraws" },
-  { "staging", GSK_DEBUG_STAGING, "Use a staging image for texture upload (Vulkan only)" },
   { "cairo", GSK_DEBUG_CAIRO, "Overlay error pattern over Cairo drawing (finds fallbacks)" },
   { "profile", GSK_DEBUG_PROFILE, "Enable profiling (Vulkan only)" },
 };
