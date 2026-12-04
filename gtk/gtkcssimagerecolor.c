@@ -25,8 +25,9 @@
 #include "gtkcsscolorvalueprivate.h"
 #include "gtksnapshotprivate.h"
 #include "gdktextureutilsprivate.h"
-#include "svg/gtksvg.h"
+#include "svg/gtksvgprivate.h"
 #include "gtksymbolicpaintable.h"
+#include "gtkwindow.h"
 
 #include "gtkstyleproviderprivate.h"
 
@@ -90,6 +91,9 @@ gtk_css_image_recolor_load_paintable (GtkCssImageRecolor  *recolor,
             gtk_svg_set_features (svg, GTK_SVG_DEFAULT_FEATURES | GTK_SVG_TRADITIONAL_SYMBOLIC);
 
           gtk_svg_load_from_resource (svg, resource_path);
+
+          gtk_svg_set_load_time (svg, g_get_monotonic_time ());
+
           recolor->paintable = GDK_PAINTABLE (svg);
         }
       else if (g_str_has_suffix (uri, ".symbolic.png"))
@@ -116,13 +120,14 @@ gtk_css_image_recolor_load_paintable (GtkCssImageRecolor  *recolor,
               g_str_has_suffix (path, "-symbolic-rtl.svg"))
             gtk_svg_set_features (svg, GTK_SVG_DEFAULT_FEATURES | GTK_SVG_TRADITIONAL_SYMBOLIC);
 
-
           if (g_file_get_contents (path, &data, &size, NULL))
             {
               GBytes *bytes = g_bytes_new_take (data, size);
               gtk_svg_load_from_bytes (svg, bytes);
               g_bytes_unref (bytes);
             }
+
+          gtk_svg_set_load_time (svg, g_get_monotonic_time ());
 
           recolor->paintable = GDK_PAINTABLE (svg);
         }
@@ -376,7 +381,9 @@ gtk_css_image_recolor_is_computed (GtkCssImage *image)
 {
   GtkCssImageRecolor *recolor = GTK_CSS_IMAGE_RECOLOR (image);
 
-  return recolor->paintable && gtk_css_value_is_computed (recolor->palette);
+  return recolor->paintable &&
+         !gtk_css_image_is_dynamic (image) &&
+         gtk_css_value_is_computed (recolor->palette);
 }
 
 static gboolean
@@ -410,6 +417,44 @@ gtk_css_image_recolor_resolve (GtkCssImage          *image,
   return GTK_CSS_IMAGE (img);
 }
 
+static gboolean
+gtk_css_image_recolor_is_dynamic (GtkCssImage *image)
+{
+  GtkCssImageRecolor *recolor = GTK_CSS_IMAGE_RECOLOR (image);
+
+  return GTK_IS_SVG (recolor->paintable) &&
+         gtk_svg_get_run_mode (GTK_SVG (recolor->paintable)) != GTK_SVG_RUN_MODE_STOPPED;
+}
+
+static GtkCssImage *
+gtk_css_image_recolor_get_dynamic_image (GtkCssImage *image,
+                                         int64_t      monotonic_time)
+{
+  GtkCssImageRecolor *recolor = GTK_CSS_IMAGE_RECOLOR (image);
+  GtkCssImageRecolor *new_image;
+
+  if (!gtk_css_image_is_dynamic (image))
+    return g_object_ref (image);
+
+  if (gtk_svg_get_run_mode (GTK_SVG (recolor->paintable)) == GTK_SVG_RUN_MODE_DISCRETE &&
+      gtk_svg_get_next_update (GTK_SVG (recolor->paintable)) > monotonic_time)
+    return g_object_ref (image);
+
+  new_image = g_object_new (GTK_TYPE_CSS_IMAGE_RECOLOR, NULL);
+
+  new_image->file = g_object_ref (recolor->file);
+  new_image->palette = gtk_css_value_ref (recolor->palette);
+  new_image->color = gtk_css_value_ref (recolor->color);
+  new_image->paintable = g_object_ref (recolor->paintable);
+  new_image->width = recolor->width;
+  new_image->height = recolor->height;
+
+  if (GTK_IS_SVG (recolor->paintable))
+    gtk_svg_advance (GTK_SVG (recolor->paintable), monotonic_time);
+
+  return GTK_CSS_IMAGE (new_image);
+}
+
 static void
 _gtk_css_image_recolor_class_init (GtkCssImageRecolorClass *klass)
 {
@@ -425,6 +470,8 @@ _gtk_css_image_recolor_class_init (GtkCssImageRecolorClass *klass)
   image_class->is_computed = gtk_css_image_recolor_is_computed;
   image_class->contains_current_color = gtk_css_image_recolor_contains_current_color;
   image_class->resolve = gtk_css_image_recolor_resolve;
+  image_class->is_dynamic = gtk_css_image_recolor_is_dynamic;
+  image_class->get_dynamic_image = gtk_css_image_recolor_get_dynamic_image;
 
   object_class->dispose = gtk_css_image_recolor_dispose;
 }
@@ -432,4 +479,18 @@ _gtk_css_image_recolor_class_init (GtkCssImageRecolorClass *klass)
 static void
 _gtk_css_image_recolor_init (GtkCssImageRecolor *image_recolor)
 {
+}
+
+GtkCssImage *
+gtk_css_image_recolor_new (GFile *file)
+{
+  GtkCssImageRecolor *img;
+
+  img = g_object_new (GTK_TYPE_CSS_IMAGE_RECOLOR, NULL);
+
+  img->file = g_object_ref (file);
+  img->color = gtk_css_color_value_new_current_color ();
+  img->palette = gtk_css_palette_value_new_default ();
+
+  return GTK_CSS_IMAGE (img);
 }

@@ -308,6 +308,7 @@ gtk_css_palette_value_new_default (void)
                                        gtk_css_color_value_new_name ("warning_color"));
       gtk_css_palette_value_set_color (default_palette, 3, g_strdup ("accent"),
                                        gtk_css_color_value_new_name ("accent_color"));
+      default_palette->contains_current_color = TRUE;
       /* Above is already sorted */
     }
 

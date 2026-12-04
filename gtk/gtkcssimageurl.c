@@ -25,6 +25,7 @@
 
 #include "gtkcssimageinvalidprivate.h"
 #include "gtkcssimagepaintableprivate.h"
+#include "gtkcssimagerecolorprivate.h"
 #include "gtkstyleproviderprivate.h"
 #include "gtk/css/gtkcssdataurlprivate.h"
 
@@ -35,8 +36,7 @@ static GtkCssImage *
 gtk_css_image_url_load_image (GtkCssImageUrl  *url,
                               GError         **error)
 {
-  GdkTexture *texture;
-  GError *local_error = NULL;
+  char *uri;
 
   if (url->loaded_image)
     return url->loaded_image;
@@ -47,31 +47,39 @@ gtk_css_image_url_load_image (GtkCssImageUrl  *url,
       return url->loaded_image;
     }
 
-  texture = gdk_texture_new_from_file (url->file, &local_error);
+  uri = g_file_get_uri (url->file);
 
-  if (texture == NULL)
+  if (g_str_has_suffix (uri, ".svg"))
     {
-      if (error && local_error)
-        {
-          char *uri;
-
-          uri = g_file_get_uri (url->file);
-          g_set_error (error,
-                       GTK_CSS_PARSER_ERROR,
-                       GTK_CSS_PARSER_ERROR_FAILED,
-                       "Error loading image '%s': %s", uri, local_error->message);
-          g_free (uri);
-       }
-
-      url->loaded_image = gtk_css_image_invalid_new ();
+      url->loaded_image = gtk_css_image_recolor_new (url->file);
     }
   else
     {
-      url->loaded_image = gtk_css_image_paintable_new (GDK_PAINTABLE (texture), GDK_PAINTABLE (texture));
-      g_object_unref (texture);
+      GdkTexture *texture;
+      GError *local_error = NULL;
+
+      texture = gdk_texture_new_from_file (url->file, &local_error);
+
+      if (texture == NULL)
+        {
+          if (error && local_error)
+            g_set_error (error,
+                         GTK_CSS_PARSER_ERROR,
+                         GTK_CSS_PARSER_ERROR_FAILED,
+                         "Error loading image '%s': %s", uri, local_error->message);
+
+          url->loaded_image = gtk_css_image_invalid_new ();
+        }
+      else
+        {
+          url->loaded_image = gtk_css_image_paintable_new (GDK_PAINTABLE (texture), GDK_PAINTABLE (texture));
+          g_object_unref (texture);
+        }
+
+      g_clear_error (&local_error);
     }
 
-  g_clear_error (&local_error);
+  g_free (uri);
 
   return url->loaded_image;
 }
@@ -128,7 +136,7 @@ gtk_css_image_url_compute (GtkCssImage          *image,
       g_error_free (error);
     }
 
-  return g_object_ref (copy);
+  return _gtk_css_image_compute (copy, property_id, context);
 }
 
 static gboolean
@@ -156,7 +164,9 @@ gtk_css_image_url_is_invalid (GtkCssImage *image)
 static gboolean
 gtk_css_image_url_is_computed (GtkCssImage *image)
 {
-  return TRUE;
+  GtkCssImageUrl *url = GTK_CSS_IMAGE_URL (image);
+
+  return gtk_css_image_is_computed (gtk_css_image_url_load_image (url, NULL));
 }
 
 static GtkCssImage *
@@ -164,13 +174,17 @@ gtk_css_image_url_resolve (GtkCssImage          *image,
                            GtkCssComputeContext *context,
                            GtkCssValue          *current)
 {
-  return g_object_ref (image);
+  GtkCssImageUrl *url = GTK_CSS_IMAGE_URL (image);
+
+  return gtk_css_image_resolve (gtk_css_image_url_load_image (url, NULL), context, current);
 }
 
 static gboolean
 gtk_css_image_url_contains_current_color (GtkCssImage *image)
 {
-  return FALSE;
+  GtkCssImageUrl *url = GTK_CSS_IMAGE_URL (image);
+
+  return gtk_css_image_contains_current_color (gtk_css_image_url_load_image (url, NULL));
 }
 
 
@@ -242,6 +256,24 @@ gtk_css_image_url_print (GtkCssImage *image,
   _gtk_css_image_print (gtk_css_image_url_load_image (url, NULL), string);
 }
 
+static gboolean
+gtk_css_image_url_is_dynamic (GtkCssImage *image)
+{
+  GtkCssImageUrl *url = GTK_CSS_IMAGE_URL (image);
+
+  return gtk_css_image_is_dynamic (gtk_css_image_url_load_image (url, NULL));
+}
+
+static GtkCssImage *
+gtk_css_image_url_get_dynamic_image (GtkCssImage *image,
+                                     int64_t      monotonic_time)
+{
+  GtkCssImageUrl *url = GTK_CSS_IMAGE_URL (image);
+
+  return gtk_css_image_get_dynamic_image (gtk_css_image_url_load_image (url, NULL),
+                                          monotonic_time);
+}
+
 static void
 gtk_css_image_url_dispose (GObject *object)
 {
@@ -271,6 +303,8 @@ _gtk_css_image_url_class_init (GtkCssImageUrlClass *klass)
   image_class->is_computed = gtk_css_image_url_is_computed;
   image_class->contains_current_color = gtk_css_image_url_contains_current_color;
   image_class->resolve = gtk_css_image_url_resolve;
+  image_class->is_dynamic = gtk_css_image_url_is_dynamic;
+  image_class->get_dynamic_image = gtk_css_image_url_get_dynamic_image;
 
   object_class->dispose = gtk_css_image_url_dispose;
 }

@@ -26,6 +26,7 @@
 #include "gtkcssnumbervalueprivate.h"
 #include "gtkcssshadowvalueprivate.h"
 #include "css/gtkcssdataurlprivate.h"
+#include "svg/gtksvgprivate.h"
 #include "svg/gtksvgrendererprivate.h"
 #include "gtksnapshotprivate.h"
 
@@ -387,7 +388,7 @@ gtk_css_filter_compute (GtkCssFilter         *dest,
           dest->svg.url = g_strdup (src->svg.url);
           dest->svg.svg = g_object_ref (src->svg.svg);
         }
-      return TRUE;
+      return FALSE;
 
     case GTK_CSS_FILTER_NONE:
     default:
@@ -490,6 +491,11 @@ gtk_css_value_filter_equal (const GtkCssValue *value1,
   for (i = 0; i < n; i++)
     {
       if (!gtk_css_filter_equal (&value1->filters[i], &value2->filters[i]))
+        return FALSE;
+
+      if (value1->filters[i].type == GTK_CSS_FILTER_SVG &&
+          value1->filters[i].svg.svg &&
+          gtk_svg_get_run_mode (value1->filters[i].svg.svg) != GTK_SVG_RUN_MODE_STOPPED)
         return FALSE;
     }
 
@@ -762,6 +768,73 @@ gtk_css_value_filter_print (const GtkCssValue *value,
     }
 }
 
+static gboolean
+filter_is_dynamic (const GtkCssValue *value,
+                   int64_t            monotonic_time,
+                   gboolean          *needs_update)
+{
+  gboolean dynamic = FALSE;
+
+  *needs_update = FALSE;
+
+  for (unsigned int i = 0; i < value->n_filters; i++)
+    {
+      const GtkCssFilter *filter = &value->filters[i];
+
+      if (filter->type == GTK_CSS_FILTER_SVG &&
+          filter->svg.svg != NULL &&
+         gtk_svg_get_run_mode (filter->svg.svg) != GTK_SVG_RUN_MODE_STOPPED)
+        {
+          dynamic = TRUE;
+          *needs_update = gtk_svg_get_run_mode (filter->svg.svg) == GTK_SVG_RUN_MODE_CONTINUOUS ||
+                          gtk_svg_get_next_update (filter->svg.svg) <= monotonic_time;
+
+          if (*needs_update)
+            return TRUE;
+        }
+    }
+
+  return dynamic;
+}
+
+static gboolean
+gtk_css_value_filter_is_dynamic (const GtkCssValue *value)
+{
+  gboolean needs_update;
+
+  return filter_is_dynamic (value, 0, &needs_update);
+}
+
+static GtkCssValue *
+gtk_css_value_filter_get_dynamic_value (GtkCssValue *value,
+                                        int64_t      monotonic_time)
+{
+  GtkCssValue *new_val;
+  gboolean needs_update;
+
+  if (!filter_is_dynamic (value, monotonic_time, &needs_update) || !needs_update)
+    return gtk_css_value_ref (value);
+
+  new_val = gtk_css_filter_value_alloc (value->n_filters);
+  memcpy (new_val->filters, value->filters, sizeof (GtkCssFilter) * value->n_filters);
+
+  for (unsigned int i = 0; i < value->n_filters; i++)
+    {
+      GtkCssFilter *filter = &new_val->filters[i];
+
+      if (filter->type != GTK_CSS_FILTER_SVG)
+        continue;
+
+      filter->svg.svg = g_object_ref (filter->svg.svg);
+      filter->svg.url = g_strdup (filter->svg.url);
+      filter->svg.ref = g_strdup (filter->svg.ref);
+
+      gtk_svg_advance (filter->svg.svg, monotonic_time);
+    }
+
+  return new_val;
+}
+
 static const GtkCssValueClass GTK_CSS_VALUE_FILTER = {
   "GtkCssFilterValue",
   gtk_css_value_filter_free,
@@ -769,8 +842,8 @@ static const GtkCssValueClass GTK_CSS_VALUE_FILTER = {
   NULL,
   gtk_css_value_filter_equal,
   gtk_css_value_filter_transition,
-  NULL,
-  NULL,
+  gtk_css_value_filter_is_dynamic,
+  gtk_css_value_filter_get_dynamic_value,
   gtk_css_value_filter_print
 };
 
@@ -1092,20 +1165,24 @@ gtk_css_filter_value_parse (GtkCssParser *parser)
               goto fail;
             }
 
-          /* Don't allow animations and gpa extensions for now,
-           * to avoid complications
-           */
           filter.svg.svg = gtk_svg_new ();
           gtk_svg_set_features (filter.svg.svg,
-                                GTK_SVG_SYSTEM_RESOURCES | GTK_SVG_EXTERNAL_RESOURCES);
+                                GTK_SVG_SYSTEM_RESOURCES |
+                                GTK_SVG_EXTERNAL_RESOURCES |
+                                GTK_SVG_ANIMATIONS);
           signal_id = g_signal_connect (filter.svg.svg, "error",
                                         G_CALLBACK (svg_error_cb),
                                         (&(ParserErrorData) { parser, is_data, start, end }));
           gtk_svg_load_from_bytes (filter.svg.svg, bytes);
           g_signal_handler_disconnect (filter.svg.svg, signal_id);
+
+          gtk_svg_set_load_time (filter.svg.svg, g_get_monotonic_time ());
+
           filter.svg.ref = fragment;
           filter.svg.url = url;
           filter.svg.type = GTK_CSS_FILTER_SVG;
+
+          computed = FALSE;
         }
       else
         {
