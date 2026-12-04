@@ -486,75 +486,30 @@ gtk_text_line_display_cache_invalidate_line (GtkTextLineDisplayCache *cache,
 }
 
 static GSequenceIter *
-find_iter_at_text_iter (GtkTextLineDisplayCache *cache,
-                        GtkTextLayout           *layout,
-                        const GtkTextIter       *iter)
+find_iter_at_or_after_line (GtkTextLineDisplayCache *cache,
+                            int                      line)
 {
   GSequenceIter *left;
   GSequenceIter *right;
-  GSequenceIter *mid;
-  GSequenceIter *end;
-  GtkTextLine *target;
-  guint target_lineno;
 
   g_assert (cache != NULL);
-  g_assert (iter != NULL);
-
-  if (g_sequence_is_empty (cache->sorted_by_line))
-    return NULL;
-
-  /* gtk_text_iter_get_line() will have cached value */
-  target_lineno = gtk_text_iter_get_line (iter);
-  target = _gtk_text_iter_get_text_line (iter);
 
   /* Get some iters so we can work with pointer compare */
-  end = g_sequence_get_end_iter (cache->sorted_by_line);
   left = g_sequence_get_begin_iter (cache->sorted_by_line);
-  right = g_sequence_iter_prev (end);
+  right = g_sequence_get_end_iter (cache->sorted_by_line);
 
-  /* We already checked for empty above */
-  g_assert (!g_sequence_iter_is_end (left));
-  g_assert (!g_sequence_iter_is_end (right));
-
-  for (;;)
+  while (left != right)
     {
-      GtkTextLineDisplay *display;
-      guint lineno;
+      GSequenceIter *mid = g_sequence_range_get_midpoint (left, right);
+      GtkTextLineDisplay *display = g_sequence_get (mid);
 
-      if (left == right)
-        mid = left;
-      else
-        mid = g_sequence_range_get_midpoint (left, right);
-
-      g_assert (mid != NULL);
-      g_assert (!g_sequence_iter_is_end (mid));
-
-      if (mid == end)
-        break;
-
-      display = g_sequence_get (mid);
-
-      g_assert (display != NULL);
-      g_assert (display->line != NULL);
-      g_assert (display->cache_iter != NULL);
-
-      if (target == display->line)
-        return mid;
-
-      if (right == left)
-        break;
-
-      lineno = _gtk_text_line_get_number (display->line);
-
-      if (target_lineno < lineno)
-        right = mid;
-      else if (target_lineno > lineno)
+      if (_gtk_text_line_get_number (display->line) < line)
         left = g_sequence_iter_next (mid);
       else
-        g_assert_not_reached ();
+        right = mid;
     }
 
-  return NULL;
+  return left;
 }
 
 
@@ -574,9 +529,8 @@ gtk_text_line_display_cache_invalidate_range (GtkTextLineDisplayCache *cache,
                                               const GtkTextIter       *end,
                                               gboolean                 cursors_only)
 {
-  GSequenceIter *begin_iter;
-  GSequenceIter *end_iter;
   GSequenceIter *iter;
+  int end_line;
 
   g_assert (cache != NULL);
   g_assert (layout != NULL);
@@ -598,132 +552,65 @@ gtk_text_line_display_cache_invalidate_range (GtkTextLineDisplayCache *cache,
     }
 
   /* Common case, begin/end on same line. Just try to find the line by
-   * line number and invalidate it alone.
+   * pointer and invalidate it alone.
    */
   if G_LIKELY (_gtk_text_iter_same_line (begin, end))
     {
-      begin_iter = find_iter_at_text_iter (cache, layout, begin);
+      GtkTextLineDisplay *display;
 
-      if (begin_iter != NULL)
-        {
-          GtkTextLineDisplay *display = g_sequence_get (begin_iter);
-
-          g_assert (display != NULL);
-          g_assert (display->line != NULL);
-
-          gtk_text_line_display_cache_invalidate_display (cache, display, cursors_only);
-        }
+      display = g_hash_table_lookup (cache->line_to_display, _gtk_text_iter_get_text_line (begin));
+      if (display != NULL)
+        gtk_text_line_display_cache_invalidate_display (cache, display, cursors_only);
 
       return;
     }
 
-  /* Find GSequenceIter containing GtkTextLineDisplay that correspond
-   * to each of the text positions.
-   */
-  begin_iter = find_iter_at_text_iter (cache, layout, begin);
-  end_iter = find_iter_at_text_iter (cache, layout, end);
+  /* gtk_text_iter_get_line() will have cached value */
+  iter = find_iter_at_or_after_line (cache, gtk_text_iter_get_line (begin));
+  end_line = gtk_text_iter_get_line (end);
 
-  /* Short-circuit if we found nothing */
-  if (begin_iter == NULL && end_iter == NULL)
-    return;
-
-  /* If nothing matches the end, we need to walk to the end of our
-   * cached displays. We know there is a non-zero number of items
-   * in the sequence at this point, so we can iter_prev() safely.
-   */
-  if (end_iter == NULL)
-    end_iter = g_sequence_iter_prev (g_sequence_get_end_iter (cache->sorted_by_line));
-
-  /* If nothing matched the begin, we need to walk starting from
-   * the first display we have cached.
-   */
-  if (begin_iter == NULL)
-    begin_iter = g_sequence_get_begin_iter (cache->sorted_by_line);
-
-  iter = begin_iter;
-
-  for (;;)
+  while (!g_sequence_iter_is_end (iter))
     {
       GtkTextLineDisplay *display = g_sequence_get (iter);
-      GSequenceIter *next = g_sequence_iter_next (iter);
 
-      gtk_text_line_display_cache_invalidate_display (cache, display, cursors_only);
-
-      if (iter == end_iter)
+      if (_gtk_text_line_get_number (display->line) > end_line)
         break;
 
-      iter = next;
+      iter = g_sequence_iter_next (iter);
+      gtk_text_line_display_cache_invalidate_display (cache, display, cursors_only);
     }
 }
 
 static GSequenceIter *
-find_iter_at_at_y (GtkTextLineDisplayCache *cache,
-                   GtkTextLayout           *layout,
-                   int                      y)
+find_iter_at_or_after_y (GtkTextLineDisplayCache *cache,
+                         GtkTextLayout           *layout,
+                         int                      y)
 {
   GtkTextBTree *btree;
   GSequenceIter *left;
   GSequenceIter *right;
-  GSequenceIter *mid;
-  GSequenceIter *end;
 
   g_assert (cache != NULL);
   g_assert (layout != NULL);
 
-  if (g_sequence_is_empty (cache->sorted_by_line))
-    return NULL;
-
   btree = _gtk_text_buffer_get_btree (layout->buffer);
-
   /* Get some iters so we can work with pointer compare */
-  end = g_sequence_get_end_iter (cache->sorted_by_line);
   left = g_sequence_get_begin_iter (cache->sorted_by_line);
-  right = g_sequence_iter_prev (end);
+  right = g_sequence_get_end_iter (cache->sorted_by_line);
 
-  /* We already checked for empty above */
-  g_assert (!g_sequence_iter_is_end (left));
-  g_assert (!g_sequence_iter_is_end (right));
-
-  for (;;)
+  while (left != right)
     {
-      GtkTextLineDisplay *display;
-      int cache_y;
-      int cache_height;
+      GSequenceIter *mid = g_sequence_range_get_midpoint (left, right);
+      GtkTextLineDisplay *display = g_sequence_get (mid);
+      int cache_y = _gtk_text_btree_find_line_top (btree, display->line, layout);
 
-      if (left == right)
-        mid = left;
-      else
-        mid = g_sequence_range_get_midpoint (left, right);
-
-      g_assert (mid != NULL);
-      g_assert (!g_sequence_iter_is_end (mid));
-
-      if (mid == end)
-        break;
-
-      display = g_sequence_get (mid);
-
-      g_assert (display != NULL);
-      g_assert (display->line != NULL);
-
-      cache_y = _gtk_text_btree_find_line_top (btree, display->line, layout);
-      cache_height = display->height;
-
-      if (y >= cache_y && y <= (cache_y + cache_height))
-        return mid;
-
-      if (left == right)
-        break;
-
-      if (y < cache_y)
-        right = mid;
-      else if (y > (cache_y + cache_height))
+      if ((gint64) cache_y + display->height < y)
         left = g_sequence_iter_next (mid);
       else
-        g_assert_not_reached ();
+        right = mid;
     }
 
-  return NULL;
+  return left;
 }
 
 /*
@@ -747,52 +634,41 @@ gtk_text_line_display_cache_invalidate_y_range (GtkTextLineDisplayCache *cache,
 {
   GSequenceIter *iter;
   GtkTextBTree *btree;
+  gint64 end_y;
 
   g_assert (cache != NULL);
   g_assert (layout != NULL);
 
   STAT_INC (cache->inval_by_y_range);
 
-  /* A common pattern is to invalidate the whole buffer using y==0 and
-   * old_height==new_height. So special case that instead of walking through
-   * each display item one at a time.
-   */
-  if (y < 0 || (y == 0 && old_height == new_height))
+  if (y < 0 && !cursors_only)
     {
       gtk_text_line_display_cache_invalidate (cache);
       return;
     }
 
   btree = _gtk_text_buffer_get_btree (layout->buffer);
-  iter = find_iter_at_at_y (cache, layout, y);
-
-  if (iter == NULL)
-    return;
+  if (y < 0)
+    {
+      iter = g_sequence_get_begin_iter (cache->sorted_by_line);
+      end_y = G_MAXINT64;
+    }
+  else
+    {
+      iter = find_iter_at_or_after_y (cache, layout, y);
+      end_y = (gint64) y + old_height;
+    }
 
   while (!g_sequence_iter_is_end (iter))
     {
-      GtkTextLineDisplay *display;
-      int cache_y;
-      int cache_height;
+      GtkTextLineDisplay *display = g_sequence_get (iter);
+      int cache_y = _gtk_text_btree_find_line_top (btree, display->line, layout);
 
-      display = g_sequence_get (iter);
+      if (cache_y > end_y)
+        break;
+
       iter = g_sequence_iter_next (iter);
-
-      cache_y = _gtk_text_btree_find_line_top (btree, display->line, layout);
-      cache_height = display->height;
-
-      if (cache_y + cache_height >= y && cache_y <= y + old_height)
-        {
-          gtk_text_line_display_cache_invalidate_display (cache, display, cursors_only);
-
-          y += cache_height;
-          old_height -= cache_height;
-
-          if (old_height > 0)
-            continue;
-        }
-
-      break;
+      gtk_text_line_display_cache_invalidate_display (cache, display, cursors_only);
     }
 }
 
