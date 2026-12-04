@@ -251,44 +251,58 @@ gdk_png_set_color_state (png_struct    *png,
                          GdkColorState *color_state,
                          png_byte      *chunk_data)
 {
+  GdkCicp cicp_copy;
   const GdkCicp *cicp;
 
   cicp = gdk_color_state_get_cicp (color_state);
 
   if (cicp)
     {
+      /* RGB is currently the only supported color model in PNG,
+       * and as such Matrix Coefficients shall be set to 0.
+       * 
+       * -- https://www.w3.org/TR/png-3/#cICP-chunk 
+       */
+      if (cicp->matrix_coefficients)
+        {
+          cicp_copy = *cicp;
+          cicp_copy.matrix_coefficients = 0;
+          cicp = &cicp_copy;
+          gdk_color_state_unref (color_state);
+          color_state = gdk_color_state_new_for_cicp (cicp, NULL);
+        }
+      if (color_state)
+        {
 #if PNG_LIBPNG_VER >= 10645
-      png_set_cICP (png, info,
-                    (png_byte) cicp->color_primaries,
-                    (png_byte) cicp->transfer_function,
-                    (png_byte) 0 /* png only supports this */,
-                    (png_byte) cicp->range);
+          png_set_cICP (png, info,
+                        (png_byte) cicp->color_primaries,
+                        (png_byte) cicp->transfer_function,
+                        (png_byte) cicp->matrix_coefficients,
+                        (png_byte) cicp->range);
 #else
-      png_unknown_chunk chunk = {
-        .name = { 'c', 'I', 'C', 'P', '\0' },
-        .data = chunk_data,
-        .size = 4,
-        .location = PNG_HAVE_IHDR,
-      };
+          png_unknown_chunk chunk = {
+            .name = { 'c', 'I', 'C', 'P', '\0' },
+            .data = chunk_data,
+            .size = 4,
+            .location = PNG_HAVE_IHDR,
+          };
 
-      chunk_data[0] = (png_byte) cicp->color_primaries;
-      chunk_data[1] = (png_byte) cicp->transfer_function;
-      chunk_data[2] = (png_byte) 0; /* png only supports this */
-      chunk_data[3] = (png_byte) cicp->range;
+          chunk_data[0] = (png_byte) cicp->color_primaries;
+          chunk_data[1] = (png_byte) cicp->transfer_function;
+          chunk_data[2] = (png_byte) cicp->matrix_coefficients,
+          chunk_data[3] = (png_byte) cicp->range;
 
-      png_set_unknown_chunks (png, info, &chunk, 1);
+          png_set_unknown_chunks (png, info, &chunk, 1);
 #endif
-    }
-  else
-    {
-      /* unsupported color state. Fall back to sRGB */
-      gdk_color_state_unref (color_state);
-      color_state = gdk_color_state_ref (gdk_color_state_get_srgb ());
+
+          return color_state;
+        }
     }
 
-  /* For good measure, we add an sRGB chunk too */
-  if (gdk_color_state_equal (color_state, GDK_COLOR_STATE_SRGB))
-    png_set_sRGB (png, info, PNG_sRGB_INTENT_PERCEPTUAL);
+  g_clear_pointer (&color_state, gdk_color_state_unref);
+  color_state = gdk_color_state_ref (gdk_color_state_get_srgb ());
+
+  png_set_sRGB (png, info, PNG_sRGB_INTENT_PERCEPTUAL);
 
   return color_state;
 }
