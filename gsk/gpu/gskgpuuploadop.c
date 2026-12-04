@@ -228,19 +228,6 @@ gsk_gpu_upload_op_vk_command (GskGpuOp              *op,
                               void                 (* draw_func) (GskGpuOp *, guchar *, const GdkMemoryLayout *),
                               GskGpuBuffer         **buffer)
 {
-  GdkMemoryLayout layout;
-  guchar *data;
-
-  data = gsk_vulkan_image_get_data (image, &layout);
-  if (data)
-    {
-      draw_func (op, data, &layout);
-
-      *buffer = NULL;
-
-      return op->next;
-    }
-
   return gsk_gpu_upload_op_vk_command_with_area (op,
                                                  frame,
                                                  state,
