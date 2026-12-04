@@ -36,7 +36,7 @@ msgstr ""
 "Project-Id-Version: gtk+ 2.8.2\n"
 "Report-Msgid-Bugs-To: https://gitlab.gnome.org/GNOME/gtk/-/issues/\n"
 "POT-Creation-Date: 2026-11-30 08:00+0000\n"
-"PO-Revision-Date: 2026-12-03 11:09+0000\n"
+"PO-Revision-Date: 2026-12-04 17:45+0000\n"
 "Last-Translator: Xavi Ivars <xavi.ivars@gmail.com>\n"
 "Language-Team: Catalan <tradgnome@softcatala.org>\n"
 "Language: ca@valencia\n"
@@ -67,7 +67,7 @@ msgstr "El tipus de pantalla broadway no està implementat: «%s»"
 
 #: gdk/gdkclipboard.c:232
 msgid "This clipboard cannot store data."
-msgstr "Aquest porta-retalls no pot emmagatzemar dades."
+msgstr "Este porta-retalls no pot emmagatzemar dades."
 
 #: gdk/gdkclipboard.c:287 gdk/gdkclipboard.c:782 gdk/gdkclipboard.c:1073
 msgid "Cannot read from empty clipboard."
@@ -147,7 +147,7 @@ msgstr[1] "Falten %2$d extensions a la implementació d'EGL: %1$s"
 
 #: gdk/gdkdisplay.c:1560
 msgid "libEGL not available in this sandbox"
-msgstr "libEGL no està disponible en aquest entorn de proves"
+msgstr "libEGL no està disponible en este entorn de proves"
 
 #: gdk/gdkdisplay.c:1561
 msgid "libEGL not available"
@@ -935,7 +935,7 @@ msgstr "Codificació «%s» no compatible"
 #: gsk/gpu/gskgldevice.c:215
 #, c-format
 msgid "OpenGL ES 3.0 is not supported by this renderer."
-msgstr "Aquest renderitzador no admet l'OpenGL ES 3.0."
+msgstr "Este renderitzador no admet l'OpenGL ES 3.0."
 
 #: gsk/gpu/gskglrenderer.c:64
 msgid "OpenGL 3.3 required"
@@ -1367,7 +1367,7 @@ msgid ""
 "This program comes with absolutely no warranty.\n"
 "See the <a href=\"%s\">%s</a> for details."
 msgstr ""
-"Aquest programa es proporciona sense cap tipus de garantia.\n"
+"Este programa es proporciona sense cap tipus de garantia.\n"
 "Per a més informació visiteu <a href=\"%s\">%s</a>."
 
 #. This is the text that should appear next to menu accelerators
@@ -2384,11 +2384,11 @@ msgstr "Els noms de fitxers que comencen amb «.» són ocults"
 
 #: gtk/gtkfilechoosererrorstack.c:113
 msgid "A folder with that name already exists"
-msgstr "Ja existeix una carpeta amb aquest nom"
+msgstr "Ja existeix una carpeta amb este nom"
 
 #: gtk/gtkfilechoosererrorstack.c:117
 msgid "A file with that name already exists"
-msgstr "Ja existeix un fitxer amb aquest nom"
+msgstr "Ja existeix un fitxer amb este nom"
 
 #: gtk/gtkfilechoosernative.c:521 gtk/gtkfilechoosernative.c:594
 #: gtk/gtkfilechooserwidget.c:1251 gtk/gtkfilechooserwidget.c:5029
@@ -2415,7 +2415,7 @@ msgstr "Guar_da"
 #: gtk/gtkfilechoosernativeportal.c:499
 #, c-format
 msgid "The session bus is not available"
-msgstr "Aquest bus de sessió no està disponible"
+msgstr "Este bus de sessió no està disponible"
 
 #: gtk/gtkfilechoosernativequartz.c:349 gtk/ui/gtkfilechooserwidget.ui:299
 msgid "Select which types of files are shown"
@@ -2513,7 +2513,7 @@ msgstr "Vista de llista"
 
 #: gtk/gtkfilechooserwidget.c:1830
 msgid "_Visit File"
-msgstr "_Visita aquest fitxer"
+msgstr "_Visita este fitxer"
 
 #: gtk/gtkfilechooserwidget.c:1834
 msgid "_Open With File Manager"
@@ -3234,7 +3234,7 @@ msgstr "No es pot accedir a «%s»"
 
 #: gtk/gtkplacessidebar.c:2235
 msgid "This name is already taken"
-msgstr "Aquest nom ja està agafat"
+msgstr "Este nom ja està agafat"
 
 #: gtk/gtkplacessidebar.c:2526
 #, c-format
@@ -3428,7 +3428,7 @@ msgstr "Xarxes"
 
 #: gtk/gtkplacesview.c:2042 gtk/gtkplacesview.c:2051
 msgid "On This Computer"
-msgstr "En aquest ordinador"
+msgstr "En este ordinador"
 
 #. Translators: respectively, free and total space of the drive. The plural form
 #. * should be based on the free space available.
@@ -3598,11 +3598,11 @@ msgstr "Cal autenticar-se per a imprimir un document a «%s»"
 #: gtk/print/backends/gtkprintbackendcups.c:1475
 #, c-format
 msgid "Authentication is required to print this document on printer %s"
-msgstr "Cal autenticar-se per a imprimir aquest document a la impressora «%s»"
+msgstr "Cal autenticar-se per a imprimir este document a la impressora «%s»"
 
 #: gtk/print/backends/gtkprintbackendcups.c:1477
 msgid "Authentication is required to print this document"
-msgstr "Cal autenticar-se per a imprimir aquest document"
+msgstr "Cal autenticar-se per a imprimir este document"
 
 #: gtk/print/backends/gtkprintbackendcups.c:2562
 #, c-format
@@ -4598,7 +4598,7 @@ msgstr ""
 
 #: gtk/gtkwindow.c:6458
 msgid "Don’t show this message again"
-msgstr "No tornes a mostrar aquest missatge"
+msgstr "No tornes a mostrar este missatge"
 
 #: gtk/gtkwindowcontrols.c:361 gtk/gtkwindowhandle.c:237
 msgid "Minimize"
@@ -4744,8 +4744,8 @@ msgstr "Ací podeu escriure qualsevol regla de CSS reconeguda pel GTK."
 msgid ""
 "You can temporarily disable this custom CSS by toggling the switch above."
 msgstr ""
-"Podeu desactivar temporalment aquest CSS personalitzat alternant el "
-"commutador d'ací sobre."
+"Podeu desactivar temporalment este CSS personalitzat alternant el commutador "
+"d'ací sobre."
 
 #: gtk/inspector/css-editor.c:143
 msgid "Changes are applied instantly and globally, for the whole application."
@@ -4758,7 +4758,7 @@ msgstr "S'ha produït un error en guardar el CSS"
 
 #: gtk/inspector/css-editor.ui:39
 msgid "Enable this custom CSS"
-msgstr "Habilita aquest CSS personalitzat"
+msgstr "Habilita este CSS personalitzat"
 
 #: gtk/inspector/css-editor.ui:45
 msgid "Save the current CSS"
