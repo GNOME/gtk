@@ -170,7 +170,7 @@ gdk_png_get_color_state_from_cicp (const CICPData  *data,
 
   cicp.color_primaries = data->color_primaries;
   cicp.transfer_function = data->transfer_function;
-  cicp.matrix_coefficients= data->matrix_coefficients;
+  cicp.matrix_coefficients = data->matrix_coefficients;
   cicp.range = data->range;
 
   return gdk_color_state_new_for_cicp (&cicp, error);
@@ -194,14 +194,25 @@ gdk_png_get_color_state (png_struct  *png,
   if (png_get_cICP (png, info, &color_primaries, &transfer_function, &matrix_coefficients, &range))
     {
       GError *local_error = NULL;
-      GdkCicp cicp;
 
-      cicp.color_primaries = color_primaries;
-      cicp.transfer_function = transfer_function;
-      cicp.matrix_coefficients = matrix_coefficients;
-      cicp.range = range;
+      if (matrix_coefficients != 0)
+        {
+          g_set_error (error,
+                       GDK_TEXTURE_ERROR, GDK_TEXTURE_ERROR_CORRUPT_IMAGE,
+                       _("cICP matrix coefficients must be 0 but are %u"), matrix_coefficients);
+          color_state = NULL;
+        }
+      else
+        {
+          GdkCicp cicp;
 
-      color_state = gdk_color_state_new_for_cicp (&cicp, &local_error);
+          cicp.color_primaries = color_primaries;
+          cicp.transfer_function = transfer_function;
+          cicp.matrix_coefficients = matrix_coefficients;
+          cicp.range = range;
+
+          color_state = gdk_color_state_new_for_cicp (&cicp, &local_error);
+        }
 #else
   CICPData *cicp;
 
@@ -209,7 +220,17 @@ gdk_png_get_color_state (png_struct  *png,
   if (cicp->cicp_chunk_read)
     {
       GError *local_error = NULL;
-      color_state = gdk_png_get_color_state_from_cicp (cicp, &local_error);
+      if (cicp->matrix_coefficients != 0)
+        {
+          g_set_error (error,
+                       GDK_TEXTURE_ERROR, GDK_TEXTURE_ERROR_CORRUPT_IMAGE,
+                       _("cICP matrix coefficients must be 0 but are %u"), cicp->matrix_coefficients);
+          color_state = NULL;
+        }
+      else
+        {
+          color_state = gdk_png_get_color_state_from_cicp (cicp, &local_error);
+        }
 #endif
 
       if (color_state)
@@ -217,7 +238,7 @@ gdk_png_get_color_state (png_struct  *png,
           g_debug ("Color state from cICP data: %s", gdk_color_state_get_name (color_state));
           return color_state;
         }
-      else
+      else if (local_error)
         {
           g_set_error_literal (error,
                                GDK_TEXTURE_ERROR, GDK_TEXTURE_ERROR_UNSUPPORTED_CONTENT,
