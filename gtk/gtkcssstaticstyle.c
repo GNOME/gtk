@@ -347,6 +347,9 @@ gtk_css_static_style_set_value (GtkCssStaticStyle *sstyle,
     case GTK_CSS_PROPERTY_TEXT_DECORATION_STYLE:
       gtk_css_take_value (&style->text_decoration->text_decoration_style, value);
       break;
+    case GTK_CSS_PROPERTY_TEXT_DECORATION_SKIP_INK:
+      gtk_css_take_value (&style->text_decoration->text_decoration_skip_ink, value);
+      break;
     case GTK_CSS_PROPERTY_TEXT_TRANSFORM:
       gtk_css_take_value (&style->font_variant->text_transform, value);
       break;
@@ -756,6 +759,7 @@ gtk_css_text_decoration_create_initial_values (void)
   values->text_decoration_line = _gtk_css_initial_value_new_compute (GTK_CSS_PROPERTY_TEXT_DECORATION_LINE, &context);
   values->text_decoration_color = _gtk_css_initial_value_new_compute (GTK_CSS_PROPERTY_TEXT_DECORATION_COLOR, &context);
   values->text_decoration_style = _gtk_css_initial_value_new_compute (GTK_CSS_PROPERTY_TEXT_DECORATION_STYLE, &context);
+  values->text_decoration_skip_ink = _gtk_css_initial_value_new_compute (GTK_CSS_PROPERTY_TEXT_DECORATION_SKIP_INK, &context);
 
   return (GtkCssValues *)values;
 }

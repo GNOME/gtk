@@ -173,6 +173,7 @@ struct _GtkCssTextDecorationValues {
   GtkCssValue *text_decoration_line;
   GtkCssValue *text_decoration_color;
   GtkCssValue *text_decoration_style;
+  GtkCssValue *text_decoration_skip_ink;
 };
 
 struct _GtkCssFontVariantValues {
