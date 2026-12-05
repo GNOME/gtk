@@ -258,6 +258,7 @@ gnomeos-x86_64:
             --prefix=/usr
             --libdir=lib/$(gcc -print-multiarch)
             ${EXTRA_MESON_FLAGS}
+            --force-fallback-for=pango
             _build
     - meson compile -C _build
     - .gitlab-ci/collect-info-gtk.sh _build

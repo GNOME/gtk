@@ -4762,10 +4762,8 @@ insert_tags_for_attributes (GtkTextBuffer     *buffer,
           INT_ATTR (stretch);
           break;
 
-#if PANGO_VERSION_CHECK (1, 58, 0)
         case PANGO_ATTR_WIDTH:
           break; /* FIXME: add width to GtkTextTag */
-#endif
 
         case PANGO_ATTR_SIZE:
           INT_ATTR (size);
@@ -4866,6 +4864,9 @@ insert_tags_for_attributes (GtkTextBuffer     *buffer,
           INT_ATTR (font_scale);
           break;
 
+#if PANGO_VERSION_CHECK(1,59,0)
+        case PANGO_ATTR_SKIP_INK:
+#endif
         case PANGO_ATTR_SHAPE:
         case PANGO_ATTR_ABSOLUTE_SIZE:
         case PANGO_ATTR_GRAVITY:
