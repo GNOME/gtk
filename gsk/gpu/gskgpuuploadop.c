@@ -26,6 +26,7 @@ struct _GskGpuUploadOp
 
   GskGpuImage *image;
   cairo_rectangle_int_t area;
+  GdkMemoryLayout layout;
   GskGpuBuffer *buffer;
 };
 
@@ -38,6 +39,22 @@ gsk_gpu_upload_op_finish (GskGpuOp *op)
   g_clear_object (&self->buffer);
 }
 
+static void
+gsk_gpu_upload_op_setup (GskGpuUploadOp              *self,
+                         GskGpuImage                 *image,
+                         const cairo_rectangle_int_t *area)
+{
+  GdkMemoryFormat format = gsk_gpu_image_get_format (image);
+
+  self->image = g_object_ref (image);
+  self->area = *area;
+  gdk_memory_layout_init (&self->layout,
+                          format,
+                          self->area.width,
+                          self->area.height,
+                          gdk_memory_format_alignment (format));
+}
+
 static GskGpuOp *
 gsk_gpu_upload_op_gl_command (GskGpuOp      *op,
                               GskGpuFrame   *frame,
@@ -45,23 +62,17 @@ gsk_gpu_upload_op_gl_command (GskGpuOp      *op,
 {
   GskGpuUploadOp *self = (GskGpuUploadOp *) op;
   GskGLImage *gl_image = GSK_GL_IMAGE (self->image);
-  GdkMemoryLayout layout;
   guchar *data, *pdata;
   guint i, p, gl_format, gl_type, stride, tex_id;
   gsize width_subsample, height_subsample, bpp;
 
-  gdk_memory_layout_init (&layout,
-                          gsk_gpu_image_get_format (self->image),
-                          self->area.width,
-                          self->area.height,
-                          4);
-  data = g_malloc (layout.size);
+  data = g_malloc (self->layout.size);
 
-  draw_func (op, data, &layout);
+  draw_func (op, data, &self->layout);
 
   glActiveTexture (GL_TEXTURE0);
   
-  glPixelStorei (GL_UNPACK_ALIGNMENT, gdk_memory_format_alignment (layout.format));
+  glPixelStorei (GL_UNPACK_ALIGNMENT, gdk_memory_format_alignment (self->layout.format));
 
   for (i = 0; i < 3; i++)
     {
@@ -71,7 +82,7 @@ gsk_gpu_upload_op_gl_command (GskGpuOp      *op,
 
       glBindTexture (GL_TEXTURE_2D, tex_id);
 
-      p = gdk_memory_format_get_shader_plane (layout.format,
+      p = gdk_memory_format_get_shader_plane (self->layout.format,
                                               i,
                                               &width_subsample,
                                               &height_subsample,
@@ -79,8 +90,8 @@ gsk_gpu_upload_op_gl_command (GskGpuOp      *op,
 
       gl_format = gsk_gl_image_get_gl_format (gl_image, i);
       gl_type = gsk_gl_image_get_gl_type (gl_image, i);
-      stride = layout.planes[p].stride;
-      pdata = data + gdk_memory_layout_offset (&layout, p, 0, 0);
+      stride = self->layout.planes[p].stride;
+      pdata = data + gdk_memory_layout_offset (&self->layout, p, 0, 0);
 
       if (stride == self->area.width * bpp / width_subsample)
         {
@@ -134,26 +145,17 @@ gsk_gpu_upload_op_vk_command (GskGpuOp                    *op,
   const VkImageAspectFlags aspect_flags[3] = { VK_IMAGE_ASPECT_PLANE_0_BIT, VK_IMAGE_ASPECT_PLANE_1_BIT, VK_IMAGE_ASPECT_PLANE_2_BIT };
   GskGpuUploadOp *self = (GskGpuUploadOp *) op;
   VkBufferImageCopy buffer_image_copy[3];
-  GdkMemoryLayout layout;
-  GdkMemoryFormat format;
   guchar *data;
   gsize i, n_planes;
 
-  format = gsk_gpu_image_get_format (self->image);
-  gdk_memory_layout_init (&layout,
-                          format,
-                          self->area.width,
-                          self->area.height,
-                          gdk_memory_format_alignment (format));
-
   self->buffer = gsk_vulkan_buffer_new_write (GSK_VULKAN_DEVICE (gsk_gpu_frame_get_device (frame)),
-                                              layout.size);
+                                              self->layout.size);
   data = gsk_gpu_buffer_map (self->buffer);
 
-  draw_func (op, data, &layout);
+  draw_func (op, data, &self->layout);
 
-  gsk_gpu_buffer_unmap (self->buffer, layout.size);
-  n_planes = gdk_memory_format_get_n_planes (layout.format);
+  gsk_gpu_buffer_unmap (self->buffer, self->layout.size);
+  n_planes = gdk_memory_format_get_n_planes (self->layout.format);
 
   vkCmdPipelineBarrier (state->vk_command_buffer,
                         VK_PIPELINE_STAGE_HOST_BIT,
@@ -184,12 +186,12 @@ gsk_gpu_upload_op_vk_command (GskGpuOp                    *op,
       /* We use this function for now because it produces the values we expect;
        * In particular for GDK_MEMORY_G8B8G8R8_422 aka YUYV.
        */
-      gdk_memory_format_get_shader_plane (layout.format, i, &block_width, &block_height, &block_bytes);
+      gdk_memory_format_get_shader_plane (self->layout.format, i, &block_width, &block_height, &block_bytes);
 
       buffer_image_copy[i] = (VkBufferImageCopy) {
-                                 .bufferOffset = layout.planes[i].offset,
-                                 .bufferRowLength = layout.planes[i].stride / block_bytes,
-                                 .bufferImageHeight = layout.height / block_height,
+                                 .bufferOffset = self->layout.planes[i].offset,
+                                 .bufferRowLength = self->layout.planes[i].stride / block_bytes,
+                                 .bufferImageHeight = self->layout.height / block_height,
                                  .imageSubresource = {
                                      .aspectMask = n_planes == 1 ? VK_IMAGE_ASPECT_COLOR_BIT : aspect_flags[i],
                                      .mipLevel = 0,
@@ -202,8 +204,8 @@ gsk_gpu_upload_op_vk_command (GskGpuOp                    *op,
                                      .z = 0
                                  },
                                  .imageExtent = {
-                                     .width = layout.width / block_width,
-                                     .height = layout.height / block_height,
+                                     .width = self->layout.width / block_width,
+                                     .height = self->layout.height / block_height,
                                      .depth = 1
                                  }
                              };
@@ -389,14 +391,15 @@ gsk_gpu_upload_texture_op_try (GskGpuFrame      *frame,
   self->texture = g_object_ref (texture);
   self->lod_level = lod_level;
   self->lod_filter = lod_filter;
-  self->upload_op.image = image;
-  self->upload_op.area = (cairo_rectangle_int_t) {
-      0, 0,
-      gsk_gpu_image_get_width (self->upload_op.image),
-      gsk_gpu_image_get_height (self->upload_op.image),
-  };
+  gsk_gpu_upload_op_setup (&self->upload_op,
+                           image,
+                           &(cairo_rectangle_int_t) {
+                               0, 0,
+                               gsk_gpu_image_get_width (image),
+                               gsk_gpu_image_get_height (image),
+                           });
 
-  return g_object_ref (self->upload_op.image);
+  return g_object_ref (image);
 }
 
 typedef struct _GskGpuUploadCairoOp GskGpuUploadCairoOp;
@@ -564,8 +567,7 @@ gsk_gpu_upload_cairo_into_op (GskGpuFrame                 *frame,
       profile->self.upload_pixels += area->width * area->height;
     }
 
-  self->upload_op.image = g_object_ref (image);
-  self->upload_op.area = *area;
+  gsk_gpu_upload_op_setup (&self->upload_op, image, area);
   self->viewport = *viewport;
   self->func = func;
   self->print_func = print_func;
