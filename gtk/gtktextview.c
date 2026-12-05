@@ -7992,6 +7992,8 @@ gtk_text_view_set_attributes_from_style (GtkTextView        *text_view,
 
   /* text-decoration */
 
+  values->appearance.skip_ink = _gtk_css_text_decoration_skip_ink_value_get (style->text_decoration->text_decoration_skip_ink);
+
   decoration_line = _gtk_css_text_decoration_line_value_get (style->text_decoration->text_decoration_line);
   decoration_style = _gtk_css_text_decoration_style_value_get (style->text_decoration->text_decoration_style);
   decoration_color = gtk_css_color_value_get_rgba (style->used->text_decoration_color);

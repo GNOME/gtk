@@ -73,6 +73,7 @@ struct _GtkTextAppearance
   guint underline : 4;          /* PangoUnderline */
   guint overline  : 2;          /* PangoOverline */
   guint strikethrough : 1;
+  guint skip_ink : 2;           /* PangoSkipInk */
 
   /* Whether to use background-related values; this is irrelevant for
    * the values struct when in a tag, but is used for the composite

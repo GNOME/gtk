@@ -276,6 +276,10 @@ gtk_css_animated_style_set_animated_value (GtkCssAnimatedStyle *animated,
       unshare_text_decoration (animated);
       gtk_css_take_value (&style->text_decoration->text_decoration_style, value);
       break;
+    case GTK_CSS_PROPERTY_TEXT_DECORATION_SKIP_INK:
+      unshare_text_decoration (animated);
+      gtk_css_take_value (&style->text_decoration->text_decoration_skip_ink, value);
+      break;
     case GTK_CSS_PROPERTY_TEXT_TRANSFORM:
       unshare_font_variant (animated);
       gtk_css_take_value (&style->font_variant->text_transform, value);

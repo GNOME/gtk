@@ -1295,6 +1295,7 @@ underline_equal (const GtkTextAppearance *appearance1,
                  const GtkTextAppearance *appearance2)
 {
   return (appearance1->underline == appearance2->underline) &&
+          appearance1->skip_ink == appearance2->skip_ink &&
           rgba_equal ((const GdkRGBA *)appearance1->underline_rgba,
                       (const GdkRGBA *)appearance2->underline_rgba);
 }
@@ -1304,6 +1305,7 @@ overline_equal (const GtkTextAppearance *appearance1,
                 const GtkTextAppearance *appearance2)
 {
   return (appearance1->overline == appearance2->overline) &&
+          appearance1->skip_ink == appearance2->skip_ink &&
           rgba_equal ((const GdkRGBA *)appearance1->overline_rgba,
                       (const GdkRGBA *)appearance2->overline_rgba);
 }
@@ -1461,6 +1463,16 @@ add_generic_attrs (GtkTextLayout      *layout,
       attr = pango_attr_strikethrough_color_new (appearance->strikethrough_rgba->red * 65535,
                                                  appearance->strikethrough_rgba->green * 65535,
                                                  appearance->strikethrough_rgba->blue * 65535);
+
+      attr->start_index = start;
+      attr->end_index = start + byte_count;
+
+      pango_attr_list_insert (attrs, attr);
+    }
+
+  if (appearance->skip_ink != PANGO_SKIP_INK_NONE)
+    {
+      attr = pango_attr_skip_ink_new (appearance->skip_ink);
 
       attr->start_index = start;
       attr->end_index = start + byte_count;
@@ -2037,6 +2049,9 @@ add_preedit_attrs (GtkTextLayout     *layout,
               break;
             case PANGO_ATTR_BACKGROUND_ALPHA:
               bg_alpha = ((PangoAttrInt *)attr)->value;
+              break;
+            case PANGO_ATTR_SKIP_INK:
+              appearance.skip_ink = ((PangoAttrInt *)attr)->value;
               break;
 	    default:
 	      break;

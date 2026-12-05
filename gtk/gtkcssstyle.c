@@ -189,6 +189,8 @@ gtk_css_style_get_computed_value (GtkCssStyle *style,
       return style->text_decoration->text_decoration_color;
     case GTK_CSS_PROPERTY_TEXT_DECORATION_STYLE:
       return style->text_decoration->text_decoration_style;
+    case GTK_CSS_PROPERTY_TEXT_DECORATION_SKIP_INK:
+      return style->text_decoration->text_decoration_skip_ink;
     case GTK_CSS_PROPERTY_TEXT_TRANSFORM:
       return style->font_variant->text_transform;
     case GTK_CSS_PROPERTY_FONT_KERNING:
@@ -815,6 +817,14 @@ gtk_css_style_get_pango_attributes (GtkCssStyle *style)
 
     if (transform != PANGO_TEXT_TRANSFORM_NONE)
       attrs = add_pango_attr (attrs, pango_attr_text_transform_new (transform));
+  }
+
+  /* text-decoration-skip-ink */
+  {
+    PangoSkipInk skip_ink = _gtk_css_text_decoration_skip_ink_value_get (style->text_decoration->text_decoration_skip_ink);
+
+    if (skip_ink != PANGO_SKIP_INK_NONE)
+      attrs = add_pango_attr (attrs, pango_attr_skip_ink_new (skip_ink));
   }
 
   return attrs;

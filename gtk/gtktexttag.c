@@ -136,6 +136,7 @@ enum {
   PROP_TEXT_TRANSFORM,
   PROP_WORD,
   PROP_SENTENCE,
+  PROP_SKIP_INK,
 
   /* Behavior args */
   PROP_ACCUMULATIVE_MARGIN,
@@ -181,6 +182,7 @@ enum {
   PROP_TEXT_TRANSFORM_SET,
   PROP_WORD_SET,
   PROP_SENTENCE_SET,
+  PROP_SKIP_INK_SET,
 
   N_PROPS
 };
@@ -727,6 +729,18 @@ gtk_text_tag_class_init (GtkTextTagClass *klass)
                                                G_PARAM_READWRITE | G_PARAM_STATIC_NAME);
 
   /**
+   * GtkTextTag:skip-ink:
+   *
+   * Whether underlines and overlines should skip ascenders and descenders.
+   *
+   * Since: 4.26
+   */
+  props[PROP_SKIP_INK] = g_param_spec_enum ("skip-ink", NULL, NULL,
+                                            PANGO_TYPE_SKIP_INK,
+                                            PANGO_SKIP_INK_NONE,
+                                            G_PARAM_READWRITE | G_PARAM_STATIC_NAME);
+
+  /**
    * GtkTextTag:accumulative-margin:
    *
    * Whether the margins accumulate or override each other.
@@ -1098,6 +1112,15 @@ gtk_text_tag_class_init (GtkTextTagClass *klass)
    * Whether the `sentence` property is set.
    */
   props[PROP_SENTENCE_SET] = g_param_spec_boolean ("sentence-set", NULL, NULL,
+                                                   FALSE,
+                                                   G_PARAM_READWRITE | G_PARAM_STATIC_NAME);
+
+  /**
+   * GtkTextTag:skip-ink-set:
+   *
+   * Whether the `skip-ink` property is set.
+   */
+  props[PROP_SKIP_INK_SET] = g_param_spec_boolean ("skip-ink-set", NULL, NULL,
                                                    FALSE,
                                                    G_PARAM_READWRITE | G_PARAM_STATIC_NAME);
 
@@ -1867,6 +1890,12 @@ gtk_text_tag_set_property (GObject      *object,
       g_object_notify_by_pspec (object, props[PROP_SENTENCE_SET]);
       break;
 
+    case PROP_SKIP_INK:
+      priv->skip_ink_set = TRUE;
+      priv->values->appearance.skip_ink = g_value_get_enum (value);
+      g_object_notify_by_pspec (object, props[PROP_SKIP_INK_SET]);
+      break;
+
     case PROP_ACCUMULATIVE_MARGIN:
       priv->accumulative_margin = g_value_get_boolean (value);
       g_object_notify_by_pspec (object, props[PROP_ACCUMULATIVE_MARGIN]);
@@ -2045,6 +2074,10 @@ gtk_text_tag_set_property (GObject      *object,
 
     case PROP_SENTENCE_SET:
       priv->sentence_set = g_value_get_boolean (value);
+      break;
+
+    case PROP_SKIP_INK_SET:
+      priv->skip_ink_set = g_value_get_boolean (value);
       break;
 
     default:
@@ -2229,7 +2262,6 @@ gtk_text_tag_get_property (GObject      *object,
     case PROP_INVISIBLE:
       g_value_set_boolean (value, priv->values->invisible);
       break;
-      
 
     case PROP_PARAGRAPH_BACKGROUND_RGBA:
       g_value_set_boxed (value, priv->values->pg_bg_rgba);
@@ -2269,6 +2301,10 @@ gtk_text_tag_get_property (GObject      *object,
 
     case PROP_SENTENCE:
       g_value_set_boolean (value, priv->values->sentence);
+      break;
+
+    case PROP_SKIP_INK:
+      g_value_set_enum (value, priv->values->appearance.skip_ink);
       break;
 
     case PROP_ACCUMULATIVE_MARGIN:
@@ -2423,6 +2459,10 @@ gtk_text_tag_get_property (GObject      *object,
 
     case PROP_SENTENCE_SET:
       g_value_set_boolean (value, priv->sentence_set);
+      break;
+
+    case PROP_SKIP_INK_SET:
+      g_value_set_boolean (value, priv->skip_ink_set);
       break;
 
     case PROP_BACKGROUND:

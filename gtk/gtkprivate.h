@@ -163,4 +163,3 @@ void _gtk_load_dll_with_libgtk3_manifest (const wchar_t *dllname);
 #endif /* G_OS_WIN32 */
 
 G_END_DECLS
-
