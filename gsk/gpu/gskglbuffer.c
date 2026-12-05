@@ -170,7 +170,7 @@ gsk_gl_copied_buffer_unmap (GskGpuBuffer *buffer,
 {
   GskGLBuffer *self = GSK_GL_BUFFER (buffer);
 
-  if (used == 0)
+  if (used == 0 || self->target == 0)
     return;
 
   gsk_gl_buffer_bind (self);

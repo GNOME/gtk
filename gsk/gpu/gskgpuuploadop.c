@@ -2,6 +2,7 @@
 
 #include "gskgpuuploadopprivate.h"
 
+#include "gskgpubufferprivate.h"
 #include "gskgpuframeprivate.h"
 #include "gskgpuimageprivate.h"
 #include "gskgpuprintprivate.h"
@@ -66,7 +67,9 @@ gsk_gpu_upload_op_gl_command (GskGpuOp      *op,
   guint i, p, gl_format, gl_type, stride, tex_id;
   gsize width_subsample, height_subsample, bpp;
 
-  data = g_malloc (self->layout.size);
+  self->buffer = gsk_gpu_device_create_staging_buffer (gsk_gpu_frame_get_device (frame),
+                                                       self->layout.size);
+  data = gsk_gpu_buffer_map (self->buffer);
 
   draw_func (op, data, &self->layout);
 
@@ -130,7 +133,7 @@ gsk_gpu_upload_op_gl_command (GskGpuOp      *op,
 
   glPixelStorei (GL_UNPACK_ALIGNMENT, 4);
 
-  g_free (data);
+  gsk_gpu_buffer_unmap (self->buffer, self->layout.size);
 
   return op->next;
 }
@@ -148,8 +151,8 @@ gsk_gpu_upload_op_vk_command (GskGpuOp                    *op,
   guchar *data;
   gsize i, n_planes;
 
-  self->buffer = gsk_vulkan_buffer_new_write (GSK_VULKAN_DEVICE (gsk_gpu_frame_get_device (frame)),
-                                              self->layout.size);
+  self->buffer = gsk_gpu_device_create_staging_buffer (gsk_gpu_frame_get_device (frame),
+                                                       self->layout.size);
   data = gsk_gpu_buffer_map (self->buffer);
 
   draw_func (op, data, &self->layout);

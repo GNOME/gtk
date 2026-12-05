@@ -43,6 +43,8 @@ struct _GskGpuDeviceClass
                                                                          GdkMemoryDepth          depth,
                                                                          gsize                   width,
                                                                          gsize                   height);
+  GskGpuBuffer *        (* create_staging_buffer)                       (GskGpuDevice           *self,
+                                                                         gsize                   size);
   void                  (* make_current)                                (GskGpuDevice           *self);
 
 };
@@ -82,6 +84,8 @@ GskGpuImage *           gsk_gpu_device_create_download_image            (GskGpuD
                                                                          GdkMemoryDepth          depth,
                                                                          gsize                   width,
                                                                          gsize                   height);
+GskGpuBuffer *          gsk_gpu_device_create_staging_buffer            (GskGpuDevice           *self,
+                                                                         gsize                   size);
 void                    gsk_gpu_device_make_current                     (GskGpuDevice           *self);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(GskGpuDevice, g_object_unref)
