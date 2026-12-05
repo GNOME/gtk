@@ -69,9 +69,6 @@ ignore = [
   "gtk/svg/gtksvgenumprivate.h",
 ]
 
-[rules.no_g_auto_macros]
-ignore = ["demos/icon-editor/**"]
-
 [rules.property_enum_convention]
 level = "ignore"
 style = "legacy"
@@ -139,4 +136,7 @@ ignore = [
 ]
 
 [rules.use_g_strconcat]
+level = "ignore"
+
+[rules.use_tgmath]
 level = "ignore"
