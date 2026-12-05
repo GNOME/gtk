@@ -299,6 +299,9 @@ attribute_from_text (GtkBuilder  *builder,
       if (gtk_builder_value_from_string_type (builder, PANGO_TYPE_FONT_SCALE, value, &val, error))
         attribute = pango_attr_font_scale_new (g_value_get_enum (&val));
       break;
+#if PANGO_VERSION_CHECK(1,59,0)
+    case PANGO_ATTR_SKIP_INK:
+#endif
     case PANGO_ATTR_INVALID:
     default:
       break;
