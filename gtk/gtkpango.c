@@ -114,7 +114,6 @@ attribute_from_text (GtkBuilder  *builder,
       if (gtk_builder_value_from_string_type (builder, PANGO_TYPE_STRETCH, value, &val, error))
         attribute = pango_attr_stretch_new (g_value_get_enum (&val));
       break;
-#if PANGO_VERSION_CHECK (1, 58, 0)
     case PANGO_ATTR_WIDTH:
       if (gtk_builder_value_from_string_type (builder, PANGO_TYPE_WIDTH, value, &val, error))
         attribute = pango_attr_width_new (g_value_get_enum (&val));
@@ -124,7 +123,6 @@ attribute_from_text (GtkBuilder  *builder,
           attribute = pango_attr_width_new (g_value_get_int (&val));
         }
       break;
-#endif
     case PANGO_ATTR_UNDERLINE:
       if (gtk_builder_value_from_string_type (builder, PANGO_TYPE_UNDERLINE, value, &val, NULL))
         attribute = pango_attr_underline_new (g_value_get_enum (&val));
