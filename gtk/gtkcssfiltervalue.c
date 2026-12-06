@@ -29,6 +29,7 @@
 #include "svg/gtksvgprivate.h"
 #include "svg/gtksvgrendererprivate.h"
 #include "gtksnapshotprivate.h"
+#include "gtkstyleproviderprivate.h"
 
 #include "gsk/gskcairoblurprivate.h"
 
@@ -387,6 +388,9 @@ gtk_css_filter_compute (GtkCssFilter         *dest,
           dest->svg.ref = g_strdup (src->svg.ref);
           dest->svg.url = g_strdup (src->svg.url);
           dest->svg.svg = g_object_ref (src->svg.svg);
+
+          gtk_svg_set_settings (dest->svg.svg,
+                                gtk_style_provider_get_settings (context->provider));
         }
       return FALSE;
 

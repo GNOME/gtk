@@ -299,6 +299,10 @@ gtk_css_image_recolor_compute (GtkCssImage          *image,
       g_error_free (error);
     }
 
+  if (GTK_IS_SVG (GTK_CSS_IMAGE_RECOLOR (img)->paintable))
+    gtk_svg_set_settings (GTK_SVG (GTK_CSS_IMAGE_RECOLOR (img)->paintable),
+                          gtk_style_provider_get_settings (context->provider));
+
   gtk_css_value_unref (palette);
 
   return img;
