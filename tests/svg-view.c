@@ -66,9 +66,34 @@ main (int argc, char *argv[])
 {
   GFile *file;
   GBytes *bytes;
-  GError *error = NULL;
   GtkWidget *window;
   GtkSvgWidget *svg;
+  GOptionContext *context;
+  int state = -1;
+  char *view = NULL;
+  const GOptionEntry entries[] = {
+    { "state", 0, 0, G_OPTION_ARG_INT, &state, "Set the initial state", "STATE" },
+    { "view", 0, 0, G_OPTION_ARG_STRING, &view, "Set the initial view", "ID" },
+    { NULL, }
+  };
+  GError *error = NULL;
+
+  context = g_option_context_new (NULL);
+  g_option_context_add_main_entries (context, entries, NULL);
+  g_option_context_set_summary (context, "View an svg with GtkSvgWidget.");
+
+  if (!g_option_context_parse (context, &argc, (char ***)&argv, &error))
+    {
+      g_printerr ("%s\n", error->message);
+      g_error_free (error);
+      exit (1);
+    }
+
+  if (state < -1 || state > 63)
+    {
+      g_printerr ("%d is not a state you can set.\n", state);
+      exit (1);
+    }
 
   if (argc < 2)
     {
@@ -89,6 +114,9 @@ main (int argc, char *argv[])
   g_signal_connect (svg, "error", G_CALLBACK (error_cb), NULL);
   g_signal_connect (svg, "activate", G_CALLBACK (activate_cb), window);
   gtk_svg_widget_load_from_bytes (svg, bytes);
+  if (state >= 0)
+    gtk_svg_widget_set_state (svg, state);
+  gtk_svg_widget_set_view (svg, view);
 
   gtk_window_set_child (GTK_WINDOW (window), GTK_WIDGET (svg));
 
