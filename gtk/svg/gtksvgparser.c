@@ -1503,6 +1503,44 @@ parse_svg_gpa_attrs (GtkSvg               *svg,
 }
 
 static void
+parse_view_gpa_attrs (SvgElement           *view,
+                      const char           *element_name,
+                      const char          **attr_names,
+                      const char          **attr_values,
+                      uint64_t             *handled,
+                      ParserData           *data,
+                      GMarkupParseContext  *context)
+{
+  const char *state_attr = NULL;
+
+  markup_filter_attributes (element_name,
+                            attr_names, attr_values,
+                            handled,
+                            "gpa:state", &state_attr,
+                            NULL);
+
+  if (state_attr)
+    {
+      double v;
+      unsigned int state = 0;
+
+      if (parse_number (state_attr, 0, 63, &v))
+        {
+          state = (unsigned int) v;
+          view->gpa.states = BIT (state);
+        }
+      else if (find_named_state (data->svg, state_attr, &state))
+        {
+          view->gpa.states = BIT (state);
+        }
+      else
+        {
+          gtk_svg_invalid_attribute (data->svg, context, attr_names, "gpa:state", NULL);
+        }
+    }
+}
+
+static void
 parse_shape_gpa_attrs (SvgElement           *shape,
                        const char           *element_name,
                        const char          **attr_names,
@@ -2071,9 +2109,16 @@ start_element_cb (GMarkupParseContext  *context,
                          &handled, data, context);
 
       if (data->svg->gpa_version > 0)
-        parse_shape_gpa_attrs (shape,
-                               element_name, attr_names, attr_values,
-                               &handled, data, context);
+        {
+          if (shape->type == SVG_ELEMENT_VIEW)
+            parse_view_gpa_attrs (shape,
+                                  element_name, attr_names, attr_values,
+                                  &handled, data, context);
+          else
+            parse_shape_gpa_attrs (shape,
+                                   element_name, attr_names, attr_values,
+                                   &handled, data, context);
+        }
 
       gtk_svg_check_unhandled_attributes (data->svg, context, attr_names, handled);
 

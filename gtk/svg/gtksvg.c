@@ -221,6 +221,10 @@ extern int64_t time_base;
  * to say `not STATE` instead of explictly listing all states that are
  * different from `STATE`.
  *
+ * The initial state of an SVG can be set with the `gpa:state` attribute
+ * on the `<svg>` element. We also allow `<view>` elements to specify
+ * a state to change to, in addition to (or instead of) a viewport.
+ *
  * In addition to the `gpa:fill` and `gpa:stroke` attributes, symbolic
  * colors can also be specified as a custom paint server reference,
  * like this: `url(#gpa:warning)`. This works in `fill` and `stroke`
@@ -3035,6 +3039,26 @@ gtk_svg_move_focus (GtkSvg           *self,
 /* }}} */
 /* {{{ Views */
 
+static void
+maybe_set_state_from_view (GtkSvg     *self,
+                           SvgElement *view)
+{
+  if (view->gpa.states == NO_STATES || view->gpa.states == ALL_STATES)
+    return;
+
+  if (view->gpa.states & BIT (gtk_svg_get_state (self)))
+    return;
+
+  for (unsigned int state = 0; state < 64; state++)
+    {
+      if (view->gpa.states & BIT (state))
+        {
+          gtk_svg_set_state (self, state);
+          break;
+        }
+    }
+}
+
 void
 gtk_svg_set_view (GtkSvg     *self,
                   SvgElement *view)
@@ -3043,6 +3067,9 @@ gtk_svg_set_view (GtkSvg     *self,
 
   if (self->view == view)
     return;
+
+  if (view)
+    maybe_set_state_from_view (self, view);
 
   self->view = view;
   self->view_changed = TRUE;
