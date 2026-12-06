@@ -29,6 +29,7 @@ struct _GskGpuUploadOp
   cairo_rectangle_int_t area;
   GdkMemoryLayout layout;
   GskGpuBuffer *buffer;
+  void           (* draw_func) (GskGpuOp *, guchar *, const GdkMemoryLayout *);
 };
 
 static void
@@ -40,6 +41,18 @@ gsk_gpu_upload_op_finish (GskGpuOp *op)
   g_clear_object (&self->buffer);
 }
 
+static DexFuture *
+gsk_gpu_upload_op_thread (gpointer data)
+{
+  GskGpuUploadOp *self = data;
+
+  data = gsk_gpu_buffer_map (self->buffer);
+  self->draw_func ((GskGpuOp *) self, data, &self->layout);
+  gsk_gpu_buffer_unmap (self->buffer, self->layout.size);
+
+  return dex_future_new_true ();
+}
+
 static void
 gsk_gpu_upload_op_setup (GskGpuUploadOp              *self,
                          GskGpuFrame                 *frame,
@@ -48,12 +61,12 @@ gsk_gpu_upload_op_setup (GskGpuUploadOp              *self,
                          void           (* draw_func) (GskGpuOp *, guchar *, const GdkMemoryLayout *))
 {
   GdkMemoryFormat format;
-  guchar *data;
 
   format = gsk_gpu_image_get_format (image);
 
   self->image = g_object_ref (image);
   self->area = *area;
+  self->draw_func = draw_func;
   gdk_memory_layout_init (&self->layout,
                           format,
                           self->area.width,
@@ -62,9 +75,9 @@ gsk_gpu_upload_op_setup (GskGpuUploadOp              *self,
   self->buffer = gsk_gpu_device_create_staging_buffer (gsk_gpu_frame_get_device (frame),
                                                        self->layout.size);
 
-  data = gsk_gpu_buffer_map (self->buffer);
-  draw_func ((GskGpuOp *) self, data, &self->layout);
-  gsk_gpu_buffer_unmap (self->buffer, self->layout.size);
+  gsk_gpu_frame_push_task (frame,
+                           (GskGpuOp *) self,
+                           gsk_gpu_upload_op_thread);
 }
 
 static GskGpuOp *

@@ -8,6 +8,8 @@
 
 #include "gdk/gdkdrawcontextprivate.h"
 
+#include <libdex.h>
+
 G_BEGIN_DECLS
 
 #define GSK_TYPE_GPU_FRAME         (gsk_gpu_frame_get_type ())
@@ -112,6 +114,9 @@ GskGpuBuffer *          gsk_gpu_frame_write_storage_buffer              (GskGpuF
                                                                          const guchar           *data,
                                                                          gsize                   size,
                                                                          gsize                  *out_offset);
+void                    gsk_gpu_frame_push_task                         (GskGpuFrame            *self,
+                                                                         GskGpuOp               *op,
+                                                                         DexThreadFunc           func);
 
 gboolean                gsk_gpu_frame_is_busy                           (GskGpuFrame            *self);
 void                    gsk_gpu_frame_wait                              (GskGpuFrame            *self);

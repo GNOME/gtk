@@ -39,6 +39,11 @@
 #define GDK_ARRAY_BY_VALUE 1
 #include "gdk/gdkarrayimpl.c"
 
+#define GDK_ARRAY_NAME gsk_gpu_futures
+#define GDK_ARRAY_TYPE_NAME GskGpuFutures
+#define GDK_ARRAY_ELEMENT_TYPE DexFuture *
+#include "gdk/gdkarrayimpl.c"
+
 typedef struct _GskGpuFramePrivate GskGpuFramePrivate;
 
 struct _GskGpuFramePrivate
@@ -52,6 +57,8 @@ struct _GskGpuFramePrivate
   GskGpuOps ops;
   GskGpuOp *first_op;
   GskGpuOp *last_op;
+
+  GskGpuFutures uploads;
 
   GskGpuBuffer *vertex_buffer;
   guchar *vertex_buffer_data;
@@ -90,6 +97,8 @@ gsk_gpu_frame_default_cleanup (GskGpuFrame *self)
 
   priv->first_op = NULL;
   priv->last_op = NULL;
+
+  gsk_gpu_futures_clear (&priv->uploads);
 }
 
 static GdkDrawContextFrame *
@@ -197,6 +206,7 @@ gsk_gpu_frame_finalize (GObject *object)
   GskGpuFramePrivate *priv = gsk_gpu_frame_get_instance_private (self);
 
   gsk_gpu_ops_clear (&priv->ops);
+  gsk_gpu_futures_clear (&priv->uploads);
 
   g_clear_object (&priv->vertex_buffer);
   g_clear_object (&priv->globals_buffer);
@@ -233,6 +243,8 @@ gsk_gpu_frame_init (GskGpuFrame *self)
   GskGpuFramePrivate *priv = gsk_gpu_frame_get_instance_private (self);
 
   gsk_gpu_ops_init (&priv->ops);
+  gsk_gpu_ops_reserve (&priv->ops, 100 * 1024 * 1024);
+  gsk_gpu_futures_init (&priv->uploads);
 }
 
 void
@@ -754,6 +766,60 @@ gsk_gpu_frame_write_storage_buffer (GskGpuFrame  *self,
   return priv->storage_buffer;
 }
 
+static DexThreadPool *
+gsk_gpu_get_thread_pool (void)
+{
+  static DexThreadPool *pool;
+
+  if (g_once_init_enter (&pool))
+    {
+      g_once_init_leave (&pool, dex_thread_pool_new (8));
+    }
+
+  return pool;
+}
+
+typedef struct {
+  GskGpuFrame *frame;
+  gsize op_offset;
+  DexThreadFunc func;
+} Asdf;
+
+static DexFuture *
+gsk_gpu_frame_task_trampoline (gpointer data)
+{
+  Asdf *asdf = data;
+  GskGpuFramePrivate *priv;
+  GskGpuOp *op;
+
+  priv = gsk_gpu_frame_get_instance_private (asdf->frame);
+  op = (GskGpuOp *) gsk_gpu_ops_index (&priv->ops, asdf->op_offset);
+
+  return asdf->func (op);
+}
+
+void
+gsk_gpu_frame_push_task (GskGpuFrame   *self,
+                         GskGpuOp      *op,
+                         DexThreadFunc  func)
+{
+  GskGpuFramePrivate *priv = gsk_gpu_frame_get_instance_private (self);
+  DexFuture *future;
+  Asdf asdf = { 
+    .frame = self,
+    .op_offset = (guchar *) op - gsk_gpu_ops_get_data (&priv->ops),
+    .func = func,
+  };
+
+  future = dex_thread_pool_submit (gsk_gpu_get_thread_pool (),
+                                   "fixme-what-goes-here",
+                                   gsk_gpu_frame_task_trampoline,
+                                   g_memdup2 (&asdf, sizeof (Asdf)),
+                                   g_free);
+
+  gsk_gpu_futures_append (&priv->uploads, future);
+}
+
 gboolean
 gsk_gpu_frame_is_busy (GskGpuFrame *self)
 {
@@ -894,6 +960,16 @@ gsk_gpu_frame_submit (GskGpuFrame       *self,
       gsk_gpu_buffer_unmap (priv->storage_buffer, priv->storage_buffer_used);
       priv->storage_buffer_data = NULL;
       priv->storage_buffer_used = 0;
+    }
+
+  if (gsk_gpu_futures_get_size (&priv->uploads) > 0)
+    {
+      DexFuture *all = dex_future_allv (gsk_gpu_futures_get_data (&priv->uploads),
+                                        gsk_gpu_futures_get_size (&priv->uploads));
+      if (!dex_thread_wait_for_unsafe (all, NULL))
+        {
+          g_warning ("oh no!");
+        }
     }
 
   GSK_GPU_FRAME_GET_CLASS (self)->submit (self,
