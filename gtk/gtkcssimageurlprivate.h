@@ -38,6 +38,7 @@ struct _GtkCssImageUrl
   GtkCssImage parent;
 
   GFile           *file;                /* the file we're loading from */
+  char            *fragment;            /* possible fragment identifier from the url */
   GtkCssImage     *loaded_image;        /* the actual image we render */
 };
 

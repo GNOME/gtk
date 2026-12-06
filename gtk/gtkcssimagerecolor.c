@@ -44,7 +44,10 @@ gtk_css_image_recolor_print (GtkCssImage *image,
   uri = g_file_get_uri (recolor->file);
   g_string_append (string, uri);
   g_free (uri);
-  g_string_append (string, ")");
+  if (recolor->fragment)
+    g_string_append_printf (string, "#%s)", recolor->fragment);
+  else
+    g_string_append (string, ")");
   if (recolor->palette)
     {
       g_string_append (string, ",");
@@ -62,6 +65,7 @@ gtk_css_image_recolor_dispose (GObject *object)
   g_clear_pointer (&recolor->color, gtk_css_value_unref);
   g_clear_object (&recolor->file);
   g_clear_object (&recolor->paintable);
+  g_clear_pointer (&recolor->fragment, g_free);
 
   G_OBJECT_CLASS (_gtk_css_image_recolor_parent_class)->dispose (object);
 }
@@ -70,43 +74,44 @@ static void
 gtk_css_image_recolor_load_paintable (GtkCssImageRecolor  *recolor,
                                       GError             **error)
 {
-  char *uri;
+  GUri *uri;
+  const char *scheme, *path;
 
   if (recolor->paintable)
     return;
 
-  uri = g_file_get_uri (recolor->file);
+  uri = g_uri_parse (g_file_get_uri (recolor->file), G_URI_FLAGS_NONE, error);
 
-  if (g_file_has_uri_scheme (recolor->file, "resource"))
+  scheme = g_uri_get_scheme (uri);
+  path = g_uri_get_path (uri);
+
+  if (strcmp (scheme, "resource") == 0)
     {
-      char *resource_path = g_uri_unescape_string (uri + strlen ("resource://"), NULL);
-
-      if (g_str_has_suffix (resource_path, ".svg"))
+      if (g_str_has_suffix (path, ".svg"))
         {
           GtkSvg *svg = gtk_svg_new ();
 
-          if (g_str_has_suffix (resource_path, "-symbolic.svg") ||
-              g_str_has_suffix (resource_path, "-symbolic-ltr.svg") ||
-              g_str_has_suffix (resource_path, "-symbolic-rtl.svg"))
+          if (g_str_has_suffix (path, "-symbolic.svg") ||
+              g_str_has_suffix (path, "-symbolic-ltr.svg") ||
+              g_str_has_suffix (path, "-symbolic-rtl.svg"))
             gtk_svg_set_features (svg, GTK_SVG_DEFAULT_FEATURES | GTK_SVG_TRADITIONAL_SYMBOLIC);
 
-          gtk_svg_load_from_resource (svg, resource_path);
+          gtk_svg_load_from_resource (svg, path);
 
           gtk_svg_set_load_time (svg, g_get_monotonic_time ());
 
+          if (recolor->fragment != NULL)
+            gtk_svg_set_view_by_id (svg, recolor->fragment);
+
           recolor->paintable = GDK_PAINTABLE (svg);
         }
-      else if (g_str_has_suffix (uri, ".symbolic.png"))
+      else if (g_str_has_suffix (path, ".symbolic.png"))
         {
-          recolor->paintable = GDK_PAINTABLE (gdk_texture_new_from_resource (resource_path));
+          recolor->paintable = GDK_PAINTABLE (gdk_texture_new_from_resource (path));
         }
-
-      g_free (resource_path);
     }
-  else
+  else if (strcmp (scheme, "file") == 0)
     {
-      const char *path = g_file_peek_path (recolor->file);
-
       if (g_str_has_suffix (path, ".svg"))
         {
           GtkSvg *svg;
@@ -129,12 +134,20 @@ gtk_css_image_recolor_load_paintable (GtkCssImageRecolor  *recolor,
 
           gtk_svg_set_load_time (svg, g_get_monotonic_time ());
 
+          if (recolor->fragment != NULL)
+            gtk_svg_set_view_by_id (svg, recolor->fragment);
+
           recolor->paintable = GDK_PAINTABLE (svg);
         }
-      else if (g_str_has_suffix (uri, ".symbolic.png"))
+      else if (g_str_has_suffix (path, ".symbolic.png"))
         {
           recolor->paintable = GDK_PAINTABLE (gdk_texture_new_from_file (recolor->file, NULL));
         }
+    }
+  else
+    {
+      g_set_error (error, G_URI_ERROR, G_URI_ERROR_BAD_SCHEME,
+                   "Only resource and file uris are supported (got %s)", scheme);
     }
 
   if (recolor->paintable)
@@ -143,7 +156,7 @@ gtk_css_image_recolor_load_paintable (GtkCssImageRecolor  *recolor,
       recolor->height = gdk_paintable_get_intrinsic_height (recolor->paintable);
     }
 
-  g_free (uri);
+  g_uri_unref (uri);
 }
 
 static GtkCssImage *
@@ -159,6 +172,7 @@ gtk_css_image_recolor_load (GtkCssImageRecolor    *recolor,
   image = g_object_new (GTK_TYPE_CSS_IMAGE_RECOLOR, NULL);
 
   image->file = g_object_ref (recolor->file);
+  image->fragment = g_strdup (recolor->fragment);
   image->palette = gtk_css_value_ref (palette);
   image->color = gtk_css_value_ref (context->style->core->color);
 
@@ -308,6 +322,22 @@ gtk_css_image_recolor_compute (GtkCssImage          *image,
   return img;
 }
 
+static char *
+get_fragment (const char *url)
+{
+  GUri *uri;
+
+  uri = g_uri_parse (url, G_URI_FLAGS_NONE, NULL);
+  if (uri)
+    {
+      char *fragment = g_strdup (g_uri_get_fragment (uri));
+      g_uri_unref (uri);
+      return fragment;
+    }
+
+  return NULL;
+}
+
 static guint
 gtk_css_image_recolor_parse_arg (GtkCssParser *parser,
                                  guint         arg,
@@ -323,6 +353,7 @@ gtk_css_image_recolor_parse_arg (GtkCssParser *parser,
         if (url == NULL)
           return 0;
         self->file = gtk_css_parser_resolve_url (parser, url);
+        self->fragment = get_fragment (url);
         g_free (url);
         if (self->file == NULL)
           return 0;
@@ -415,6 +446,7 @@ gtk_css_image_recolor_resolve (GtkCssImage          *image,
   img->palette = gtk_css_value_resolve (recolor->palette, context, current_color);
   img->color = gtk_css_value_resolve (recolor->color, context, current_color);
   img->file = g_object_ref (recolor->file);
+  img->fragment = g_strdup (recolor->fragment);
   if (recolor->paintable)
     img->paintable = g_object_ref (recolor->paintable);
 
@@ -447,6 +479,7 @@ gtk_css_image_recolor_get_dynamic_image (GtkCssImage *image,
   new_image = g_object_new (GTK_TYPE_CSS_IMAGE_RECOLOR, NULL);
 
   new_image->file = g_object_ref (recolor->file);
+  new_image->fragment = g_strdup (recolor->fragment);
   new_image->palette = gtk_css_value_ref (recolor->palette);
   new_image->color = gtk_css_value_ref (recolor->color);
   new_image->paintable = g_object_ref (recolor->paintable);
@@ -486,13 +519,15 @@ _gtk_css_image_recolor_init (GtkCssImageRecolor *image_recolor)
 }
 
 GtkCssImage *
-gtk_css_image_recolor_new (GFile *file)
+gtk_css_image_recolor_new (GFile      *file,
+                           const char *fragment)
 {
   GtkCssImageRecolor *img;
 
   img = g_object_new (GTK_TYPE_CSS_IMAGE_RECOLOR, NULL);
 
   img->file = g_object_ref (file);
+  img->fragment = g_strdup (fragment);
   img->color = gtk_css_color_value_new_current_color ();
   img->palette = gtk_css_palette_value_new_default ();
 
