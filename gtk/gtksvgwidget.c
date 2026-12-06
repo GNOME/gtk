@@ -81,9 +81,10 @@ struct _GtkSvgWidgetClass
 enum
 {
   PROP_RESOURCE = 1,
-  PROP_STATE,
-  PROP_STYLESHEET,
   PROP_SVG,
+  PROP_STYLESHEET,
+  PROP_STATE,
+  PROP_VIEW,
   NUM_PROPERTIES,
 };
 
@@ -250,6 +251,10 @@ gtk_svg_widget_get_property (GObject      *object,
       g_value_set_uint (value, gtk_svg_widget_get_state (self));
       break;
 
+    case PROP_VIEW:
+      g_value_set_string (value, gtk_svg_widget_get_view (self));
+      break;
+
     case PROP_STYLESHEET:
       g_value_set_boxed (value, gtk_svg_widget_get_stylesheet (self));
       break;
@@ -281,6 +286,10 @@ gtk_svg_widget_set_property (GObject      *object,
 
     case PROP_STATE:
       gtk_svg_widget_set_state (self, g_value_get_uint (value));
+      break;
+
+    case PROP_VIEW:
+      gtk_svg_widget_set_view (self, g_value_get_string (value));
       break;
 
     case PROP_STYLESHEET:
@@ -461,6 +470,20 @@ gtk_svg_widget_class_init (GtkSvgWidgetClass *class)
     g_param_spec_uint ("state", NULL, NULL,
                        0, G_MAXUINT, 0,
                        G_PARAM_READWRITE | G_PARAM_STATIC_NAME | G_PARAM_EXPLICIT_NOTIFY);
+
+  /**
+   * GtkSvgWidget:view:
+   *
+   * The current view of the renderer.
+   *
+   * This is the ID of a \<view\> element in the SVG) or `NULL`.
+   *
+   * Since: 4.26
+   */
+  properties[PROP_VIEW] =
+    g_param_spec_string ("view", NULL, NULL,
+                         NULL,
+                         G_PARAM_READWRITE | G_PARAM_STATIC_NAME | G_PARAM_EXPLICIT_NOTIFY);
 
   /**
    * GtkSvgWidget:stylesheet:
@@ -699,6 +722,44 @@ gtk_svg_widget_get_state (GtkSvgWidget *self)
   g_return_val_if_fail (GTK_IS_SVG_WIDGET (self), 0);
 
   return gtk_svg_get_state (self->svg);
+}
+
+/**
+ * gtk_svg_widget_set_view:
+ * @self: an SVG widget
+ * @view: (nullable): the view ID
+ *
+ * Sets the view of the widget.
+ *
+ * Since: 4.26
+ */
+void
+gtk_svg_widget_set_view (GtkSvgWidget *self,
+                         const char   *view)
+{
+  g_return_if_fail (GTK_IS_SVG_WIDGET (self));
+
+  gtk_svg_set_view_by_id (self->svg, view);
+
+  g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_VIEW]);
+}
+
+/**
+ * gtk_svg_widget_get_view:
+ * @self: an SVG widget
+ *
+ * Gets the current view of the widget.
+ *
+ * Returns: the view
+ *
+ * Since: 4.26
+ */
+const char *
+gtk_svg_widget_get_view (GtkSvgWidget *self)
+{
+  g_return_val_if_fail (GTK_IS_SVG_WIDGET (self), NULL);
+
+  return gtk_svg_get_view_id (self->svg);
 }
 
 /* }}} */
