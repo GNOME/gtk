@@ -3051,6 +3051,27 @@ gtk_svg_set_view (GtkSvg     *self,
   gdk_paintable_invalidate_contents (GDK_PAINTABLE (self));
 }
 
+void
+gtk_svg_set_view_by_id (GtkSvg     *self,
+                        const char *id)
+{
+  SvgElement *elt;
+
+  elt = svg_element_find_by_id (self->content, id);
+
+  if (elt && elt->type == SVG_ELEMENT_VIEW)
+    gtk_svg_set_view (self, elt);
+}
+
+const char *
+gtk_svg_get_view_id (GtkSvg *self)
+{
+  if (self->view)
+    return self->view->id;
+
+  return NULL;
+}
+
 /* }}} */
 /* }}} */
 /* {{{ Public API */
