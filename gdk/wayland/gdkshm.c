@@ -17,6 +17,8 @@
 
 #include "config.h"
 
+#include "gdkshm-private.h"
+
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -27,7 +29,7 @@
 #include <sys/mman.h>
 #endif
 
-#include "gdkshm-private.h"
+#include "gdkdmabufprivate.h"
 
 /* {{{ Shm buffer handling */
 
@@ -168,18 +170,18 @@ gdk_wayland_display_create_shm_surface (GdkWaylandDisplay *display,
                                         uint32_t           height)
 {
   GdkWaylandCairoSurfaceData *data;
+  GdkMemoryLayout layout;
   cairo_surface_t *surface = NULL;
   cairo_status_t status;
-  int stride;
 
   data = g_new (GdkWaylandCairoSurfaceData, 1);
   data->display = display;
   data->buffer = NULL;
 
-  stride = cairo_format_stride_for_width (CAIRO_FORMAT_ARGB32, width);
+  gdk_dmabuf_init_memory_layout (&layout, GDK_MEMORY_DEFAULT, width, height);
 
   data->pool = create_shm_pool (display->shm,
-                                height * stride,
+                                layout.size,
                                 &data->buf_length,
                                 &data->buf);
   if (G_UNLIKELY (data->pool == NULL))
@@ -189,11 +191,12 @@ gdk_wayland_display_create_shm_surface (GdkWaylandDisplay *display,
                                                  CAIRO_FORMAT_ARGB32,
                                                  width,
                                                  height,
-                                                 stride);
+                                                 layout.planes[0].stride);
 
   data->buffer = wl_shm_pool_create_buffer (data->pool, 0,
                                             width, height,
-                                            stride, WL_SHM_FORMAT_ARGB8888);
+                                            layout.planes[0].stride,
+                                            WL_SHM_FORMAT_ARGB8888);
 
   cairo_surface_set_user_data (surface, &gdk_wayland_shm_surface_cairo_key,
                                data, gdk_wayland_cairo_surface_destroy);
