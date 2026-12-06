@@ -25,6 +25,36 @@
 #include "gdkdmabuftextureprivate.h"
 #include "gdkmemoryformatprivate.h"
 
+#define align(x,y) (((x) + (y) - 1) & ~((y) - 1))
+
+#if defined (G_OS_UNIX)
+#include <unistd.h>
+
+static long
+gdk_get_page_size (void)
+{
+  return sysconf (_SC_PAGE_SIZE);
+}
+
+#elif defined (G_OS_WIN32)
+#include <windows.h>
+
+static long
+gdk_get_page_size (void)
+{
+  SYSTEM_INFO sys_info;
+  GetSystemInfo (&sys_info);
+  return sys_info.dwPageSize;
+}
+
+#else
+static long
+gdk_get_page_size (void)
+{
+  return 4096;
+}
+#endif
+
 #ifdef HAVE_DMABUF
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -533,8 +563,6 @@ udmabuf_initialize (GError **error)
   return udmabuf_fd;
 }
 
-#define align(x,y) (((x) + (y) - 1) & ~((y) - 1))
-
 /*<private>
  * gdk_dmabuf_new_for_bytes:
  * @bytes: the bytes to create a dmabuf for
@@ -569,7 +597,7 @@ gdk_dmabuf_new_for_bytes (GBytes  *bytes,
   if (udmabuf_fd < 0)
     return -1;
 
-  alignment = sysconf (_SC_PAGE_SIZE);
+  alignment = gdk_get_page_size ();
   size = align (g_bytes_get_size (bytes), alignment);
 
 #ifdef HAVE_MEMFD_CREATE
@@ -701,5 +729,36 @@ gdk_memory_layout_init_from_dmabuf (GdkMemoryLayout *self,
                            * gdk_memory_format_get_plane_block_bytes (self->format, dmabuf->n_planes - 1);
 
   return TRUE;
+}
+
+/*<private>
+ * gdk_dmabuf_init_memory_layout:
+ * @self: a memory layout to initialize
+ * @format: format of the data
+ * @width: width
+ * @height: height
+ *
+ * Initializes the memory layout like gdk_memory_layout_init(), but configures
+ * it for use as a dmabuf, in particular a udmabuf.
+ *
+ * In particular it means it guarantees a stride of 256 and aligns the size to
+ * the page size.
+ *
+ * Note that the resulting layout will require a larger size than usual, with
+ * the difference being particularly pronounced for small sizes.
+ **/
+void
+gdk_dmabuf_init_memory_layout (GdkMemoryLayout *self,
+                               GdkMemoryFormat  format,
+                               gsize            width,
+                               gsize            height)
+{
+  const gsize DMABUF_STRIDE = 256;
+  int page_size;
+
+  gdk_memory_layout_init (self, format, width, height, DMABUF_STRIDE);
+  
+  page_size = gdk_get_page_size ();
+  self->size = align (self->size, page_size);
 }
 

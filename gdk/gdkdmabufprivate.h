@@ -30,6 +30,10 @@ gboolean                    gdk_memory_layout_init_from_dmabuf  (GdkMemoryLayout
                                                                  gboolean                        premultiplied,
                                                                  gsize                           width,
                                                                  gsize                           height);
+void                        gdk_dmabuf_init_memory_layout       (GdkMemoryLayout                *self,
+                                                                 GdkMemoryFormat                 format,
+                                                                 gsize                           width,
+                                                                 gsize                           height);
 
 #ifdef HAVE_DMABUF
 
