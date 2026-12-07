@@ -471,8 +471,16 @@ parse_base_animation_attrs (SvgAnimation         *a,
 
   if (!a->has_repeat_duration && !a->has_repeat_count)
     {
-      a->repeat_count = 1;
-      a->repeat_duration = a->simple_duration;
+      if (a->has_end)
+        {
+          a->repeat_count = REPEAT_FOREVER;
+          a->repeat_duration = INDEFINITE;
+        }
+      else
+        {
+          a->repeat_count = 1;
+          a->repeat_duration = a->simple_duration;
+        }
     }
   else if (!a->has_repeat_count && !a->has_simple_duration)
     {
