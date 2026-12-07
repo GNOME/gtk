@@ -2414,9 +2414,12 @@ gtk_svg_set_load_time (GtkSvg  *self,
     self->pause_time = load_time;
 
 #ifdef DEBUG
-  time_base = self->load_time;
-  if (g_getenv ("SVG_DEBUG"))
-    timeline_dump (self->timeline);
+  if (time_base == 0)
+    {
+      time_base = self->load_time;
+      if (g_getenv ("SVG_DEBUG"))
+        timeline_dump (self->timeline);
+    }
 #endif
 
   timeline_set_load_time (self->timeline, load_time);
