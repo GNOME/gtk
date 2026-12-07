@@ -142,6 +142,9 @@ void                    gsk_gpu_frame_start_node                        (GskGpuF
 void                    gsk_gpu_frame_end_node                          (GskGpuFrame            *self);
 GskDebugProfile *       gsk_gpu_frame_get_profile                       (GskGpuFrame            *self);
 
+void                    gsk_gpu_frame_print                             (GskGpuFrame            *self,
+                                                                         const char             *format,
+                                                                         ...) G_GNUC_PRINTF(2, 3);
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(GskGpuFrame, g_object_unref)
 
 G_END_DECLS

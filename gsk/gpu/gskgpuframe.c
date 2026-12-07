@@ -842,7 +842,9 @@ gsk_gpu_frame_wait (GskGpuFrame *self)
   if (gsk_gpu_frame_is_clean (self))
     return;
 
+  gsk_gpu_frame_print (self, "starting wait");
   GSK_GPU_FRAME_GET_CLASS (self)->wait (self);
+  gsk_gpu_frame_print (self, "wait complete");
 
   gsk_gpu_frame_cleanup (self);
 }
@@ -901,7 +903,6 @@ gsk_gpu_frame_clear (GskGpuFrame            *self,
 
 static void
 gsk_gpu_frame_record (GskGpuFrame            *self,
-                      gint64                  timestamp,
                       GskGpuImage            *target,
                       GdkColorState          *target_color_state,
                       cairo_region_t         *clip,
@@ -912,8 +913,7 @@ gsk_gpu_frame_record (GskGpuFrame            *self,
   GskGpuFramePrivate *priv = gsk_gpu_frame_get_instance_private (self);
   GskRenderPassType pass_type = texture ? GSK_RENDER_PASS_EXPORT : GSK_RENDER_PASS_PRESENT;
 
-  priv->timestamp = timestamp;
-  gsk_gpu_cache_set_time (gsk_gpu_device_get_cache (priv->device), timestamp);
+  gsk_gpu_cache_set_time (gsk_gpu_device_get_cache (priv->device), priv->timestamp);
 
   if (node)
     {
@@ -922,6 +922,7 @@ gsk_gpu_frame_record (GskGpuFrame            *self,
       walker = gsk_node_walker_new (node);
       GSK_GPU_FRAME_GET_CLASS (self)->start_node (self, walker);
 
+      gsk_gpu_frame_print (self, "processing root node");
       gsk_gpu_node_processor_process (walker, self, target, target_color_state, clip, node, viewport, pass_type);
 
       GSK_GPU_FRAME_GET_CLASS (self)->end_node (self);
@@ -931,9 +932,13 @@ gsk_gpu_frame_record (GskGpuFrame            *self,
     {
       gsk_gpu_frame_clear (self, target, target_color_state, clip, viewport, pass_type);
     }
+  gsk_gpu_frame_print (self, "done processing root node");
 
   if (texture)
-    gsk_gpu_download_op (self, target, target_color_state, texture);
+    {
+      gsk_gpu_download_op (self, target, target_color_state, texture);
+      gsk_gpu_frame_print (self, "queued download");
+    }
 }
 
 static void
@@ -946,6 +951,7 @@ gsk_gpu_frame_submit (GskGpuFrame       *self,
   gsk_gpu_frame_verbose_print (self, "start of frame");
   gsk_gpu_frame_sort_ops (self);
   gsk_gpu_frame_verbose_print (self, "after sort");
+  gsk_gpu_frame_print (self, "sealed ops");
 
   if (priv->vertex_buffer)
     {
@@ -968,6 +974,7 @@ gsk_gpu_frame_submit (GskGpuFrame       *self,
       priv->storage_buffer_data = NULL;
       priv->storage_buffer_used = 0;
     }
+  gsk_gpu_frame_print (self, "buffers prepared");
 
   if (gsk_gpu_futures_get_size (&priv->uploads) > 0)
     {
@@ -977,6 +984,11 @@ gsk_gpu_frame_submit (GskGpuFrame       *self,
         {
           g_warning ("oh no!");
         }
+      gsk_gpu_frame_print (self, "all tasks complete");
+    }
+  else
+    {
+      gsk_gpu_frame_print (self, "no tasks to wait for");
     }
 
   GSK_GPU_FRAME_GET_CLASS (self)->submit (self,
@@ -984,6 +996,7 @@ gsk_gpu_frame_submit (GskGpuFrame       *self,
                                           priv->vertex_buffer,
                                           priv->globals_buffer,
                                           priv->first_op);
+  gsk_gpu_frame_print (self, "submission complete");
 }
 
 void
@@ -996,14 +1009,28 @@ gsk_gpu_frame_render (GskGpuFrame            *self,
                       const graphene_rect_t  *viewport,
                       GdkTexture            **texture)
 {
+  GskGpuFramePrivate *priv = gsk_gpu_frame_get_instance_private (self);
   GskRenderPassType pass_type = texture ? GSK_RENDER_PASS_EXPORT : GSK_RENDER_PASS_PRESENT;
 
+  priv->timestamp = timestamp;
+  gsk_gpu_frame_print (self, "start rendering");
+
   if (!gsk_gpu_frame_should_optimize (self, GSK_GPU_OPTIMIZE_COPY_PASTE) && node)
-    node = gsk_render_node_replace_copy_paste (gsk_render_node_ref (node));
+    {
+      node = gsk_render_node_replace_copy_paste (gsk_render_node_ref (node));
+      gsk_gpu_frame_print (self, "after replace copy paste");
+    }
 
   gsk_gpu_frame_cleanup (self);
+  gsk_gpu_frame_print (self, "after cleanup");
 
-  gsk_gpu_frame_record (self, timestamp, target, target_color_state, clip, node, viewport, texture);
+  gsk_gpu_frame_record (self,
+                        target,
+                        target_color_state,
+                        clip,
+                        node,
+                        viewport,
+                        texture);
 
   gsk_gpu_frame_submit (self, pass_type);
 
@@ -1034,6 +1061,7 @@ gsk_gpu_frame_download_texture (GskGpuFrame           *self,
 
   priv->timestamp = timestamp;
   gsk_gpu_cache_set_time (gsk_gpu_device_get_cache (priv->device), timestamp);
+  gsk_gpu_frame_print (self, "download texture");
 
   image = gsk_gpu_cache_lookup_texture_image (gsk_gpu_device_get_cache (priv->device), texture, NULL);
   if (image && image_is_uploaded (image))
@@ -1127,3 +1155,24 @@ gsk_gpu_frame_get_profile (GskGpuFrame *self)
   return GSK_GPU_FRAME_GET_CLASS (self)->get_profile (self);
 }
 
+void
+gsk_gpu_frame_print (GskGpuFrame *self,
+                     const char  *format,
+                     ...)
+{
+  GskGpuFramePrivate *priv = gsk_gpu_frame_get_instance_private (self);
+  va_list args;
+  guint64 t;
+  char *s;
+
+  t = g_get_monotonic_time ();
+  t -= priv->timestamp;
+  t *= 1000;
+
+  va_start (args, format);
+  s = g_strdup_vprintf (format, args);
+  va_end (args);
+
+  g_printerr ("%5lu.%06lu %s\n", t / 1000000, t % 1000000, s);
+  g_free (s);
+}

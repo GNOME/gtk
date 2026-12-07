@@ -319,6 +319,8 @@ gsk_vulkan_frame_submit (GskGpuFrame       *frame,
 
   device = GSK_VULKAN_DEVICE (gsk_gpu_frame_get_device (frame));
 
+  gsk_gpu_frame_print (frame, "starting vulkan submit");
+
   GSK_VK_CHECK (vkBeginCommandBuffer, priv->vk_command_buffer,
                                       &(VkCommandBufferBeginInfo) {
                                           .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
@@ -356,6 +358,8 @@ gsk_vulkan_frame_submit (GskGpuFrame       *frame,
   state.blend = GSK_GPU_BLEND_OVER; /* should we have a BLEND_NONE? */
   state.semaphores = &semaphores;
 
+  gsk_gpu_frame_print (frame, "command buffer initialized");
+
   if (globals_buffer != NULL)
     {
       if (priv->vk_globals_descriptor_set == VK_NULL_HANDLE)
@@ -379,11 +383,16 @@ gsk_vulkan_frame_submit (GskGpuFrame       *frame,
                               0,
                               NULL);
       state.vk_globals_descriptor_set = priv->vk_globals_descriptor_set;
+      gsk_gpu_frame_print (frame, "updated descriptor sets");
     }
 
   GSK_VULKAN_FRAME_GET_CLASS (self)->submit_ops (self, &state, op);
 
+  gsk_gpu_frame_print (frame, "submitted ops");
+
   GSK_VK_CHECK (vkEndCommandBuffer, priv->vk_command_buffer);
+
+  gsk_gpu_frame_print (frame, "command buffer ended");
 
   GSK_VK_CHECK (vkQueueSubmit, gsk_vulkan_device_get_vk_queue (device),
                                1,
@@ -403,6 +412,8 @@ gsk_vulkan_frame_submit (GskGpuFrame       *frame,
                                   } : NULL,
                                },
                                priv->vk_fence);
+
+  gsk_gpu_frame_print (frame, "vkQeueSubmit done");
 
   gsk_semaphores_clear (&semaphores.wait_semaphores);
   gsk_semaphore_values_clear (&semaphores.wait_semaphore_values);
