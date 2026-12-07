@@ -93,20 +93,11 @@ void time_spec_add_animation  (TimeSpec     *spec,
 void time_spec_drop_animation (TimeSpec     *spec,
                                SvgAnimation *a);
 
-void time_spec_update_for_load_time (TimeSpec *spec,
-                                     int64_t   load_time);
-void time_spec_update_for_pause     (TimeSpec *spec,
-                                     int64_t   duration);
-void time_spec_update_for_state     (TimeSpec     *spec,
-                                     unsigned int  previous_state,
-                                     unsigned int  state,
-                                     int64_t       state_start_time);
-void time_spec_update_for_event     (TimeSpec   *spec,
-                                     SvgElement *shape,
-                                     EventType   event,
-                                     int64_t     event_time);
 void time_spec_update_for_base      (TimeSpec     *spec,
-                                     SvgAnimation *base);
+                                     int64_t       current_time,
+                                     SvgAnimation *base,
+                                     gboolean      starting,
+                                     gboolean      ending);
 
 int64_t time_spec_get_state_change_delay (TimeSpec *spec);
 
@@ -145,15 +136,19 @@ TimeSpec * timeline_get_states (Timeline *timeline,
                                 uint64_t  to,
                                 int64_t   offset);
 void timeline_set_load_time (Timeline *timeline,
+                             int64_t   current_time,
                              int64_t   load_time);
 void timeline_update_for_pause (Timeline *timeline,
+                                int64_t   current_time,
                                 int64_t   duration);
 void timeline_update_for_state (Timeline     *timeline,
+                                int64_t       current_time,
                                 unsigned int  previous_state,
                                 unsigned int  state,
                                 int64_t       state_start_time);
 
 void timeline_update_for_event (Timeline   *timeline,
+                                int64_t     current_time,
                                 SvgElement *shape,
                                 EventType   event,
                                 int64_t     event_time);

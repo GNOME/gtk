@@ -394,6 +394,7 @@ time_spec_drop_animation (TimeSpec     *spec,
 
 static void
 time_spec_set_time (TimeSpec *spec,
+                    int64_t   current_time,
                     int64_t   time)
 {
   if (spec->time == time)
@@ -406,29 +407,32 @@ time_spec_set_time (TimeSpec *spec,
       for (unsigned int i = 0; i < spec->animations->len; i++)
         {
           SvgAnimation *a = g_ptr_array_index (spec->animations, i);
-          svg_animation_update_for_spec (a, spec);
+          svg_animation_update_for_spec (a, current_time, spec);
         }
     }
 }
 
-void
+static void
 time_spec_update_for_load_time (TimeSpec *spec,
+                                int64_t   current_time,
                                 int64_t   load_time)
 {
   if (spec->type == TIME_SPEC_TYPE_OFFSET && spec->time == INDEFINITE)
-    time_spec_set_time (spec, load_time + spec->offset);
+    time_spec_set_time (spec, current_time, load_time + spec->offset);
 }
 
-void
+static void
 time_spec_update_for_pause (TimeSpec *spec,
+                            int64_t   current_time,
                             int64_t   duration)
 {
   if (spec->time != INDEFINITE)
-    time_spec_set_time (spec, spec->time + duration);
+    time_spec_set_time (spec, current_time, spec->time + duration);
 }
 
-void
+static void
 time_spec_update_for_state (TimeSpec     *spec,
+                            int64_t       current_time,
                             unsigned int  previous_state,
                             unsigned int  state,
                             int64_t       state_start_time)
@@ -437,12 +441,13 @@ time_spec_update_for_state (TimeSpec     *spec,
     {
       if (state_match (spec->states.from & ~spec->states.to, previous_state) &&
           state_match (spec->states.to & ~spec->states.from, state))
-        time_spec_set_time (spec, state_start_time + spec->offset);
+        time_spec_set_time (spec, current_time, state_start_time + spec->offset);
     }
 }
 
-void
+static void
 time_spec_update_for_event (TimeSpec   *spec,
+                            int64_t     current_time,
                             SvgElement *shape,
                             EventType   event,
                             int64_t     event_time)
@@ -450,20 +455,23 @@ time_spec_update_for_event (TimeSpec   *spec,
   if (spec->type == TIME_SPEC_TYPE_EVENT)
     {
       if (spec->event.shape == shape && spec->event.event == event)
-        time_spec_set_time (spec, event_time + spec->offset);
+        time_spec_set_time (spec, current_time, event_time + spec->offset);
     }
 }
 
 void
 time_spec_update_for_base (TimeSpec     *spec,
-                           SvgAnimation *base)
+                           int64_t       current_time,
+                           SvgAnimation *base,
+                           gboolean      starting,
+                           gboolean      ending)
 {
   if (spec->type == TIME_SPEC_TYPE_SYNC && spec->sync.base == base)
     {
-      if (spec->sync.side == TIME_SPEC_SIDE_BEGIN)
-        time_spec_set_time (spec, svg_animation_get_current_begin (base) + spec->offset);
-      else
-        time_spec_set_time (spec, svg_animation_get_current_end (base) + spec->offset);
+      if (starting && spec->sync.side == TIME_SPEC_SIDE_BEGIN)
+        time_spec_set_time (spec, current_time, svg_animation_get_current_begin (base) + spec->offset);
+      if (ending && spec->sync.side == TIME_SPEC_SIDE_END)
+        time_spec_set_time (spec, current_time, svg_animation_get_current_end (base) + spec->offset);
     }
 }
 
@@ -654,28 +662,31 @@ timeline_get_states (Timeline *timeline,
 
 void
 timeline_set_load_time (Timeline *timeline,
+                        int64_t   current_time,
                         int64_t   load_time)
 {
   for (unsigned int i = 0; i < timeline->times->len; i++)
     {
       TimeSpec *spec = g_ptr_array_index (timeline->times, i);
-      time_spec_update_for_load_time (spec, load_time);
+      time_spec_update_for_load_time (spec, current_time, load_time);
     }
 }
 
 void
 timeline_update_for_pause (Timeline *timeline,
+                           int64_t   current_time,
                            int64_t   duration)
 {
   for (unsigned int i = 0; i < timeline->times->len; i++)
     {
       TimeSpec *spec = g_ptr_array_index (timeline->times, i);
-      time_spec_update_for_pause (spec, duration);
+      time_spec_update_for_pause (spec, current_time, duration);
     }
 }
 
 void
 timeline_update_for_state (Timeline     *timeline,
+                           int64_t       current_time,
                            unsigned int  previous_state,
                            unsigned int  state,
                            int64_t       state_start_time)
@@ -683,12 +694,13 @@ timeline_update_for_state (Timeline     *timeline,
   for (unsigned int i = 0; i < timeline->times->len; i++)
     {
       TimeSpec *spec = g_ptr_array_index (timeline->times, i);
-      time_spec_update_for_state (spec, previous_state, state, state_start_time);
+      time_spec_update_for_state (spec, current_time, previous_state, state, state_start_time);
     }
 }
 
 void
 timeline_update_for_event (Timeline   *timeline,
+                           int64_t     current_time,
                            SvgElement *shape,
                            EventType   event,
                            int64_t     event_time)
@@ -696,7 +708,7 @@ timeline_update_for_event (Timeline   *timeline,
   for (unsigned int i = 0; i < timeline->times->len; i++)
     {
       TimeSpec *spec = g_ptr_array_index (timeline->times, i);
-      time_spec_update_for_event (spec, shape, event, event_time);
+      time_spec_update_for_event (spec, current_time, shape, event, event_time);
     }
 }
 

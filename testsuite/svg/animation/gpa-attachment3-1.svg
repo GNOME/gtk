@@ -168,10 +168,7 @@
             keyPoints='1; 0.5'
             rotate='auto'
             gpa:status='inactive'
-            gpa:current-start-time='3000ms'
-            gpa:current-end-time='4000ms'
-            gpa:run-mode='discrete'
-            gpa:last-start-time='3000ms'>
+            gpa:run-mode='discrete'>
       <mpath href='#line'/>
     </animateMotion>
     <animateMotion
