@@ -401,16 +401,6 @@ gsk_render_node_draw_full (GskRenderNode *node,
 
   GSK_RENDER_NODE_GET_CLASS (node)->draw (node, cr, data);
 
-  if (GSK_DEBUG_CHECK (GEOMETRY))
-    {
-      cairo_set_operator (cr, CAIRO_OPERATOR_OVER);
-      cairo_rectangle (cr, node->bounds.origin.x - 1, node->bounds.origin.y - 1,
-                       node->bounds.size.width + 2, node->bounds.size.height + 2);
-      cairo_set_line_width (cr, 2);
-      cairo_set_source_rgba (cr, 0, 0, 0, 0.5);
-      cairo_stroke (cr);
-    }
-
   cairo_restore (cr);
 
   if (cairo_status (cr))

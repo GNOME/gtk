@@ -62,9 +62,6 @@ GskGpuImage *           gsk_vulkan_image_new_for_d3d12resource          (GskVulk
                                                                          gboolean                premultiplied);
 #endif
 
-guchar *                gsk_vulkan_image_get_data                       (GskVulkanImage         *self,
-                                                                         GdkMemoryLayout        *out_layout);
-
 GskVulkanYcbcr *        gsk_vulkan_image_get_ycbcr                      (GskVulkanImage         *self);
 VkDescriptorSet         gsk_vulkan_image_get_vk_descriptor_set          (GskVulkanImage         *self,
                                                                          GskGpuSampler           sampler,

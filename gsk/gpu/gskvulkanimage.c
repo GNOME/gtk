@@ -601,72 +601,15 @@ gsk_vulkan_image_new_for_upload (GskVulkanDevice *device,
                                0, //with_mipmap ? (GSK_GPU_IMAGE_CAN_MIPMAP | GSK_GPU_IMAGE_RENDERABLE | GSK_GPU_IMAGE_FILTERABLE) : 0,
                                width,
                                height,
-                               VK_IMAGE_TILING_LINEAR,
-                               VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
+                               VK_IMAGE_TILING_OPTIMAL,
                                VK_IMAGE_USAGE_TRANSFER_DST_BIT |
                                VK_IMAGE_USAGE_SAMPLED_BIT,
                                VK_PIPELINE_STAGE_TRANSFER_BIT,
-                               VK_IMAGE_LAYOUT_PREINITIALIZED,
-                               VK_ACCESS_TRANSFER_WRITE_BIT,
+                               VK_IMAGE_LAYOUT_UNDEFINED,
+                               0,
                                VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
   return GSK_GPU_IMAGE (self);
-}
-
-static gboolean
-gsk_vulkan_image_can_map (GskVulkanImage *self)
-{
-  if (GSK_DEBUG_CHECK (STAGING))
-    return FALSE;
-
-  if (self->vk_tiling != VK_IMAGE_TILING_LINEAR)
-    return FALSE;
-
-  if (self->vk_image_layout != VK_IMAGE_LAYOUT_PREINITIALIZED &&
-      self->vk_image_layout != VK_IMAGE_LAYOUT_GENERAL)
-    return FALSE;
-
-  if ((self->allocation.memory_flags & VK_MEMORY_PROPERTY_HOST_CACHED_BIT) == 0)
-    return FALSE;
-
-  return self->allocation.map != NULL;
-}
-
-guchar *
-gsk_vulkan_image_get_data (GskVulkanImage  *self,
-                           GdkMemoryLayout *out_layout)
-{ 
-  const VkImageAspectFlags aspect_flags[3] = { VK_IMAGE_ASPECT_PLANE_0_BIT, VK_IMAGE_ASPECT_PLANE_1_BIT, VK_IMAGE_ASPECT_PLANE_2_BIT };
-  GskGpuImage *image = GSK_GPU_IMAGE (self);
-  VkSubresourceLayout image_layout;
-  VkDevice vk_device;
-  gsize i, n_planes;
-
-  if (!gsk_vulkan_image_can_map (self))
-    return NULL;
-
-  out_layout->format = gsk_gpu_image_get_format (image);
-  out_layout->width = gsk_gpu_image_get_width (image);
-  out_layout->height = gsk_gpu_image_get_height (image);
-  out_layout->size = self->allocation.size;
-  n_planes = gdk_memory_format_get_n_planes (out_layout->format);
-  vk_device = gsk_vulkan_device_get_vk_device (self->device);
-
-  for (i = 0; i < n_planes; i++)
-    {
-      vkGetImageSubresourceLayout (vk_device,
-                                   self->vk_image,
-                                   &(VkImageSubresource) {
-                                       .aspectMask = n_planes == 1 ? VK_IMAGE_ASPECT_COLOR_BIT : aspect_flags[i],
-                                       .mipLevel = 0,
-                                       .arrayLayer = 0
-                                   },
-                                   &image_layout);
-      out_layout->planes[i].offset = image_layout.offset;
-      out_layout->planes[i].stride = image_layout.rowPitch;
-    }
-
-  return self->allocation.map;
 }
 
 GskGpuImage *

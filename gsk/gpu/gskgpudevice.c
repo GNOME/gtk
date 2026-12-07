@@ -356,6 +356,13 @@ gsk_gpu_device_create_download_image (GskGpuDevice   *self,
   return GSK_GPU_DEVICE_GET_CLASS (self)->create_download_image (self, depth, width, height);
 }
 
+GskGpuBuffer *
+gsk_gpu_device_create_staging_buffer (GskGpuDevice *self,
+                                      gsize         size)
+{
+  return GSK_GPU_DEVICE_GET_CLASS (self)->create_staging_buffer (self, size);
+}
+
 void
 gsk_gpu_device_make_current (GskGpuDevice *self)
 {

@@ -262,6 +262,15 @@ gsk_vulkan_device_create_download_image (GskGpuDevice   *device,
   return image;
 }
 
+static GskGpuBuffer *
+gsk_vulkan_device_create_staging_buffer (GskGpuDevice *device,
+                                         gsize         size)
+{
+  GskVulkanDevice *self = GSK_VULKAN_DEVICE (device);
+
+  return gsk_vulkan_buffer_new_write (self, size);
+}
+
 static void
 gsk_vulkan_device_make_current (GskGpuDevice *device)
 {
@@ -336,6 +345,7 @@ gsk_vulkan_device_class_init (GskVulkanDeviceClass *klass)
   gpu_device_class->create_atlas_image = gsk_vulkan_device_create_atlas_image;
   gpu_device_class->create_upload_image = gsk_vulkan_device_create_upload_image;
   gpu_device_class->create_download_image = gsk_vulkan_device_create_download_image;
+  gpu_device_class->create_staging_buffer = gsk_vulkan_device_create_staging_buffer;
   gpu_device_class->make_current = gsk_vulkan_device_make_current;
 
   object_class->finalize = gsk_vulkan_device_finalize;

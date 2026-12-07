@@ -185,20 +185,6 @@ gsk_cairo_renderer_render (GskRenderer          *renderer,
 
   g_return_if_fail (cr != NULL);
 
-  if (GSK_RENDERER_DEBUG_CHECK (renderer, GEOMETRY))
-    {
-      GdkSurface *surface = gsk_renderer_get_surface (renderer);
-
-      cairo_save (cr);
-      cairo_set_operator (cr, CAIRO_OPERATOR_OVER);
-      cairo_rectangle (cr,
-                       0, 0,
-                       gdk_surface_get_width (surface), gdk_surface_get_height (surface));
-      cairo_set_source_rgba (cr, 0, 0, 0.85, 0.5);
-      cairo_stroke (cr);
-      cairo_restore (cr);
-    }
-
   if (root)
     gsk_render_node_draw_with_color_state (root, cr, gdk_draw_context_frame_get_color_state (frame));
 

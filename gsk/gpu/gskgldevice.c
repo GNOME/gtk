@@ -98,6 +98,13 @@ gsk_gl_device_create_atlas_image (GskGpuDevice *device,
                            height);
 }
 
+static GskGpuBuffer *
+gsk_gl_device_create_staging_buffer (GskGpuDevice *device,
+                                     gsize         size)
+{
+  return gsk_gl_copied_buffer_new (0, size);
+}
+
 static void
 gsk_gl_device_make_current (GskGpuDevice *device)
 {
@@ -129,6 +136,7 @@ gsk_gl_device_class_init (GskGLDeviceClass *klass)
   gpu_device_class->create_atlas_image = gsk_gl_device_create_atlas_image;
   gpu_device_class->create_upload_image = gsk_gl_device_create_upload_image;
   gpu_device_class->create_download_image = gsk_gl_device_create_download_image;
+  gpu_device_class->create_staging_buffer = gsk_gl_device_create_staging_buffer;
   gpu_device_class->make_current = gsk_gl_device_make_current;
 
   object_class->finalize = gsk_gl_device_finalize;
