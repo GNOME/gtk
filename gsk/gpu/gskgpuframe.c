@@ -811,13 +811,20 @@ gsk_gpu_frame_push_task (GskGpuFrame   *self,
     .func = func,
   };
 
-  future = dex_thread_pool_submit (gsk_gpu_get_thread_pool (),
-                                   "fixme-what-goes-here",
-                                   gsk_gpu_frame_task_trampoline,
-                                   g_memdup2 (&asdf, sizeof (Asdf)),
-                                   g_free);
+  if (gdk_has_feature (GDK_FEATURE_THREADS))
+    {
+      future = dex_thread_pool_submit (gsk_gpu_get_thread_pool (),
+                                       "fixme-what-goes-here",
+                                       gsk_gpu_frame_task_trampoline,
+                                       g_memdup2 (&asdf, sizeof (Asdf)),
+                                       g_free);
 
-  gsk_gpu_futures_append (&priv->uploads, future);
+      gsk_gpu_futures_append (&priv->uploads, future);
+    }
+  else
+    {
+      func (op);
+    }
 }
 
 gboolean
