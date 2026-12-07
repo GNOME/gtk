@@ -113,8 +113,10 @@ gboolean time_specs_parse (const char  *str,
                            SvgElement  *default_event_target,
                            GError     **error);
 
-int64_t find_first_time (GPtrArray *specs,
-                         int64_t    after);
+int64_t find_first_time       (GPtrArray *specs,
+                               int64_t    after);
+int64_t find_first_time_at_or_after (GPtrArray *specs,
+                                     int64_t    after);
 
 
 Timeline * timeline_new (void);

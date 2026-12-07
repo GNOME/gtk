@@ -664,7 +664,7 @@ svg_animation_update_for_spec (SvgAnimation *animation,
         }
       else if (animation->status == ANIMATION_STATUS_RUNNING)
         {
-          if (animation->current.begin < spec->time && spec->time < INDEFINITE)
+          if (animation->current.begin < spec->time && spec->time < animation->current.end)
             {
               dbg_print ("status", "Restarting %s at %s", animation->id, format_time (spec->time));
               animation->current.begin = spec->time;
@@ -681,7 +681,7 @@ svg_animation_update_for_spec (SvgAnimation *animation,
            * a post-dated start to fall into a previous activation.
            */
 
-         time = find_first_time (animation->begin, animation->previous.end);
+         time = find_first_time_at_or_after (animation->begin, animation->previous.end);
 
           if (animation->current.begin != time)
             {
@@ -951,20 +951,40 @@ svg_animation_update_state (SvgAnimation *a,
 
   if (a->status != status)
     {
-      if (a->status == ANIMATION_STATUS_RUNNING) /* Ending this activation */
+      gboolean was_running = (a->status == ANIMATION_STATUS_RUNNING);
+
+      if (was_running)
         a->previous = a->current;
 
       a->status = status;
 
+      if (was_running && a->status == ANIMATION_STATUS_DONE)
+        svg_animation_update_deps (a, current_time, FALSE, TRUE);
+
       if (a->status != ANIMATION_STATUS_RUNNING)
         {
-          a->current.begin = find_first_time (a->begin, current_time);
+          if (was_running)
+            a->current.begin = find_first_time_at_or_after (a->begin, a->previous.end);
+          else
+            a->current.begin = find_first_time (a->begin, current_time);
+
+          if (a->current.begin < INDEFINITE)
+            svg_animation_update_deps (a, current_time, TRUE, FALSE);
+
           animation_set_current_end (a, find_first_time (a->end, a->current.begin));
         }
 
-      svg_animation_update_deps (a, current_time,
-                                 a->status == ANIMATION_STATUS_RUNNING,
-                                 a->status != ANIMATION_STATUS_DONE);
+      if (a->status == ANIMATION_STATUS_RUNNING)
+        svg_animation_update_deps (a, current_time, TRUE, TRUE);
+
+      if (a->status == ANIMATION_STATUS_DONE &&
+          a->current.begin < INDEFINITE &&
+          current_time >= a->current.begin &&
+          current_time <= a->current.end)
+        {
+          a->status = ANIMATION_STATUS_RUNNING;
+          svg_animation_update_deps (a, current_time, TRUE, TRUE);
+        }
 
       svg_animation_update_run_mode (a, current_time);
       a->state_changed = TRUE;
@@ -974,7 +994,7 @@ svg_animation_update_state (SvgAnimation *a,
         {
           const char *name[] = { "INACTIVE", "RUNNING ", "DONE    " };
           GString *s = g_string_new ("");
-          g_string_append_printf (s, "state of %s now %s [", a->id, name[status]);
+          g_string_append_printf (s, "state of %s now %s [", a->id, name[a->status]);
           g_string_append_printf (s, "%s ", format_time (a->current.begin));
           g_string_append_printf (s, "%s] ", format_time (a->current.end));
           switch (a->run_mode)

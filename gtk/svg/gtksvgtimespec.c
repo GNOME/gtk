@@ -505,6 +505,26 @@ find_first_time (GPtrArray *specs,
   return first;
 }
 
+int64_t
+find_first_time_at_or_after (GPtrArray *specs,
+                             int64_t    after)
+{
+  int64_t first = INDEFINITE;
+
+  for (unsigned int i = 0; i < specs->len; i++)
+    {
+      TimeSpec *spec = g_ptr_array_index (specs, i);
+
+      if (spec->time == INDEFINITE)
+        continue;
+
+      if (after <= spec->time && spec->time < first)
+        first = spec->time;
+    }
+
+  return first;
+}
+
 void
 time_spec_print (TimeSpec *spec,
                  GtkSvg   *svg,
