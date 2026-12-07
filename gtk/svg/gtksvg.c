@@ -2414,12 +2414,15 @@ gtk_svg_set_load_time (GtkSvg  *self,
     self->pause_time = load_time;
 
 #ifdef DEBUG
-  time_base = self->load_time;
-  if (g_getenv ("SVG_DEBUG"))
-    timeline_dump (self->timeline);
+  if (time_base == 0)
+    {
+      time_base = self->load_time;
+      if (g_getenv ("SVG_DEBUG"))
+        timeline_dump (self->timeline);
+    }
 #endif
 
-  timeline_set_load_time (self->timeline, load_time);
+  timeline_set_load_time (self->timeline, load_time, load_time);
 
   update_for_state (self, self->initial_state);
   update_animation_state (self);
@@ -2571,7 +2574,7 @@ gtk_svg_set_playing (GtkSvg   *self,
 #endif
 
           animations_update_for_pause (self->content, duration);
-          timeline_update_for_pause (self->timeline, duration);
+          timeline_update_for_pause (self->timeline, current_time, duration);
           invalidate_for_next_update (self);
           schedule_next_update (self);
         }
@@ -2724,7 +2727,8 @@ gtk_svg_activate_element (GtkSvg     *self,
   /* For links, browsers treat 'click' as 'device independent'
    * and emit it regardless whether key or button press.
    */
-  timeline_update_for_event (self->timeline, link, EVENT_TYPE_CLICK, current_time);
+  timeline_update_for_event (self->timeline, current_time, link,
+                             EVENT_TYPE_CLICK, current_time);
   gtk_svg_advance (self, current_time);
 
   if (!svg_element_get_visited (link))
@@ -2746,13 +2750,15 @@ gtk_svg_set_hover (GtkSvg     *self,
 
   if (self->hover)
     {
-      timeline_update_for_event (self->timeline, self->hover, EVENT_TYPE_MOUSE_LEAVE, current_time);
+      timeline_update_for_event (self->timeline, current_time, self->hover,
+                                 EVENT_TYPE_MOUSE_LEAVE, current_time);
       svg_element_set_hover (self->hover, FALSE);
     }
 
   if (target)
     {
-      timeline_update_for_event (self->timeline, target, EVENT_TYPE_MOUSE_ENTER, current_time);
+      timeline_update_for_event (self->timeline, current_time, target,
+                                 EVENT_TYPE_MOUSE_ENTER, current_time);
       svg_element_set_hover (target, TRUE);
     }
 
@@ -2907,7 +2913,8 @@ gtk_svg_grab_focus (GtkSvg *self)
 
   svg_element_set_focus (focus, TRUE);
 
-  timeline_update_for_event (self->timeline, focus, EVENT_TYPE_FOCUS, current_time);
+  timeline_update_for_event (self->timeline, current_time, focus,
+                             EVENT_TYPE_FOCUS, current_time);
   gtk_svg_advance (self, current_time);
 
   self->focus = focus;
@@ -2932,7 +2939,8 @@ gtk_svg_lose_focus (GtkSvg *self)
 
   svg_element_set_focus (self->focus, FALSE);
 
-  timeline_update_for_event (self->timeline, self->focus, EVENT_TYPE_BLUR, current_time);
+  timeline_update_for_event (self->timeline, current_time, self->focus,
+                             EVENT_TYPE_BLUR, current_time);
   gtk_svg_advance (self, current_time);
 
   self->focus = NULL;
@@ -3003,13 +3011,15 @@ gtk_svg_move_focus (GtkSvg           *self,
 
   if (self->focus)
     {
-      timeline_update_for_event (self->timeline, self->focus, EVENT_TYPE_BLUR, current_time);
+      timeline_update_for_event (self->timeline, current_time, self->focus,
+                                 EVENT_TYPE_BLUR, current_time);
       svg_element_set_focus (self->focus, FALSE);
     }
 
   if (focus)
     {
-      timeline_update_for_event (self->timeline, focus, EVENT_TYPE_FOCUS, current_time);
+      timeline_update_for_event (self->timeline, current_time, focus,
+                                 EVENT_TYPE_FOCUS, current_time);
       svg_element_set_focus (focus, TRUE);
     }
 
@@ -3230,6 +3240,7 @@ update_for_state (GtkSvg       *self,
 
   current_time = get_current_time (self);
   timeline_update_for_state (self->timeline,
+                             current_time,
                              previous_state, self->state,
                              current_time + self->state_change_delay);
    gtk_svg_advance (self, current_time);

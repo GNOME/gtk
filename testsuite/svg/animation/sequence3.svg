@@ -1,0 +1,32 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  xml:space="preserve"
+  width="200"
+  height="200"
+>
+  <circle cx="100" cy="100" r="30" fill="red">
+    <animate
+      id="anim1"
+      attributeName="cx"
+      from="50"
+      to="150"
+      dur="1s"
+      begin="0s; anim1.end"
+      end="anim1.begin+1s"
+      fill="freeze"
+    />
+  </circle>
+  <circle cx="100" cy="100" r="30" fill="orange">
+    <animate
+      id="anim2"
+      attributeName="cx"
+      from="50"
+      to="150"
+      dur="1s"
+      begin="0s; anim2.end"
+      end="anim2.begin+0.5s"
+      fill="freeze"
+    />
+  </circle>
+</svg>
+

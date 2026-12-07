@@ -226,6 +226,7 @@ void             svg_animation_update_for_pause
                                               int64_t        duration);
 
 void             svg_animation_update_for_spec (SvgAnimation *animation,
+                                                int64_t       current_time,
                                                 TimeSpec     *spec);
 
 CalcMode         svg_animation_type_default_calc_mode

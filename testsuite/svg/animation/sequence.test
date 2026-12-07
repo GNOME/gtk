@@ -1,0 +1,12 @@
+# test syncbase sequence (2 animations forming a loop)
+input: sequence.svg
+time: 0
+output: sequence-0.svg
+time: 500
+output: sequence-1.svg
+time: 1500
+output: sequence-2.svg
+time: 2500
+output: sequence-3.svg
+time: 3500
+output: sequence-4.svg

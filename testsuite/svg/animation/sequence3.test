@@ -1,0 +1,12 @@
+# test self-referencing syncbase with end depending on begin
+input: sequence3.svg
+time: 0
+output: sequence3-0.svg
+time: 250
+output: sequence3-1.svg
+time: 500
+output: sequence3-2.svg
+time: 750
+output: sequence3-3.svg
+time: 1500
+output: sequence3-4.svg

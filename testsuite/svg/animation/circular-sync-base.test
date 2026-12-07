@@ -1,0 +1,12 @@
+# test circular syncbase dependencies (3 animations forming a loop)
+input: circular-sync-base.svg
+time: 0
+output: circular-sync-base-0.svg
+time: 500
+output: circular-sync-base-1.svg
+time: 1500
+output: circular-sync-base-2.svg
+time: 2500
+output: circular-sync-base-3.svg
+time: 3500
+output: circular-sync-base-4.svg

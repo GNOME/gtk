@@ -602,13 +602,29 @@ animation_can_start (SvgAnimation *a)
 }
 
 static void
-time_specs_update_for_base (GPtrArray    *specs,
-                            SvgAnimation *base)
+svg_animation_update_deps (SvgAnimation *animation,
+                           int64_t       current_time,
+                           gboolean      starting,
+                           gboolean      ending)
 {
-  for (unsigned int i = 0; i < specs->len; i++)
+  if (!animation->deps)
+    return;
+
+  dbg_print ("status", "Updating deps of %s (%s)",
+             animation->id, starting ? "starting" : (ending ? "ending" : "nada"));
+
+  for (unsigned int i = 0; i < animation->deps->len; i++)
     {
-      TimeSpec *spec = g_ptr_array_index (specs, i);
-      time_spec_update_for_base (spec, base);
+      SvgAnimation *dep = g_ptr_array_index (animation->deps, i);
+      for (unsigned int j = 0; j < 2; j++)
+        {
+          GPtrArray *specs = j == 0 ? dep->begin : dep->end;
+          for (unsigned int k = 0; k < specs->len; k++)
+            {
+              TimeSpec *spec = g_ptr_array_index (specs, k);
+              time_spec_update_for_base (spec, current_time, animation, starting, ending);
+            }
+        }
     }
 }
 
@@ -633,9 +649,12 @@ animation_set_current_end (SvgAnimation *a,
 
 void
 svg_animation_update_for_spec (SvgAnimation *animation,
+                               int64_t       current_time,
                                TimeSpec     *spec)
 {
   gboolean changed = FALSE;
+  gboolean starting = FALSE;
+  gboolean ending = FALSE;
 
   if (svg_animation_has_begin (animation, spec))
     {
@@ -645,12 +664,13 @@ svg_animation_update_for_spec (SvgAnimation *animation,
         }
       else if (animation->status == ANIMATION_STATUS_RUNNING)
         {
-          if (animation->current.begin < spec->time && spec->time < INDEFINITE)
+          if (animation->current.begin < spec->time && spec->time < animation->current.end)
             {
               dbg_print ("status", "Restarting %s at %s", animation->id, format_time (spec->time));
               animation->current.begin = spec->time;
               animation_set_current_end (animation, INDEFINITE);
               changed = TRUE;
+              starting = animation->current.begin == current_time;
             }
         }
       else
@@ -661,7 +681,7 @@ svg_animation_update_for_spec (SvgAnimation *animation,
            * a post-dated start to fall into a previous activation.
            */
 
-         time = find_first_time (animation->begin, animation->previous.end);
+         time = find_first_time_at_or_after (animation->begin, animation->previous.end);
 
           if (animation->current.begin != time)
             {
@@ -670,6 +690,8 @@ svg_animation_update_for_spec (SvgAnimation *animation,
               changed = TRUE;
 
               animation_set_current_end (animation, find_first_time (animation->end, animation->current.begin));
+              starting = animation->current.begin == current_time;
+              ending = animation->current.end < current_time;
             }
         }
     }
@@ -678,18 +700,11 @@ svg_animation_update_for_spec (SvgAnimation *animation,
       int64_t end = find_first_time (animation->end, animation->current.begin);
 
       changed = animation_set_current_end (animation, end);
+      ending = animation->current.end < current_time;
     }
 
-  if (changed && animation->deps)
-    {
-      dbg_print ("status", "Updating deps of %s", animation->id);
-      for (unsigned int i = 0; i < animation->deps->len; i++)
-        {
-          SvgAnimation *dep = g_ptr_array_index (animation->deps, i);
-          time_specs_update_for_base (dep->begin, animation);
-          time_specs_update_for_base (dep->end, animation);
-        }
-    }
+  if (changed)
+    svg_animation_update_deps (animation, current_time, starting, ending);
 }
 
 void
@@ -722,18 +737,8 @@ svg_animation_start (SvgAnimation *animation,
         }
     }
 
-  if (!changed)
-    return;
-
-  if (animation->deps)
-    {
-      for (unsigned int i = 0; i < animation->deps->len; i++)
-        {
-          SvgAnimation *dep = g_ptr_array_index (animation->deps, i);
-          time_specs_update_for_base (dep->begin, animation);
-          time_specs_update_for_base (dep->end, animation);
-        }
-    }
+  if (changed)
+    svg_animation_update_deps (animation, current_time, TRUE, FALSE);
 }
 
 int64_t
@@ -946,15 +951,39 @@ svg_animation_update_state (SvgAnimation *a,
 
   if (a->status != status)
     {
-      if (a->status == ANIMATION_STATUS_RUNNING) /* Ending this activation */
+      gboolean was_running = (a->status == ANIMATION_STATUS_RUNNING);
+
+      if (was_running)
         a->previous = a->current;
 
       a->status = status;
 
+      if (was_running && a->status == ANIMATION_STATUS_DONE)
+        svg_animation_update_deps (a, current_time, FALSE, TRUE);
+
       if (a->status != ANIMATION_STATUS_RUNNING)
         {
-          a->current.begin = find_first_time (a->begin, current_time);
+          if (was_running)
+            a->current.begin = find_first_time_at_or_after (a->begin, a->previous.end);
+          else
+            a->current.begin = find_first_time (a->begin, current_time);
+
+          if (a->current.begin < INDEFINITE)
+            svg_animation_update_deps (a, current_time, TRUE, FALSE);
+
           animation_set_current_end (a, find_first_time (a->end, a->current.begin));
+        }
+
+      if (a->status == ANIMATION_STATUS_RUNNING)
+        svg_animation_update_deps (a, current_time, TRUE, TRUE);
+
+      if (a->status == ANIMATION_STATUS_DONE &&
+          a->current.begin < INDEFINITE &&
+          current_time >= a->current.begin &&
+          current_time <= a->current.end)
+        {
+          a->status = ANIMATION_STATUS_RUNNING;
+          svg_animation_update_deps (a, current_time, TRUE, TRUE);
         }
 
       svg_animation_update_run_mode (a, current_time);
@@ -965,7 +994,7 @@ svg_animation_update_state (SvgAnimation *a,
         {
           const char *name[] = { "INACTIVE", "RUNNING ", "DONE    " };
           GString *s = g_string_new ("");
-          g_string_append_printf (s, "state of %s now %s [", a->id, name[status]);
+          g_string_append_printf (s, "state of %s now %s [", a->id, name[a->status]);
           g_string_append_printf (s, "%s ", format_time (a->current.begin));
           g_string_append_printf (s, "%s] ", format_time (a->current.end));
           switch (a->run_mode)

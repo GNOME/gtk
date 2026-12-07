@@ -1,0 +1,10 @@
+# test self-referencing syncbase (single animation looping on itself)
+input: sequence2.svg
+time: 0
+output: sequence2-0.svg
+time: 500
+output: sequence2-1.svg
+time: 1500
+output: sequence2-2.svg
+time: 2500
+output: sequence2-3.svg

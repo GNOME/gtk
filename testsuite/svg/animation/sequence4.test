@@ -1,0 +1,14 @@
+# test end constraint longer than dur (activation > simple duration)
+input: sequence4.svg
+time: 0
+output: sequence4-0.svg
+time: 500
+output: sequence4-1.svg
+time: 1000
+output: sequence4-2.svg
+time: 1500
+output: sequence4-3.svg
+time: 2500
+output: sequence4-4.svg
+time: 3000
+output: sequence4-5.svg

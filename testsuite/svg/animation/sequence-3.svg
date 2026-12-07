@@ -1,0 +1,51 @@
+<svg
+        xmlns='http://www.w3.org/2000/svg'
+        xmlns:svg='http://www.w3.org/2000/svg'
+        xmlns:gpa='https://www.gtk.org/grappa'
+        gpa:version='1'
+        gpa:state='0'
+        gpa:state-change-delay='0ms'
+        gpa:time-since-load='2500ms'
+        gpa:next-update='2500ms'
+        gpa:run-mode='continuous'
+        font-size='13.333'
+        width='200'
+        height='200'
+        white-space='preserve-spaces'>
+  <circle
+          font-size='13.333'
+          fill='rgb(255,165,0)'
+          cx='100'
+          cy='100'
+          r='30'
+          white-space='preserve-spaces'>
+    <animate
+            id='anim1'
+            attributeName='cx'
+            begin='0ms; anim2.end'
+            dur='1000ms'
+            fill='freeze'
+            from='50'
+            to='150'
+            keyTimes='0; 1'
+            gpa:status='running'
+            gpa:current-start-time='2000ms'
+            gpa:current-end-time='3000ms'
+            gpa:run-mode='continuous'
+            gpa:last-start-time='2000ms'/>
+    <animate
+            id='anim2'
+            attributeName='cx'
+            begin='anim1.end'
+            dur='1000ms'
+            fill='freeze'
+            from='150'
+            to='50'
+            keyTimes='0; 1'
+            gpa:status='done'
+            gpa:current-start-time='3000ms'
+            gpa:current-end-time='4000ms'
+            gpa:run-mode='discrete'
+            gpa:last-start-time='1000ms'/>
+  </circle>
+</svg>
