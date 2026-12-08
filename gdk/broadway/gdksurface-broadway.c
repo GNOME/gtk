@@ -311,6 +311,17 @@ _gdk_broadway_roundtrip_notify (GdkSurface  *surface,
     }
 }
 
+static gboolean
+discard_frame (gpointer key, gpointer value, gpointer user_data)
+{
+  GdkDrawContextFrame *frame = value;
+
+  gdk_draw_context_frame_discarded (frame);
+  gdk_draw_context_frame_stop_throttling (frame, 0);
+
+  return TRUE;
+}
+
 static void
 _gdk_broadway_surface_destroy (GdkSurface *surface,
                                gboolean    foreign_destroy)
@@ -321,6 +332,8 @@ _gdk_broadway_surface_destroy (GdkSurface *surface,
   g_return_if_fail (GDK_IS_SURFACE (surface));
 
   impl = GDK_BROADWAY_SURFACE (surface);
+
+  g_hash_table_foreach_remove (impl->pending_frames, discard_frame, NULL);
 
   disconnect_frame_clock (surface);
 
