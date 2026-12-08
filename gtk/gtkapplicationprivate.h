@@ -27,9 +27,6 @@
 #include "gtkactiontreeprivate.h"
 #include "gtkapplicationaccelsprivate.h"
 
-#include "gtkenumsprivate.h"
-#include "gtkprivatetypebuiltins.h"
-
 G_BEGIN_DECLS
 
 void                  gtk_application_window_set_id           (GtkApplicationWindow *window,
@@ -46,8 +43,6 @@ void                  gtk_application_insert_action_group     (GtkApplication   
 GtkApplicationAccels *gtk_application_get_application_accels  (GtkApplication       *application);
 void                  gtk_application_set_screensaver_active  (GtkApplication       *application,
                                                                gboolean              active);
-void                  gtk_application_save                    (GtkApplication       *application);
-void                  gtk_application_forget                  (GtkApplication       *application);
 
 #define GTK_TYPE_APPLICATION_IMPL                           (gtk_application_impl_get_type())
 #define GTK_APPLICATION_IMPL_CLASS(class)                   (G_TYPE_CHECK_CLASS_CAST ((class),                     \
