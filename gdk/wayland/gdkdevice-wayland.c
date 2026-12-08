@@ -489,6 +489,18 @@ gdk_wayland_device_unset_touch_grab (GdkDevice        *gdk_device,
   _gdk_wayland_display_deliver_event (seat->display, event);
 }
 
+void
+gdk_wayland_device_unset_pointer_grab (GdkDevice  *gdk_device,
+                                       GdkSurface *surface)
+{
+  GdkEvent *event;
+
+  g_return_if_fail (GDK_IS_WAYLAND_DEVICE (gdk_device));
+
+  event = gdk_grab_broken_event_new (surface, gdk_device, NULL, TRUE);
+  _gdk_wayland_display_deliver_event (gdk_surface_get_display (surface), event);
+}
+
 /**
  * gdk_wayland_device_get_wl_seat: (skip)
  * @device: (type GdkWaylandDevice): a `GdkDevice`

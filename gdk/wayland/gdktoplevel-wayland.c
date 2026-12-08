@@ -2292,6 +2292,8 @@ gdk_wayland_toplevel_begin_resize (GdkToplevel    *toplevel,
 
   if (sequence)
     gdk_wayland_device_unset_touch_grab (device, sequence);
+  else
+    gdk_wayland_device_unset_pointer_grab (device, surface);
 }
 
 static void
@@ -2324,6 +2326,8 @@ gdk_wayland_toplevel_begin_move (GdkToplevel *toplevel,
 
   if (sequence)
     gdk_wayland_device_unset_touch_grab (device, sequence);
+  else
+    gdk_wayland_device_unset_pointer_grab (device, surface);
 }
 
 static void

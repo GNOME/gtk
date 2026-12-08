@@ -285,3 +285,5 @@ void gdk_wayland_device_set_selection (GdkDevice             *gdk_device,
 
 void gdk_wayland_device_unset_touch_grab (GdkDevice        *device,
                                           GdkEventSequence *sequence);
+void gdk_wayland_device_unset_pointer_grab (GdkDevice  *gdk_device,
+                                            GdkSurface *surface);
