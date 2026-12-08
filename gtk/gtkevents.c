@@ -243,6 +243,8 @@ translate_coordinates (double     event_x,
 
   *x = *y = 0;
   native = gtk_widget_get_native (widget);
+  if (native == NULL)
+    return FALSE;
 
   if (!gtk_widget_compute_point (GTK_WIDGET (native),
                                  widget,
@@ -256,6 +258,26 @@ translate_coordinates (double     event_x,
   return TRUE;
 }
 
+/* Returns the child of @widget that is or contains @target, or %NULL
+ * if @target is not inside @widget. Crossing handlers may change the
+ * widget tree, so this is looked up for each widget rather than derived
+ * from a common ancestor computed in advance.
+ */
+static GtkWidget *
+get_child_towards (GtkWidget *widget,
+                   GtkWidget *target)
+{
+  GtkWidget *w;
+
+  for (w = target; w != NULL; w = _gtk_widget_get_parent (w))
+    {
+      if (_gtk_widget_get_parent (w) == widget)
+        return w;
+    }
+
+  return NULL;
+}
+
 void
 gtk_synthesize_crossing_events (GtkRoot         *toplevel,
                                 GtkCrossingType  crossing_type,
@@ -267,21 +289,13 @@ gtk_synthesize_crossing_events (GtkRoot         *toplevel,
                                 GdkDrop         *drop)
 {
   GtkCrossingData crossing;
-  GtkWidget *ancestor;
   GtkWidget *widget;
   double x, y;
-  GtkWidget *prev;
-  gboolean seen_ancestor;
   GtkWidgetStack target_array;
   int i;
 
   if (old_target == new_target)
     return;
-
-  if (old_target && new_target)
-    ancestor = gtk_widget_common_ancestor (old_target, new_target);
-  else
-    ancestor = NULL;
 
   crossing.type = crossing_type;
   crossing.mode = mode;
@@ -293,36 +307,16 @@ gtk_synthesize_crossing_events (GtkRoot         *toplevel,
 
   crossing.direction = GTK_CROSSING_OUT;
 
-  prev = NULL;
-  seen_ancestor = FALSE;
   widget = old_target;
   while (widget)
     {
-      crossing.old_descendent = prev;
-      if (seen_ancestor)
-        {
-          crossing.new_descendent = new_target ? prev : NULL;
-        }
-      else if (widget == ancestor)
-        {
-          GtkWidget *w;
-
-          crossing.new_descendent = NULL;
-          for (w = new_target; w != ancestor; w = _gtk_widget_get_parent (w))
-            crossing.new_descendent = w;
-
-          seen_ancestor = TRUE;
-        }
-      else
-        {
-          crossing.new_descendent = NULL;
-        }
+      crossing.old_descendent = get_child_towards (widget, old_target);
+      crossing.new_descendent = get_child_towards (widget, new_target);
       check_crossing_invariants (widget, &crossing);
       translate_coordinates (surface_x, surface_y, &x, &y, widget);
       gtk_widget_handle_crossing (widget, &crossing, x, y);
       if (crossing_type == GTK_CROSSING_POINTER)
         gtk_widget_unset_state_flags (widget, GTK_STATE_FLAG_PRELIGHT);
-      prev = widget;
       widget = _gtk_widget_get_parent (widget);
     }
 
@@ -332,35 +326,12 @@ gtk_synthesize_crossing_events (GtkRoot         *toplevel,
 
   crossing.direction = GTK_CROSSING_IN;
 
-  seen_ancestor = FALSE;
   for (i = gtk_widget_stack_get_size (&target_array) - 1; i >= 0; i--)
     {
       widget = gtk_widget_stack_get (&target_array, i);
 
-      if (i > 0)
-        crossing.new_descendent = gtk_widget_stack_get (&target_array, i - 1);
-      else
-        crossing.new_descendent = NULL;
-
-      if (seen_ancestor)
-        {
-          crossing.old_descendent = NULL;
-        }
-      else if (widget == ancestor)
-        {
-          GtkWidget *w;
-
-          crossing.old_descendent = NULL;
-          for (w = old_target; w != ancestor; w = _gtk_widget_get_parent (w))
-            crossing.old_descendent = w;
-
-          seen_ancestor = TRUE;
-        }
-      else
-        {
-          crossing.old_descendent = (old_target && ancestor) ? crossing.new_descendent : NULL;
-        }
-
+      crossing.old_descendent = get_child_towards (widget, old_target);
+      crossing.new_descendent = get_child_towards (widget, new_target);
       check_crossing_invariants (widget, &crossing);
       translate_coordinates (surface_x, surface_y, &x, &y, widget);
       gtk_widget_handle_crossing (widget, &crossing, x, y);

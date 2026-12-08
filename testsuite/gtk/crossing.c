@@ -158,6 +158,68 @@ test_check_button_crossing (void)
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
+typedef struct
+{
+  GtkWidget *outer;
+  GtkWidget *removed;
+} RemoveData;
+
+static void
+remove_on_leave (GtkEventControllerMotion *controller,
+                 RemoveData             *data)
+{
+  gtk_box_remove (GTK_BOX (data->outer), data->removed);
+}
+
+/* A leave handler on the old target removes a widget from the tree in
+ * the middle of the crossing; this used to crash when walking from the
+ * old or new target to their common ancestor. See #5190.
+ */
+static void
+test_remove_during_crossing (gconstpointer test_data)
+{
+  gboolean remove_old = GPOINTER_TO_INT (test_data);
+  GtkWidget *window, *inner, *first, *second;
+  GtkEventController *controller;
+  GtkEventControllerMotion *outer_motion;
+  RemoveData data;
+
+  window = gtk_window_new ();
+  data.outer = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  inner = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  first = gtk_label_new ("First");
+  second = gtk_label_new ("Second");
+
+  gtk_window_set_child (GTK_WINDOW (window), data.outer);
+  gtk_box_append (GTK_BOX (data.outer), inner);
+  gtk_box_append (GTK_BOX (inner), first);
+  gtk_box_append (GTK_BOX (data.outer), second);
+
+  data.removed = g_object_ref (remove_old ? inner : second);
+
+  controller = gtk_event_controller_motion_new ();
+  g_signal_connect (controller, "leave", G_CALLBACK (remove_on_leave), &data);
+  gtk_widget_add_controller (first, controller);
+
+  controller = gtk_event_controller_motion_new ();
+  outer_motion = GTK_EVENT_CONTROLLER_MOTION (controller);
+  gtk_widget_add_controller (data.outer, controller);
+
+  gtk_synthesize_crossing_events (GTK_ROOT (window), GTK_CROSSING_POINTER,
+                                  NULL, first, 0, 0, GDK_CROSSING_NORMAL, NULL);
+  g_assert_true (gtk_event_controller_motion_contains_pointer (outer_motion));
+
+  gtk_synthesize_crossing_events (GTK_ROOT (window), GTK_CROSSING_POINTER,
+                                  first, second, 0, 0, GDK_CROSSING_NORMAL, NULL);
+
+  g_assert_null (gtk_widget_get_parent (data.removed));
+  g_assert_cmpint (gtk_event_controller_motion_contains_pointer (outer_motion),
+                   ==, remove_old);
+
+  g_object_unref (data.removed);
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -166,6 +228,10 @@ main (int   argc,
 
   g_test_add_func ("/crossing/pointer", test_pointer_crossing);
   g_test_add_func ("/crossing/check-button", test_check_button_crossing);
+  g_test_add_data_func ("/crossing/remove-old-target", GINT_TO_POINTER (TRUE),
+                        test_remove_during_crossing);
+  g_test_add_data_func ("/crossing/remove-new-target", GINT_TO_POINTER (FALSE),
+                        test_remove_during_crossing);
 
   return g_test_run ();
 }
