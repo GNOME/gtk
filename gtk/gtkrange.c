@@ -1319,7 +1319,7 @@ gtk_range_set_fill_level (GtkRange *range,
       g_object_notify_by_pspec (G_OBJECT (range), properties[PROP_FILL_LEVEL]);
 
       if (priv->show_fill_level)
-        gtk_widget_queue_allocate (GTK_WIDGET (range));
+        gtk_widget_queue_allocate (priv->trough_widget);
 
       if (priv->restrict_to_fill_level)
         {
