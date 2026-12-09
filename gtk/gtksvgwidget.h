@@ -52,4 +52,11 @@ void             gtk_svg_widget_set_state       (GtkSvgWidget       *self,
 GDK_AVAILABLE_IN_4_24
 unsigned int     gtk_svg_widget_get_state       (GtkSvgWidget       *self);
 
+GDK_AVAILABLE_IN_4_26
+void             gtk_svg_widget_set_view        (GtkSvgWidget       *self,
+                                                 const char         *view);
+
+GDK_AVAILABLE_IN_4_26
+const char      *gtk_svg_widget_get_view       (GtkSvgWidget       *self);
+
 G_END_DECLS

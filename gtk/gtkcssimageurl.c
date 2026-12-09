@@ -51,7 +51,7 @@ gtk_css_image_url_load_image (GtkCssImageUrl  *url,
 
   if (g_str_has_suffix (uri, ".svg"))
     {
-      url->loaded_image = gtk_css_image_recolor_new (url->file);
+      url->loaded_image = gtk_css_image_recolor_new (url->file, url->fragment);
     }
   else
     {
@@ -238,7 +238,33 @@ gtk_css_image_url_parse (GtkCssImage  *image,
     }
   else
     {
+      GUri *uri;
+
       self->file = gtk_css_parser_resolve_url (parser, url);
+
+      uri = g_uri_parse (url, G_URI_FLAGS_NONE, NULL);
+      if (!uri)
+        {
+          GFile *file = gtk_css_parser_get_file (parser);
+          if (file)
+            file = g_file_get_parent (file);
+          if (file)
+            {
+              GUri *base;
+
+              base = g_uri_parse (g_file_get_uri (file), G_URI_FLAGS_NONE, NULL);
+              if (base)
+                {
+                  uri = g_uri_parse_relative (base, url, G_URI_FLAGS_NONE, NULL);
+                  g_uri_unref (base);
+                }
+            }
+        }
+      if (uri)
+        {
+          self->fragment = g_strdup (g_uri_get_fragment (uri));
+          g_uri_unref (uri);
+        }
     }
 
   g_free (url);

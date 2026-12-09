@@ -40,12 +40,12 @@ struct _GtkCssImageRecolor
   GtkCssImage parent;
 
   GFile *file;
+  char *fragment;
   GtkCssValue *color;
   GtkCssValue *palette;
   GdkPaintable *paintable;
   double width;
   double height;
-  gboolean dynamic;
 };
 
 struct _GtkCssImageRecolorClass
@@ -55,7 +55,8 @@ struct _GtkCssImageRecolorClass
 
 GType          _gtk_css_image_recolor_get_type             (void);
 
-GtkCssImage *  gtk_css_image_recolor_new                   (GFile *file);
+GtkCssImage *  gtk_css_image_recolor_new                   (GFile      *file,
+                                                            const char *fragment);
 
 G_END_DECLS
 

@@ -176,6 +176,11 @@ void           gtk_svg_set_hover_callback    (GtkSvg                *svg,
 void           gtk_svg_set_view              (GtkSvg               *self,
                                               SvgElement           *view);
 
+void           gtk_svg_set_view_by_id        (GtkSvg               *self,
+                                              const char           *id);
+
+const char    *gtk_svg_get_view_id           (GtkSvg                *self);
+
 gboolean       gtk_svg_handle_event    (GtkSvg                *svg,
                                         GdkEvent              *event,
                                         double                 x,
