@@ -148,11 +148,11 @@ extern int64_t time_base;
  * including [animations](https://svgwg.org/specs/animations/), with some
  * exceptions.
  *
- * Among the graphical elements, `<textPath>` and `<foreignObject>` are
- * not supported.
+ * Among the graphical elements `<foreignObject>` is not supported.
  *
- * In the `<filter>` element, the following primitives are not supported:
- * feConvolveMatrix, feDiffuseLighting, feMorphology, feSpecularLighting.
+ * In filters, the following primitives are not supported:
+ * `<feConvolveMatrix>`, `<feMorphology>`, `<feDiffuseLighting>` and
+ * `<feSpecularLighting>`.
  *
  * Support for the `mask` attribute is limited to just a url referring to
  * the `<mask>` element by ID.
@@ -3537,8 +3537,10 @@ setting_changed (GtkSvg *self)
  * @self: an SVG paintable
  * @settings: (nullable): the settings object
  *
- * Sets a settings object holding settinsg used when
- * rendering the SVG.
+ * Sets a settings objecto.
+ *
+ * The settings are used when evaluating meda queries
+ * in CSS styles of the SVG.
  *
  * Since: 4.24
  */

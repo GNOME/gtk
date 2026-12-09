@@ -151,6 +151,11 @@ The following attributes can be set on elements that specify a path:
 - `gpa:stroke-minwidth`: The minimum stroke width. Can be a percentage of the stroke-width.
 - `gpa:stroke-maxwidth`: The maximum stroke width. Can be a percentage of the stroke-width.
 
+The following attributes can be set on `<view>` elements:
+
+- `gpa:state`: The state to switch to when the view is activated, as an integer
+  between 0 and 63 or as state name
+
 ## File names and mime type
 
 Historically, GTK has expected symbolic icon files to have names ending with '-symbolic.svg'. The icons in format described here should use the mime type 'image/x-gtk-path-animation', and a file extension of '.gpa'.
