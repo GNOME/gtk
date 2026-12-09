@@ -485,6 +485,8 @@ create_transition (SvgElement    *shape,
   SvgAnimation *a;
   TimeSpec *begin, *end;
 
+  g_assert (duration > 0);
+
   a = svg_animation_new (ANIMATION_TYPE_ANIMATE);
 
   a->line = 1;
@@ -643,6 +645,8 @@ create_transition_delay (SvgElement  *shape,
 {
   SvgAnimation *a;
   TimeSpec *begin;
+
+  g_assert (delay > 0);
 
   a = svg_animation_new (ANIMATION_TYPE_SET);
 
@@ -913,7 +917,7 @@ create_transitions (SvgElement    *shape,
 }
 
 /* }}} */
-/* {{{ Animations */
+/* {{{ Animations  */
 
 static SvgAnimation *
 create_animation (SvgElement   *shape,
@@ -928,6 +932,8 @@ create_animation (SvgElement   *shape,
 {
   SvgAnimation *a;
   TimeSpec *begin, *end;
+
+  g_assert (duration > 0);
 
   a = svg_animation_new (ANIMATION_TYPE_ANIMATE);
 
@@ -1216,7 +1222,7 @@ create_animations (SvgElement   *shape,
   if (direction == GPA_ANIMATION_NONE)
     return;
 
-  if (duration == 0)
+  if (duration <= 0)
     {
       g_warning ("SVG: not creating zero-duration animations");
       return;
