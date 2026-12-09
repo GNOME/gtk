@@ -181,6 +181,10 @@ done with
 -gtk-scaled(image1, image2)
 ```
 
+The uri used in `-gtk-recolor()` values or in plain `url()` values can refer
+to an SVG image which can be animated using SVG animations. The uri may
+include a fragment identifier that refers to a predefined `<view>` in the SVG.
+
 ## GTK CSS Properties
 
 | Property   | Reference | Notes |
