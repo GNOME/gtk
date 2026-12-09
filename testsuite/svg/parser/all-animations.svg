@@ -14,6 +14,8 @@
         dur='1s'
         repeatCount='indefinite'
         repeatDur='indefinite'
+        min='0'
+        max='indefinite'
         fill='freeze'
         restart='never'
         attributeName='fill'

@@ -15,8 +15,9 @@
   <rect x='0' y='0' width='10' height='10'>
     <animate attributeName='x' from='0' by='invalid' dur='1s'/>
   </rect>
-  <!-- invalid color-interpolation -->
+  <!-- invalid color-interpolation and max < min -->
   <rect x='0' y='0' width='10' height='10' fill='red'>
     <animate attributeName='fill' values='red;blue' color-interpolation='invalid' dur='1s'/>
+    <animate attributeName='x' values='0,1' min='10s' max='5s'/>
   </rect>
 </svg>

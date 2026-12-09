@@ -33,6 +33,23 @@
             to='20'
             keyTimes='0; 1'/>
   </rect>
+  <rect
+          fill='rgb(0,0,255)'
+          x='50'
+          y='20'
+          width='10'
+          height='10'>
+    <animate
+            attributeName='width'
+            begin='0ms'
+            dur='1000ms'
+            repeatCount='indefinite'
+            min='2000ms'
+            max='10000ms'
+            from='10'
+            to='20'
+            keyTimes='0; 1'/>
+  </rect>
   <circle
           fill='rgb(0,128,0)'
           cx='100'

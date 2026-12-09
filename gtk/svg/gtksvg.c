@@ -158,7 +158,8 @@ extern int64_t time_base;
  * the `<mask>` element by ID.
  *
  * In animation elements, the parsing of `begin` and `end` attributes is
- * limited, and the `min` and `max` attributes are not supported.
+ * limited to offset, syncbase and event values. `accessKey()` and
+ * `wallclock()` are not supported.
  *
  * The interactive aspects of SVG are supported by [class@Gtk.SvgWidget].
  *
