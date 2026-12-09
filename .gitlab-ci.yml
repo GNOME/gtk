@@ -75,10 +75,12 @@ default:
 
 .container.fedora:
   variables:
-    BASE_TAG: '2026-12-05.1'
+    BASE_TAG: '2026-12-08.0'
     FDO_DISTRIBUTION_VERSION: 45
     FDO_DISTRIBUTION_TAG: "x86_64-${BASE_TAG}"
     FDO_DISTRIBUTION_PACKAGES:
+      adwaita-sans-fonts
+      adwaita-mono-fonts
       ccache
       clang
       clang-analyzer

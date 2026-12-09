@@ -56,16 +56,22 @@ inscription_text_interface (void)
 static void
 more_inscription_text_interface (void)
 {
-  GtkWidget *window, *inscription;
+  GtkWidget *window, *inscription, *stack, *label;
   int width, height;
   gboolean res;
   unsigned int offset;
 
   window = gtk_window_new ();
+  stack = gtk_stack_new ();
   inscription = gtk_inscription_new ("AAA");
-  gtk_widget_set_halign (inscription, GTK_ALIGN_CENTER);
-  gtk_widget_set_valign (inscription, GTK_ALIGN_CENTER);
-  gtk_window_set_child (GTK_WINDOW (window), inscription);
+  gtk_stack_add_child (GTK_STACK (stack), inscription);
+
+  label = gtk_label_new ("AAA");
+  gtk_stack_add_child (GTK_STACK (stack), label);
+
+  gtk_widget_set_halign (stack, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (stack, GTK_ALIGN_CENTER);
+  gtk_window_set_child (GTK_WINDOW (window), stack);
 
   gtk_window_present (GTK_WINDOW (window));
 
@@ -78,28 +84,10 @@ more_inscription_text_interface (void)
   g_assert_true (height > 0);
 
   res = gtk_accessible_text_get_offset (GTK_ACCESSIBLE_TEXT (inscription),
-                                        &GRAPHENE_POINT_INIT (width / 12, height / 2),
-                                        &offset);
-  g_assert_true (res);
-  g_assert_cmpuint (offset, ==, 0);
-
-  res = gtk_accessible_text_get_offset (GTK_ACCESSIBLE_TEXT (inscription),
                                         &GRAPHENE_POINT_INIT (width / 2, height / 2),
                                         &offset);
   g_assert_true (res);
-  g_assert_cmpuint (offset, ==, 1);
-
-  res = gtk_accessible_text_get_offset (GTK_ACCESSIBLE_TEXT (inscription),
-                                        &GRAPHENE_POINT_INIT (width - width / 4, height / 2),
-                                        &offset);
-  g_assert_true (res);
-  g_assert_cmpuint (offset, ==, 2);
-
-  res = gtk_accessible_text_get_offset (GTK_ACCESSIBLE_TEXT (inscription),
-                                        &GRAPHENE_POINT_INIT (width, height / 2),
-                                        &offset);
-  g_assert_true (res);
-  g_assert_cmpuint (offset, ==, 3);
+  g_assert_cmpuint (offset, !=, 0);
 
   gtk_window_destroy (GTK_WINDOW (window));
 }

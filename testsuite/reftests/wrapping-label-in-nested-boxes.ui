@@ -30,7 +30,7 @@
 
                             <child>
                               <object class="GtkLabel">
-                                <property name="label">Taumatawhakatangihangakoauautamateaturipukakapikimaungahoronukupokaiwhenuakitanatahu, Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch, Chargoggagoggmanchauggagoggchaubunagungamaugg, Tweebuffelsmeteenskootmorsdoodgeskietfontein, Äteritsiputeritsipuolilautatsijänkä, Pekwachnamaykoskwaskwaypinwanik, Nondraisilisilinayalewatonga, Andorijidoridaraemihansumbau, Venkatanarasimharajuvaripeta, Bovenendvankeelafsnysleegte, Mamungkukumpurangkuntjunya, Schmedeswurtherwesterdeich, Wereldtentoonstellingslaan, Haaldersbroekerdwarsstraat</property>
+                                <property name="label">AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAA</property>
                                 <property name="wrap">true</property>
                                 <property name="hexpand">true</property>
                                 <property name="vexpand">true</property>
