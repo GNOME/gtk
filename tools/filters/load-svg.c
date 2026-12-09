@@ -31,8 +31,56 @@
 #include "rntcontext.h"
 #include "rntfilter.h"
 
+typedef struct {
+  RntContext *ctx;
+  GFile *file;
+} SvgErrorData;
+
+static void
+svg_load_error_cb (GtkSvg   *svg,
+                   GError   *error,
+                   gpointer  data_)
+{
+  SvgErrorData *data = data_;
+  GString *s = g_string_new (NULL);
+  char *tmp;
+
+  tmp = g_file_get_basename (data->file);
+  g_string_append (s, tmp);
+  g_free (tmp);
+  g_string_append (s, ":");
+
+  if (error->domain == GTK_SVG_ERROR)
+    {
+      const GtkSvgLocation *start = gtk_svg_error_get_start (error);
+      const GtkSvgLocation *end = gtk_svg_error_get_end (error);
+      const char *element = gtk_svg_error_get_element (error);
+      const char *attribute = gtk_svg_error_get_attribute (error);
+
+      if (start)
+        {
+          if (end->lines != start->lines || end->line_chars != start->line_chars)
+            g_string_append_printf (s, "%" G_GSIZE_FORMAT ".%" G_GSIZE_FORMAT " - %" G_GSIZE_FORMAT ".%" G_GSIZE_FORMAT ": ",
+                                    start->lines, start->line_chars,
+                                    end->lines, end->line_chars);
+          else
+            g_string_append_printf (s, "%" G_GSIZE_FORMAT ".%" G_GSIZE_FORMAT ": ", start->lines, start->line_chars);
+        }
+
+      if (element && attribute)
+        g_string_append_printf (s, "(%s / %s) ", element, attribute);
+      else if (element)
+        g_string_append_printf (s, "(%s) ", element);
+    }
+
+  g_string_append (s, error->message);
+  rnt_context_warn (data->ctx, "%s\n", s->str);
+  g_string_free (s, TRUE);
+}
+
 static GskRenderNode *
-svg_load (const char *filename,
+svg_load (RntContext *ctx,
+          const char *filename,
           int         width,
           int         height)
 {
@@ -45,6 +93,7 @@ svg_load (const char *filename,
   file = g_file_new_for_commandline_arg (filename);
 
   svg = gtk_svg_new ();
+  g_signal_connect (svg, "error", G_CALLBACK (svg_load_error_cb), (&(SvgErrorData) { ctx, file }));
   bytes = g_file_load_bytes (file, NULL, NULL, NULL);
   if (bytes)
     {
@@ -149,7 +198,7 @@ filter_load_svg (GskRenderNode  *node,
     {
       if (node != rnt_context_get_null_node (ctx))
         rnt_context_push_node (ctx, node);
-      node = svg_load (filenames[i], width, height);
+      node = svg_load (ctx, filenames[i], width, height);
     }
 
   g_strfreev (filenames);
