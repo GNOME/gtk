@@ -4,10 +4,6 @@
 
 G_BEGIN_DECLS
 
-
-void                            gsk_vulkan_pipeline_init_cache          (GskGpuCache                    *cache);
-void                            gsk_vulkan_pipeline_finish_cache        (GskGpuCache                    *cache);
-
 GskVulkanPipeline *             gsk_vulkan_pipeline_get                 (GskVulkanDevice                *self,
                                                                          VkPipelineLayout                vk_layout,
                                                                          const GskGpuShaderOpClass      *op_class,

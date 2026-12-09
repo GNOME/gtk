@@ -10,7 +10,7 @@ gsk_gpu_cached_is_old (GskGpuCached *cached,
                        gint64        timestamp)
 {
   if (cache_timeout < 0)
-    return -1;
+    return FALSE;
   else
     return timestamp - cached->timestamp > cache_timeout;
 }

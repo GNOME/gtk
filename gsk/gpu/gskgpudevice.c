@@ -38,6 +38,9 @@ gsk_gpu_device_gc (GskGpuDevice *self,
   if (priv->cache == NULL)
     return TRUE;
 
+  if (gsk_gpu_cache_is_rendering (priv->cache))
+    return FALSE;
+
   gsk_gpu_device_make_current (self);
 
   gsk_gpu_cache_set_time (priv->cache, timestamp);
@@ -83,18 +86,17 @@ gsk_gpu_device_maybe_gc (GskGpuDevice *self,
   GskGpuDevicePrivate *priv = gsk_gpu_device_get_instance_private (self);
   gsize dead_texture_pixels, dead_textures;
 
-  if (priv->cache_timeout < 0)
-    return;
-
   if (priv->cache == NULL)
     return;
 
   dead_textures = gsk_gpu_cache_get_dead_textures (priv->cache);
   dead_texture_pixels = gsk_gpu_cache_get_dead_texture_pixels (priv->cache);
 
-  if (priv->cache_timeout == 0 || dead_textures > 50 || dead_texture_pixels > 1000 * 1000)
+  if (gsk_gpu_cache_needs_maintenance (priv->cache) ||
+      (priv->cache_timeout >= 0 &&
+       (priv->cache_timeout == 0 || dead_textures > 50 || dead_texture_pixels > 1000 * 1000)))
     {
-      GSK_DEBUG (CACHE, "Pre-frame %s GC (%" G_GSIZE_FORMAT " dead textures, %" G_GSIZE_FORMAT " dead pixels)",
+      GSK_DEBUG (CACHE, "End-frame %s GC (%" G_GSIZE_FORMAT " dead textures, %" G_GSIZE_FORMAT " dead pixels)",
                  G_OBJECT_TYPE_NAME (self),
                  dead_textures, dead_texture_pixels);
       gsk_gpu_device_gc (self, timestamp);

@@ -1399,7 +1399,7 @@ gsk_gpu_lookup_texture (GskGpuFrame    *frame,
   GdkColorState *image_cs;
   GskGpuImage *image;
 
-  cache = gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (frame));
+  cache = gsk_gpu_frame_get_cache (frame);
 
   image = gsk_gpu_cache_lookup_texture_image (cache, texture, ccs);
   if (image)
@@ -1506,7 +1506,7 @@ gsk_gpu_node_processor_draw_texture_tiles (GskGpuRenderPass    *self,
   guint lod_level;
 
   device = gsk_gpu_frame_get_device (self->frame);
-  cache = gsk_gpu_device_get_cache (device);
+  cache = gsk_gpu_frame_get_cache (self->frame);
   sampler = gsk_gpu_sampler_for_scaling_filter (scaling_filter);
   need_mipmap = gsk_gpu_scaling_filter_needs_mipmaps (scaling_filter);
   if (!gsk_gpu_render_pass_get_clip_bounds (self, &clip_bounds))
@@ -1695,7 +1695,7 @@ gsk_gpu_node_processor_add_texture_node (GskNodeWalker    *walker,
       image = gsk_gpu_copy_image (self->frame, self->ccs, image, image_cs, should_mipmap);
       gdk_color_state_unref (image_cs);
       image_cs = gdk_color_state_ref (self->ccs);
-      gsk_gpu_cache_cache_texture_image (gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (self->frame)),
+      gsk_gpu_cache_cache_texture_image (gsk_gpu_frame_get_cache (self->frame),
                                          texture,
                                          image,
                                          image_cs);
@@ -1786,7 +1786,7 @@ gsk_gpu_get_texture_node_as_image (GskNodeWalker         *walker,
       image = gsk_gpu_copy_image (frame, ccs, image, image_cs, FALSE);
       gdk_color_state_unref (image_cs);
       image_cs = gdk_color_state_ref (ccs);
-      gsk_gpu_cache_cache_texture_image (gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (frame)),
+      gsk_gpu_cache_cache_texture_image (gsk_gpu_frame_get_cache (frame),
                                          texture,
                                          image,
                                          ccs);
@@ -1911,7 +1911,7 @@ gsk_gpu_node_processor_add_texture_scale_node (GskNodeWalker    *walker,
       image = gsk_gpu_copy_image (self->frame, self->ccs, image, image_cs, need_mipmap);
       gdk_color_state_unref (image_cs);
       image_cs = gdk_color_state_ref (self->ccs);
-      gsk_gpu_cache_cache_texture_image (gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (self->frame)),
+      gsk_gpu_cache_cache_texture_image (gsk_gpu_frame_get_cache (self->frame),
                                          texture,
                                          image,
                                          image_cs);
@@ -3308,7 +3308,7 @@ gsk_gpu_node_processor_add_glyph_node (GskNodeWalker    *walker,
       return;
     }
 
-  cache = gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (self->frame));
+  cache = gsk_gpu_frame_get_cache (self->frame);
 
   glyphs = gsk_text_node_get_glyphs (node, &num_glyphs);
   font = gsk_text_node_get_font (node);
@@ -4042,7 +4042,7 @@ gsk_gpu_node_processor_add_fill_node (GskNodeWalker    *walker,
   else
     color = NULL;
 
-  cache = gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (self->frame));
+  cache = gsk_gpu_frame_get_cache (self->frame);
 
   mask_image = gsk_gpu_cached_fill_lookup (cache,
                                            self->frame,
@@ -4138,7 +4138,7 @@ gsk_gpu_get_fill_node_as_image (GskNodeWalker         *walker,
   if (color != NULL && !gdk_color_state_equal (color->color_state, ccs))
     return gsk_gpu_get_node_as_image_via_offscreen (walker, frame, flags, ccs, clip_bounds, scale, node, out_bounds, out_sampler);
 
-  cache = gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (frame));
+  cache = gsk_gpu_frame_get_cache (frame);
   image = gsk_gpu_cached_fill_lookup (cache,
                                       frame,
                                       scale,
@@ -4203,7 +4203,7 @@ gsk_gpu_node_processor_add_stroke_node (GskNodeWalker    *walker,
   else
     color = NULL;
 
-  cache = gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (self->frame));
+  cache = gsk_gpu_frame_get_cache (self->frame);
 
   mask_image = gsk_gpu_cached_stroke_lookup (cache,
                                              self->frame,
@@ -4299,7 +4299,7 @@ gsk_gpu_get_stroke_node_as_image (GskNodeWalker         *walker,
   if (color != NULL && !gdk_color_state_equal (color->color_state, ccs))
     return gsk_gpu_get_node_as_image_via_offscreen (walker, frame, flags, ccs, clip_bounds, scale, node, out_bounds, out_sampler);
 
-  cache = gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (frame));
+  cache = gsk_gpu_frame_get_cache (frame);
   image = gsk_gpu_cached_stroke_lookup (cache,
                                         frame,
                                         scale,

@@ -23,5 +23,6 @@ void                    gsk_gpu_cached_atlas_deallocate                 (GskGpuC
 void                    gsk_gpu_cached_atlas_set_item_stale             (GskGpuCachedAtlas              *self,
                                                                          GskGpuCached                   *item,
                                                                          gboolean                        stale);
+void                    gsk_gpu_cached_atlas_purge_stale                (GskGpuCachedAtlas       *self);
 
 G_END_DECLS

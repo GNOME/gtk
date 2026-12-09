@@ -154,7 +154,6 @@ gsk_gpu_renderer_dmabuf_downloader_download (GdkDmabufDownloader   *downloader,
   previous = gsk_gpu_renderer_save_current (self);
 
   timestamp = g_get_monotonic_time ();
-  gsk_gpu_device_maybe_gc (priv->device, timestamp);
 
   gsk_gpu_renderer_make_current (self);
 
@@ -363,8 +362,6 @@ gsk_gpu_renderer_fallback_render_texture (GskGpuRenderer        *self,
           g_object_unref (texture);
           g_clear_object (&image);
 
-          /* Let's GC like a madman, we draw oversized stuff and don't want to OOM */
-          gsk_gpu_device_maybe_gc (priv->device, timestamp);
           gsk_gpu_renderer_make_current (self);
         }
     }
@@ -391,8 +388,6 @@ gsk_gpu_renderer_render_texture (GskRenderer           *renderer,
   gint64 timestamp;
 
   timestamp = g_get_monotonic_time ();
-
-  gsk_gpu_device_maybe_gc (priv->device, timestamp);
 
   gsk_gpu_renderer_make_current (self);
 
@@ -464,7 +459,6 @@ gsk_gpu_renderer_render (GskRenderer          *renderer,
     }
 
   timestamp = g_get_monotonic_time ();
-  gsk_gpu_device_maybe_gc (priv->device, timestamp);
 
   gsk_gpu_renderer_make_current (self);
 

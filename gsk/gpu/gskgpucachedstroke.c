@@ -43,9 +43,6 @@ static void
 gsk_gpu_cached_stroke_finalize (GskGpuCached *cached)
 {
   GskGpuCachedStroke *self = (GskGpuCachedStroke *) cached;
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cached->cache);
-
-  g_hash_table_remove (priv->stroke_cache, self);
 
   gdk_color_finish (&self->color);
   gsk_path_unref (self->path);
@@ -104,12 +101,17 @@ gsk_gpu_cached_stroke_equal (gconstpointer v1,
 
 static const GskGpuCachedClass GSK_GPU_CACHED_STROKE_CLASS =
 {
-  sizeof (GskGpuCachedStroke),
-  "Stroke",
-  FALSE,
-  gsk_gpu_cached_print_no_stats,
-  gsk_gpu_cached_stroke_finalize,
-  gsk_gpu_cached_stroke_should_collect
+  .size = sizeof (GskGpuCachedStroke),
+  .name = "Stroke",
+  .frees_memory_itself = FALSE,
+  .print_stats = gsk_gpu_cached_print_no_stats,
+  .finalize = gsk_gpu_cached_stroke_finalize,
+  .should_collect = gsk_gpu_cached_stroke_should_collect,
+  .id = 3,
+  .key_of = gsk_gpu_cached_key,
+  .hash = gsk_gpu_cached_stroke_hash,
+  .equal = gsk_gpu_cached_stroke_equal,
+  .is_valid = NULL,
 };
 
 typedef struct _StrokeData StrokeData;
@@ -208,7 +210,6 @@ gsk_gpu_cached_stroke_lookup (GskGpuCache           *self,
                               graphene_rect_t       *out_rect,
                               GdkColor              *out_color)
 {
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (self);
   const GdkColor white = GDK_COLOR_SRGB (1, 1, 1, 1);
   float sx, sy, dx, dy;
   GskGpuCachedStroke *cached;
@@ -231,19 +232,18 @@ gsk_gpu_cached_stroke_lookup (GskGpuCache           *self,
   fx = mod_subpixel (bounds->origin.x - path_bounds.origin.x, sx, subpixel_scale, &dx);
   fy = mod_subpixel (bounds->origin.y - path_bounds.origin.y, sy, subpixel_scale, &dy);
 
-  cached = g_hash_table_lookup (priv->stroke_cache,
-                                &(GskGpuCachedStroke) {
-                                  .path = path,
-                                  .stroke = *stroke,
-                                  .sx = sx,
-                                  .sy = sy,
-                                  .fx = fx,
-                                  .fy = fy,
-                                });
+  cached = gsk_gpu_cache_lookup (self,
+                                 &GSK_GPU_CACHED_STROKE_CLASS,
+                                 &(GskGpuCachedStroke) {
+                                   .path = path,
+                                   .stroke = *stroke,
+                                   .sx = sx,
+                                   .sy = sy,
+                                   .fx = fx,
+                                   .fy = fy,
+                                 });
   if (cached)
     {
-      gsk_gpu_cached_use ((GskGpuCached *) cached);
-
       graphene_rect_init (out_rect,
                           cached->image_offset.x + path_bounds.origin.x - dx,
                           cached->image_offset.y + path_bounds.origin.y - dy,
@@ -287,9 +287,6 @@ gsk_gpu_cached_stroke_lookup (GskGpuCache           *self,
                                                   viewport.origin.y - path_bounds.origin.y - area.y / sy);
 
       ((GskGpuCached *) cached)->pixels = area.width * area.height;
-
-      g_hash_table_insert (priv->stroke_cache, cached, cached);
-      gsk_gpu_cached_use ((GskGpuCached *) cached);
 
       graphene_rect_init (out_rect,
                           cached->image_offset.x + path_bounds.origin.x - dx,
@@ -339,24 +336,20 @@ gsk_gpu_cached_stroke_lookup (GskGpuCache           *self,
                                 }, sizeof (StrokeData)),
                                 (GDestroyNotify) stroke_data_free);
 
+  if (cached)
+    {
+      cached = gsk_gpu_cache_publish ((GskGpuCached *) cached);
+      graphene_rect_init (out_rect,
+                          cached->image_offset.x + path_bounds.origin.x - dx,
+                          cached->image_offset.y + path_bounds.origin.y - dy,
+                          gsk_gpu_image_get_width (cached->image) / sx,
+                          gsk_gpu_image_get_height (cached->image) / sy);
+      gdk_color_init_copy (out_color, &cached->color);
+      g_object_unref (image);
+      return g_object_ref (cached->image);
+    }
+
   gdk_color_init_copy (out_color, color_hint);
 
   return image;
-}
-
-void
-gsk_gpu_cached_stroke_init_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  priv->stroke_cache = g_hash_table_new (gsk_gpu_cached_stroke_hash,
-                                         gsk_gpu_cached_stroke_equal);
-}
-
-void
-gsk_gpu_cached_stroke_finish_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  g_hash_table_unref (priv->stroke_cache);
 }

@@ -2,21 +2,11 @@
 
 #include "gskgpucacheprivate.h"
 
-#include "gskgldeviceprivate.h"
-#include "gskglpipelineprivate.h"
 #include "gskgpucachedatlasprivate.h"
-#include "gskgpucachedglyphprivate.h"
-#include "gskgpucachedfillprivate.h"
-#include "gskgpucachedstrokeprivate.h"
-#include "gskgpucachedtileprivate.h"
 #include "gskgpucachedprivate.h"
 #include "gskgpudeviceprivate.h"
 #include "gskgpuframeprivate.h"
 #include "gskgpuimageprivate.h"
-#ifdef GDK_RENDERING_VULKAN
-#include "gskvulkanpipelineprivate.h"
-#include "gskvulkanycbcrprivate.h"
-#endif
 
 #include "gdk/gdkcolorstateprivate.h"
 #include "gdk/gdkprofilerprivate.h"
@@ -34,24 +24,335 @@ typedef struct _GskGpuCachedGlyph GskGpuCachedGlyph;
 typedef struct _GskGpuCachedTexture GskGpuCachedTexture;
 typedef struct _GskGpuCachedTile GskGpuCachedTile;
 
+#define N_CACHE_SHARDS 64
+
+typedef union
+{
+  struct
+  {
+    GMutex mutex;
+    GHashTable *records;
+  };
+  guint8 padding[64];
+} GskGpuCacheShard;
+
+G_STATIC_ASSERT (sizeof (GskGpuCacheShard) == 64);
+
+typedef struct
+{
+  guint32 hash;
+  guint32 type_id;
+  GskGpuCached *first;
+} GskGpuCacheRecord;
+
+static guint32
+mix_hash (guint32 hash)
+{
+  hash ^= hash >> 16;
+  hash *= 0x7feb352d;
+  hash ^= hash >> 15;
+  hash *= 0x846ca68b;
+  hash ^= hash >> 16;
+  return hash;
+}
+
+static guint
+record_hash (gconstpointer data)
+{
+  const GskGpuCacheRecord *record = data;
+
+  return record->hash ^ record->type_id;
+}
+
+static gboolean
+record_equal (gconstpointer a,
+              gconstpointer b)
+{
+  const GskGpuCacheRecord *ra = a;
+  const GskGpuCacheRecord *rb = b;
+
+  return ra->hash == rb->hash && ra->type_id == rb->type_id;
+}
+
+struct _GskGpuCacheAccounting
+{
+  gsize dead_textures;
+  gsize dead_texture_pixels;
+};
+
 struct _GskGpuCache
 {
   GObject parent_instance;
 
   GskGpuDevice *device;
+  GThread *owner;
+  int has_retired;
   gint64 timestamp;
 
   GskGpuCached *first_cached;
   GskGpuCached *last_cached;
 
-  GHashTable *texture_cache;
-  GHashTable *ccs_texture_caches[GDK_COLOR_STATE_N_IDS];
+  GskGpuCacheShard *shards;
+  gboolean render_active;
+  gboolean maintenance_requested;
 
-  /* atomic */ gsize dead_textures;
-  /* atomic */ gsize dead_texture_pixels;
+  GskGpuCacheAccounting *accounting;
 };
 
 G_DEFINE_TYPE_WITH_PRIVATE (GskGpuCache, gsk_gpu_cache, G_TYPE_OBJECT)
+
+gconstpointer
+gsk_gpu_cached_key (GskGpuCached *cached)
+{
+  return cached;
+}
+
+static gboolean
+cached_is_valid (GskGpuCached *cached)
+{
+  return !cached->retired &&
+         (cached->class->is_valid == NULL || cached->class->is_valid (cached));
+}
+
+static GskGpuCached *
+lookup_record (GskGpuCache             *cache,
+               const GskGpuCachedClass *class,
+               GskGpuCacheRecord       *record,
+               gconstpointer            key)
+{
+  if (record == NULL)
+    return NULL;
+
+  for (GskGpuCached *item = record->first; item; item = item->hash_next)
+    {
+      if (cached_is_valid (item) && class->equal (class->key_of (item), key))
+        {
+          item->timestamp = cache->timestamp;
+          return item;
+        }
+    }
+
+  return NULL;
+}
+
+gpointer
+gsk_gpu_cache_lookup (GskGpuCache             *cache,
+                      const GskGpuCachedClass *class,
+                      gconstpointer            key)
+{
+  GskGpuCacheRecord probe = { mix_hash (class->hash (key)), class->id, NULL };
+  GskGpuCacheShard *shard = &cache->shards[probe.hash >> 26];
+  GskGpuCached *result;
+
+  g_assert (cache->render_active || cache->owner == g_thread_self ());
+
+  g_mutex_lock (&shard->mutex);
+  result = lookup_record (cache, class, g_hash_table_lookup (shard->records, &probe), key);
+  g_mutex_unlock (&shard->mutex);
+
+  return result;
+}
+
+gpointer
+gsk_gpu_cache_publish (GskGpuCached *candidate)
+{
+  GskGpuCache *cache = candidate->cache;
+  const GskGpuCachedClass *class = candidate->class;
+  gconstpointer key = class->key_of (candidate);
+  GskGpuCacheRecord probe = { mix_hash (class->hash (key)), class->id, NULL };
+  GskGpuCacheShard *shard = &cache->shards[probe.hash >> 26];
+  GskGpuCacheRecord *record;
+  GskGpuCached *result;
+
+  g_assert (cache->render_active || cache->owner == g_thread_self ());
+  g_assert (!candidate->indexed && !candidate->retired);
+
+  g_mutex_lock (&shard->mutex);
+
+  record = g_hash_table_lookup (shard->records, &probe);
+  result = lookup_record (cache, class, record, key);
+
+  if (result)
+    {
+      candidate->retired = TRUE;
+      g_atomic_int_set (&cache->has_retired, TRUE);
+    }
+  else
+    {
+      if (record == NULL)
+        {
+          record = g_memdup2 (&probe, sizeof probe);
+          g_hash_table_add (shard->records, record);
+        }
+
+      candidate->hash = probe.hash;
+      candidate->hash_next = record->first;
+      candidate->indexed = TRUE;
+      candidate->timestamp = cache->timestamp;
+      record->first = candidate;
+
+      result = candidate;
+    }
+
+  g_mutex_unlock (&shard->mutex);
+
+  return result;
+}
+
+static void
+cache_remove (GskGpuCached *cached)
+{
+  GskGpuCacheRecord probe = { cached->hash, cached->class->id, NULL };
+  GskGpuCacheShard *shard = &cached->cache->shards[cached->hash >> 26];
+  GskGpuCacheRecord *record;
+  GskGpuCached **link;
+
+  if (!cached->indexed)
+    return;
+
+  g_mutex_lock (&shard->mutex);
+
+  record = g_hash_table_lookup (shard->records, &probe);
+
+#ifndef G_DISABLE_ASSERT
+  g_assert (record != NULL);
+  for (link = &record->first; *link != cached; link = &(*link)->hash_next)
+    g_assert (*link != NULL);
+#endif
+
+  *link = cached->hash_next;
+  cached->indexed = FALSE;
+
+  if (record->first == NULL)
+    g_hash_table_remove (shard->records, record);
+
+  g_mutex_unlock (&shard->mutex);
+}
+
+typedef struct
+{
+  guint32 hash;
+  gsize first;
+  gsize next;
+} GskGpuCacheBatchGroup;
+
+void
+gsk_gpu_cache_lookup_batch (GskGpuCache              *cache,
+                            const GskGpuCachedClass  *class,
+                            gconstpointer const      *keys,
+                            GskGpuCached            **results,
+                            gsize                     n_keys)
+{
+  GskGpuCacheBatchGroup stack_groups[512];
+  gsize stack_next[512];
+  gsize stack_buckets[1024] = { 0 };
+  gsize heads[N_CACHE_SHARDS] = { 0 };
+  GskGpuCacheBatchGroup *heap_groups = NULL;
+  gsize *heap_next = NULL;
+  gsize *heap_buckets = NULL;
+  GskGpuCacheBatchGroup *groups = stack_groups;
+  gsize *next = stack_next;
+  gsize *buckets = stack_buckets;
+  gsize n_buckets = G_N_ELEMENTS (stack_buckets);
+  gsize n_groups = 0;
+
+  g_assert (cache->render_active || cache->owner == g_thread_self ());
+  g_assert (n_keys <= G_MAXSIZE / (4 * sizeof (GskGpuCacheBatchGroup)));
+
+  if (n_keys == 0)
+    return;
+
+  if (n_keys == 1)
+    {
+      results[0] = gsk_gpu_cache_lookup (cache, class, keys[0]);
+      return;
+    }
+
+  if (n_keys > G_N_ELEMENTS (stack_groups))
+    {
+      while (n_buckets < n_keys * 2)
+        n_buckets *= 2;
+
+      groups = heap_groups = g_new (GskGpuCacheBatchGroup, n_keys);
+      next = heap_next = g_new (gsize, n_keys);
+      buckets = heap_buckets = g_new0 (gsize, n_buckets);
+    }
+
+  for (gsize i = 0; i < n_keys; i++)
+    {
+      guint32 hash = mix_hash (class->hash (keys[i]));
+      gsize bucket = hash & (n_buckets - 1);
+      GskGpuCacheBatchGroup *group;
+
+      while (buckets[bucket] && groups[buckets[bucket] - 1].hash != hash)
+        bucket = (bucket + 1) & (n_buckets - 1);
+
+      if (buckets[bucket] == 0)
+        {
+          guint shard = hash >> 26;
+
+          group = &groups[n_groups];
+          *group = (GskGpuCacheBatchGroup) { hash, 0, heads[shard] };
+          buckets[bucket] = heads[shard] = ++n_groups;
+        }
+      else
+        {
+          group = &groups[buckets[bucket] - 1];
+        }
+
+      next[i] = group->first;
+      group->first = i + 1;
+      results[i] = NULL;
+    }
+
+  for (guint i = 0; i < N_CACHE_SHARDS; i++)
+    {
+      GskGpuCacheShard *shard = &cache->shards[i];
+
+      if (!heads[i])
+        continue;
+
+      g_mutex_lock (&shard->mutex);
+
+      for (gsize at = heads[i]; at; at = groups[at - 1].next)
+        {
+          GskGpuCacheBatchGroup *group = &groups[at - 1];
+          GskGpuCacheRecord probe = { group->hash, class->id, NULL };
+          GskGpuCacheRecord *record = g_hash_table_lookup (shard->records, &probe);
+
+          if (record == NULL)
+            continue;
+
+          for (GskGpuCached *item = record->first; item && group->first; item = item->hash_next)
+            {
+              gsize *link = &group->first;
+
+              if (!cached_is_valid (item))
+                continue;
+
+              while (*link)
+                {
+                  gsize index = *link - 1;
+
+                  if (class->equal (class->key_of (item), keys[index]))
+                    {
+                      results[index] = item;
+                      item->timestamp = cache->timestamp;
+                      *link = next[index];
+                    }
+                  else
+                    link = &next[index];
+                }
+            }
+        }
+
+      g_mutex_unlock (&shard->mutex);
+    }
+
+  g_free (heap_groups);
+  g_free (heap_next);
+  g_free (heap_buckets);
+}
 
 /* {{{ Cached base class */
 
@@ -60,6 +361,11 @@ gsk_gpu_cached_free (GskGpuCached *cached)
 {
   GskGpuCache *self = cached->cache;
   const GskGpuCachedClass *class = cached->class;
+
+  g_assert (self->owner == g_thread_self ());
+  g_assert (!self->render_active);
+
+  cache_remove (cached);
 
   if (cached->next)
     cached->next->prev = cached->prev;
@@ -88,7 +394,7 @@ gsk_gpu_cached_should_collect (GskGpuCached *cached,
                                gint64        cache_timeout,
                                gint64        timestamp)
 {
-  return cached->class->should_collect (cached, cache_timeout, timestamp);
+  return cached->retired || cached->class->should_collect (cached, cache_timeout, timestamp);
 }
 
 gpointer
@@ -96,6 +402,8 @@ gsk_gpu_cached_new (GskGpuCache             *cache,
                     const GskGpuCachedClass *class)
 {
   GskGpuCached *cached;
+
+  g_assert (cache->owner == g_thread_self ());
 
   cached = g_malloc0 (class->size);
 
@@ -115,8 +423,16 @@ gsk_gpu_cached_new (GskGpuCache             *cache,
 void
 gsk_gpu_cached_use (GskGpuCached *cached)
 {
+  if (cached->indexed)
+    {
+      GskGpuCacheShard *shard = &cached->cache->shards[cached->hash >> 26];
+
+      g_mutex_lock (&shard->mutex);
   cached->timestamp = cached->cache->timestamp;
-  gsk_gpu_cached_set_stale (cached, FALSE);
+      g_mutex_unlock (&shard->mutex);
+    }
+  else
+    cached->timestamp = cached->cache->timestamp;
 }
 
 gpointer
@@ -170,70 +486,27 @@ struct _GskGpuCachedTexture
 {
   GskGpuCached parent;
 
-  /* atomic */ int use_count; /* We count the use by the cache (via the linked
-                               * list) and by the texture (via render data or
-                               * weak ref.
-                               */
+  /* atomic */ int use_count; /* Cache ownership and texture weak notification */
 
+  GskGpuCacheAccounting *accounting;
   GdkTexture *texture;
   GskGpuImage *image;
   GdkColorState *color_state;  /* no ref because global. May be NULL */
 };
 
-static GHashTable *
-gsk_gpu_cache_get_texture_hash_table (GskGpuCache   *cache,
-                                      GdkColorState *color_state)
-{
-  if (color_state == NULL)
-    {
-      return cache->texture_cache;
-    }
-  else if (GDK_IS_DEFAULT_COLOR_STATE (color_state))
-    {
-      GdkColorStateId id = GDK_DEFAULT_COLOR_STATE_ID (color_state);
-
-      if (cache->ccs_texture_caches[id] == NULL)
-        cache->ccs_texture_caches[id] = g_hash_table_new (g_direct_hash,
-                                                          g_direct_equal);
-      return cache->ccs_texture_caches[id];
-    }
-  else
-    {
-      return NULL;
-    }
-}
-
-static void
-gsk_gpu_cached_texture_print_stats (GskGpuCache *cache,
-                                    GString     *string)
-{
-  g_string_append_printf (string, "in hash: %u", g_hash_table_size (cache->texture_cache));
-}
-
 static void
 gsk_gpu_cached_texture_finalize (GskGpuCached *cached)
 {
   GskGpuCachedTexture *self = (GskGpuCachedTexture *) cached;
-  GskGpuCache *cache = cached->cache;
-  GHashTable *texture_cache;
-  gpointer key, value;
 
   g_clear_object (&self->image);
 
-  texture_cache = gsk_gpu_cache_get_texture_hash_table (cache, self->color_state);
-
-  if (g_hash_table_steal_extended (texture_cache, self->texture, &key, &value))
-    {
-      /* If the texture has been reused already, we put the entry back */
-      if ((GskGpuCached *) value != cached)
-        g_hash_table_insert (texture_cache, key, value);
-    }
-
   /* If the cached item itself is still in use by the texture, we leave
-   * it to the weak ref or render data to free it.
+   * it to the weak notification to free it.
    */
   if (g_atomic_int_dec_and_test (&self->use_count))
     {
+      gsk_gpu_cache_accounting_unref (self->accounting);
       g_free (self);
       return;
     }
@@ -260,33 +533,66 @@ gsk_gpu_cached_texture_should_collect (GskGpuCached *cached,
          gsk_gpu_cached_texture_is_invalid (self);
 }
 
+static guint
+gsk_gpu_cached_texture_hash (gconstpointer data)
+{
+  const GskGpuCachedTexture *self = data;
+
+  return g_direct_hash (self->texture) ^ g_direct_hash (self->color_state);
+}
+
+static gboolean
+gsk_gpu_cached_texture_equal (gconstpointer a,
+                              gconstpointer b)
+{
+  const GskGpuCachedTexture *ta = a;
+  const GskGpuCachedTexture *tb = b;
+
+  return ta->texture == tb->texture && ta->color_state == tb->color_state;
+}
+
+static gboolean
+gsk_gpu_cached_texture_is_valid (GskGpuCached *cached)
+{
+  return !gsk_gpu_cached_texture_is_invalid ((GskGpuCachedTexture *) cached);
+}
+
 static const GskGpuCachedClass GSK_GPU_CACHED_TEXTURE_CLASS =
 {
-  sizeof (GskGpuCachedTexture),
-  "Texture",
-  TRUE,
-  gsk_gpu_cached_texture_print_stats,
-  gsk_gpu_cached_texture_finalize,
-  gsk_gpu_cached_texture_should_collect
+  .size = sizeof (GskGpuCachedTexture),
+  .name = "Texture",
+  .frees_memory_itself = TRUE,
+  .print_stats = gsk_gpu_cached_print_no_stats,
+  .finalize = gsk_gpu_cached_texture_finalize,
+  .should_collect = gsk_gpu_cached_texture_should_collect,
+  .id = 4,
+  .key_of = gsk_gpu_cached_key,
+  .hash = gsk_gpu_cached_texture_hash,
+  .equal = gsk_gpu_cached_texture_equal,
+  .is_valid = gsk_gpu_cached_texture_is_valid,
 };
 
 /* Note: this function can run in an arbitrary thread, so it can
  * only access things atomically
  */
 static void
-gsk_gpu_cached_texture_destroy_cb (gpointer data)
+gsk_gpu_cached_texture_destroy_cb (gpointer data,
+                                   GObject *where_the_object_was)
 {
   GskGpuCachedTexture *self = data;
 
   if (!gsk_gpu_cached_texture_is_invalid (self))
     {
-      gsk_gpu_cached_add_dead_pixels (((GskGpuCached *) self)->cache,
+      gsk_gpu_cache_accounting_add (self->accounting,
                                       1,
                                       ((GskGpuCached *) self)->pixels);
     }
 
   if (g_atomic_int_dec_and_test (&self->use_count))
+    {
+      gsk_gpu_cache_accounting_unref (self->accounting);
     g_free (self);
+    }
 }
 
 static GskGpuCachedTexture *
@@ -296,43 +602,19 @@ gsk_gpu_cached_texture_new (GskGpuCache   *cache,
                             GdkColorState *color_state)
 {
   GskGpuCachedTexture *self;
-  GHashTable *texture_cache;
-
-  texture_cache = gsk_gpu_cache_get_texture_hash_table (cache, color_state);
-  if (texture_cache == NULL)
+  if (color_state && !GDK_IS_DEFAULT_COLOR_STATE (color_state))
     return NULL;
 
-  /* First, move any existing renderdata */
-  self = gdk_texture_get_render_data (texture, cache);
-  if (self)
-    {
-      if (gsk_gpu_cached_texture_is_invalid (self))
-        {
-          gdk_texture_clear_render_data (texture);
-        }
-      else
-        {
-          gdk_texture_steal_render_data (texture);
-          g_object_weak_ref (G_OBJECT (texture), (GWeakNotify) gsk_gpu_cached_texture_destroy_cb, self);
-          texture_cache = gsk_gpu_cache_get_texture_hash_table (cache, self->color_state);
-          g_assert (texture_cache != NULL);
-          g_hash_table_insert (texture_cache, texture, self);
-        }
-    }
-
   self = gsk_gpu_cached_new (cache, &GSK_GPU_CACHED_TEXTURE_CLASS);
+  self->accounting = gsk_gpu_cache_ref_accounting (cache);
   self->texture = texture;
   self->image = g_object_ref (image);
   self->color_state = color_state;
   ((GskGpuCached *)self)->pixels = gsk_gpu_image_get_width (image) * gsk_gpu_image_get_height (image);
   self->use_count = 2;
 
-  if (!gdk_texture_set_render_data (texture, cache, self, gsk_gpu_cached_texture_destroy_cb))
-    {
-      g_object_weak_ref (G_OBJECT (texture), (GWeakNotify) gsk_gpu_cached_texture_destroy_cb, self);
-
-      g_hash_table_insert (texture_cache, texture, self);
-    }
+  g_object_weak_ref (G_OBJECT (texture), gsk_gpu_cached_texture_destroy_cb, self);
+  self = gsk_gpu_cache_publish ((GskGpuCached *) self);
 
   return self;
 }
@@ -352,13 +634,66 @@ gsk_gpu_cache_get_device (GskGpuCache *self)
  * @timestamp: time in whatever the frameclock uses
  *
  * Sets the timestamp to use for all following operations.
- * Frames should set this when they start drawing.
+ * Only used outside a render phase, for idle collection.
  **/
 void
 gsk_gpu_cache_set_time (GskGpuCache *self,
                         gint64       timestamp)
 {
+  g_assert (self->owner == g_thread_self ());
+  g_assert (!self->render_active);
+
   self->timestamp = timestamp;
+}
+
+void
+gsk_gpu_cache_begin_render (GskGpuCache *self,
+                            gint64 timestamp)
+{
+  g_assert (self->owner == g_thread_self ());
+  g_assert (!self->render_active);
+
+  self->timestamp = timestamp;
+  self->render_active = TRUE;
+}
+
+void
+gsk_gpu_cache_end_render (GskGpuCache *self)
+{
+  GskGpuCached *cached, *prev;
+
+  g_assert (self->owner == g_thread_self ());
+  g_assert (self->render_active);
+
+  self->render_active = FALSE;
+
+  if (!g_atomic_int_exchange (&self->has_retired, FALSE))
+    return;
+
+  for (cached = self->last_cached; cached; cached = prev)
+    {
+      prev = cached->prev;
+      if (cached->retired)
+        gsk_gpu_cached_free (cached);
+    }
+}
+
+gboolean
+gsk_gpu_cache_is_rendering (GskGpuCache *self)
+{
+  return self->render_active;
+}
+
+void
+gsk_gpu_cache_request_maintenance (GskGpuCache *self)
+{
+  self->maintenance_requested = TRUE;
+}
+
+gboolean
+gsk_gpu_cache_needs_maintenance (GskGpuCache *self)
+{
+  return self->maintenance_requested;
 }
 
 typedef struct
@@ -429,6 +764,28 @@ gsk_gpu_cache_gc (GskGpuCache *self,
   gint64 before G_GNUC_UNUSED = GDK_PROFILER_CURRENT_TIME;
   gboolean is_empty = TRUE;
 
+  g_assert (self->owner == g_thread_self ());
+  g_assert (!self->render_active);
+
+  g_atomic_pointer_exchange (&self->accounting->dead_textures, 0);
+  g_atomic_pointer_exchange (&self->accounting->dead_texture_pixels, 0);
+
+  for (cached = self->first_cached; cached; cached = cached->next)
+    {
+      if (cached->atlas)
+        gsk_gpu_cached_set_stale (cached,
+                                  gsk_gpu_cached_is_old (cached, cache_timeout, self->timestamp));
+    }
+
+  if (self->maintenance_requested)
+    {
+      GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (self);
+
+      for (GList *l = priv->atlas_queue.head; l; l = l->next)
+        gsk_gpu_cached_atlas_purge_stale (l->data);
+      self->maintenance_requested = FALSE;
+    }
+
   /* We walk the cache from the end so we don't end up with prev
    * being a leftover glyph on the atlas we are freeing
    */
@@ -441,9 +798,6 @@ gsk_gpu_cache_gc (GskGpuCache *self,
         is_empty &= cached->stale;
     }
 
-  g_atomic_pointer_set (&self->dead_textures, 0);
-  g_atomic_pointer_set (&self->dead_texture_pixels, 0);
-
   if (GSK_DEBUG_CHECK (CACHE))
     print_cache_stats (self);
 
@@ -452,25 +806,37 @@ gsk_gpu_cache_gc (GskGpuCache *self,
   return is_empty;
 }
 
+GskGpuCacheAccounting *
+gsk_gpu_cache_ref_accounting (GskGpuCache *self)
+{
+  return g_atomic_rc_box_acquire (self->accounting);
+}
+
 void
-gsk_gpu_cached_add_dead_pixels (GskGpuCache *self,
+gsk_gpu_cache_accounting_unref (GskGpuCacheAccounting *accounting)
+{
+  g_atomic_rc_box_release (accounting);
+}
+
+void
+gsk_gpu_cache_accounting_add (GskGpuCacheAccounting *accounting,
                                 gsize       n_textures,
                                 gsize       n_pixels)
 {
-  g_atomic_pointer_add (&self->dead_textures, n_textures);
-  g_atomic_pointer_add (&self->dead_texture_pixels, n_pixels);
+  g_atomic_pointer_add (&accounting->dead_textures, n_textures);
+  g_atomic_pointer_add (&accounting->dead_texture_pixels, n_pixels);
 }
 
 gsize
 gsk_gpu_cache_get_dead_textures (GskGpuCache *self)
 {
-  return GPOINTER_TO_SIZE (g_atomic_pointer_get (&self->dead_textures));
+  return GPOINTER_TO_SIZE (g_atomic_pointer_get (&self->accounting->dead_textures));
 }
 
 gsize
 gsk_gpu_cache_get_dead_texture_pixels (GskGpuCache *self)
 {
-  return GPOINTER_TO_SIZE (g_atomic_pointer_get (&self->dead_texture_pixels));
+  return GPOINTER_TO_SIZE (g_atomic_pointer_get (&self->accounting->dead_texture_pixels));
 }
 
 static void
@@ -502,28 +868,17 @@ gsk_gpu_cache_dispose (GObject *object)
 
   gsk_gpu_cache_clear_cache (self);
 
-  gsk_gpu_cached_stroke_finish_cache (self);
-  gsk_gpu_cached_fill_finish_cache (self);
-
-#ifdef GDK_RENDERING_VULKAN
-  if (GSK_IS_VULKAN_DEVICE (self->device))
-    {
-      gsk_vulkan_ycbcr_finish_cache (self);
-      gsk_vulkan_pipeline_finish_cache (self);
-    }
-  else
-#endif
-  if (GSK_IS_GL_DEVICE (self->device))
-    {
-      gsk_gl_pipeline_finish_cache (self);
-    }
-  gsk_gpu_cached_glyph_finish_cache (self);
-  gsk_gpu_cached_tile_finish_cache (self);
   gsk_gpu_cached_atlas_finish_cache (self);
 
-  for (int i = 0; i < GDK_COLOR_STATE_N_IDS; i++)
-    g_clear_pointer (&self->ccs_texture_caches[i], g_hash_table_unref);
-  g_hash_table_unref (self->texture_cache);
+  if (self->shards)
+    {
+      for (guint i = 0; i < N_CACHE_SHARDS; i++)
+        {
+          g_hash_table_unref (self->shards[i].records);
+          g_mutex_clear (&self->shards[i].mutex);
+        }
+      g_clear_pointer (&self->shards, g_aligned_free);
+    }
 
   G_OBJECT_CLASS (gsk_gpu_cache_parent_class)->dispose (object);
 }
@@ -533,7 +888,8 @@ gsk_gpu_cache_finalize (GObject *object)
 {
   GskGpuCache *self = GSK_GPU_CACHE (object);
 
-  g_object_unref (self->device);
+  g_clear_object (&self->device);
+  gsk_gpu_cache_accounting_unref (self->accounting);
 
   G_OBJECT_CLASS (gsk_gpu_cache_parent_class)->finalize (object);
 }
@@ -550,6 +906,15 @@ gsk_gpu_cache_class_init (GskGpuCacheClass *klass)
 static void
 gsk_gpu_cache_init (GskGpuCache *self)
 {
+  self->owner = g_thread_self ();
+  self->accounting = g_atomic_rc_box_new0 (GskGpuCacheAccounting);
+  self->shards = g_aligned_alloc0 (N_CACHE_SHARDS, sizeof (GskGpuCacheShard), 64);
+
+  for (guint i = 0; i < N_CACHE_SHARDS; i++)
+    {
+      g_mutex_init (&self->shards[i].mutex);
+      self->shards[i].records = g_hash_table_new_full (record_hash, record_equal, g_free, NULL);
+    }
 }
 
 GskGpuImage *
@@ -558,22 +923,11 @@ gsk_gpu_cache_lookup_texture_image (GskGpuCache   *self,
                                     GdkColorState *color_state)
 {
   GskGpuCachedTexture *cache;
-  GHashTable *texture_cache;
+  GskGpuCachedTexture key = { .texture = texture, .color_state = color_state };
 
-  texture_cache = gsk_gpu_cache_get_texture_hash_table (self, color_state);
-  if (texture_cache == NULL)
+  cache = gsk_gpu_cache_lookup (self, &GSK_GPU_CACHED_TEXTURE_CLASS, &key);
+  if (cache == NULL)
     return NULL;
-
-  cache = gdk_texture_get_render_data (texture, self);
-  /* color_state_equal() isn't necessary and if we'd use it,
-   * we'd need to check for NULLs before */
-  if (cache == NULL || color_state != cache->color_state)
-    cache = g_hash_table_lookup (texture_cache, texture);
-
-  if (!cache || !cache->image || gsk_gpu_cached_texture_is_invalid (cache))
-    return NULL;
-
-  gsk_gpu_cached_use ((GskGpuCached *) cache);
 
   return g_object_ref (cache->image);
 }
@@ -584,38 +938,7 @@ gsk_gpu_cache_cache_texture_image (GskGpuCache   *self,
                                    GskGpuImage   *image,
                                    GdkColorState *color_state)
 {
-  GskGpuCachedTexture *cache;
-
-  cache = gsk_gpu_cached_texture_new (self, texture, image, color_state);
-  if (cache == NULL)
-    return;
-
-  gsk_gpu_cached_use ((GskGpuCached *) cache);
-}
-
-static void
-gsk_gpu_cache_init_caches (GskGpuCache *self)
-{
-  self->texture_cache = g_hash_table_new (g_direct_hash,
-                                          g_direct_equal);
-  
-  gsk_gpu_cached_atlas_init_cache (self);
-  gsk_gpu_cached_glyph_init_cache (self);
-  gsk_gpu_cached_tile_init_cache (self);
-#ifdef GDK_RENDERING_VULKAN
-  if (GSK_IS_VULKAN_DEVICE (self->device))
-    {
-      gsk_vulkan_pipeline_init_cache (self);
-      gsk_vulkan_ycbcr_init_cache (self);
-    }
-  else
-#endif
-  if (GSK_IS_GL_DEVICE (self->device))
-    {
-      gsk_gl_pipeline_init_cache (self);
-    }
-  gsk_gpu_cached_fill_init_cache (self);
-  gsk_gpu_cached_stroke_init_cache (self);
+  gsk_gpu_cached_texture_new (self, texture, image, color_state);
 }
 
 GskGpuCache *
@@ -626,7 +949,7 @@ gsk_gpu_cache_new (GskGpuDevice *device)
   self = g_object_new (GSK_TYPE_GPU_CACHE, NULL);
   self->device = g_object_ref (device);
 
-  gsk_gpu_cache_init_caches (self);
+  gsk_gpu_cached_atlas_init_cache (self);
 
   return self;
 }

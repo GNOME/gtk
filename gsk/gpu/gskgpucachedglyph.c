@@ -29,9 +29,6 @@ static void
 gsk_gpu_cached_glyph_finalize (GskGpuCached *cached)
 {
   GskGpuCachedGlyph *self = (GskGpuCachedGlyph *) cached;
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cached->cache);
-
-  g_hash_table_remove (priv->glyph_cache, self);
 
   g_object_unref (self->font);
   g_object_unref (self->image);
@@ -58,11 +55,15 @@ static guint
 gsk_gpu_cached_glyph_hash (gconstpointer data)
 {
   const GskGpuCachedGlyph *glyph = data;
+  float scale = glyph->scale == 0.f ? 0.f : glyph->scale;
+  guint32 scale_hash;
+
+  memcpy (&scale_hash, &scale, sizeof scale_hash);
 
   return GPOINTER_TO_UINT (glyph->font) ^
          glyph->glyph ^
          (glyph->flags << 24) ^
-         ((guint) glyph->scale * PANGO_SCALE);
+         scale_hash;
 }
 
 static gboolean
@@ -80,12 +81,17 @@ gsk_gpu_cached_glyph_equal (gconstpointer v1,
 
 static const GskGpuCachedClass GSK_GPU_CACHED_GLYPH_CLASS =
 {
-  sizeof (GskGpuCachedGlyph),
-  "Glyph",
-  FALSE,
-  gsk_gpu_cached_print_no_stats,
-  gsk_gpu_cached_glyph_finalize,
-  gsk_gpu_cached_glyph_should_collect
+  .size = sizeof (GskGpuCachedGlyph),
+  .name = "Glyph",
+  .frees_memory_itself = FALSE,
+  .print_stats = gsk_gpu_cached_print_no_stats,
+  .finalize = gsk_gpu_cached_glyph_finalize,
+  .should_collect = gsk_gpu_cached_glyph_should_collect,
+  .id = 1,
+  .key_of = gsk_gpu_cached_key,
+  .hash = gsk_gpu_cached_glyph_hash,
+  .equal = gsk_gpu_cached_glyph_equal,
+  .is_valid = NULL,
 };
 
 typedef struct
@@ -157,7 +163,6 @@ gsk_gpu_cached_glyph_lookup (GskGpuCache            *self,
                              graphene_rect_t        *out_bounds,
                              graphene_point_t       *out_origin)
 {
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (self);
   GskGpuCachedGlyph lookup = {
     .font = font,
     .glyph = glyph,
@@ -174,11 +179,9 @@ gsk_gpu_cached_glyph_lookup (GskGpuCache            *self,
   float subpixel_x, subpixel_y;
   PangoFont *scaled_font;
 
-  cache = g_hash_table_lookup (priv->glyph_cache, &lookup);
+  cache = gsk_gpu_cache_lookup (self, &GSK_GPU_CACHED_GLYPH_CLASS, &lookup);
   if (cache)
     {
-      gsk_gpu_cached_use ((GskGpuCached *) cache);
-
       *out_bounds = cache->bounds;
       *out_origin = cache->origin;
       return cache->image;
@@ -258,8 +261,7 @@ gsk_gpu_cached_glyph_lookup (GskGpuCache            *self,
                                 }, sizeof (DrawGlyph)),
                                 draw_glyph_free);
 
-  g_hash_table_insert (priv->glyph_cache, cache, cache);
-  gsk_gpu_cached_use ((GskGpuCached *) cache);
+  cache = gsk_gpu_cache_publish ((GskGpuCached *) cache);
 
   *out_bounds = cache->bounds;
   *out_origin = cache->origin;
@@ -267,21 +269,4 @@ gsk_gpu_cached_glyph_lookup (GskGpuCache            *self,
   g_object_unref (scaled_font);
 
   return cache->image;
-}
-
-void
-gsk_gpu_cached_glyph_init_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  priv->glyph_cache = g_hash_table_new (gsk_gpu_cached_glyph_hash,
-                                        gsk_gpu_cached_glyph_equal);
-}
-
-void
-gsk_gpu_cached_glyph_finish_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  g_hash_table_unref (priv->glyph_cache);
 }

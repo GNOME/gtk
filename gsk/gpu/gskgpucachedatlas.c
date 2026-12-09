@@ -121,12 +121,12 @@ gsk_gpu_cached_atlas_should_collect (GskGpuCached *cached,
 
 static const GskGpuCachedClass GSK_GPU_CACHED_ATLAS_CLASS =
 {
-  sizeof (GskGpuCachedAtlas),
-  "Atlas",
-  FALSE,
-  gsk_gpu_cached_atlas_print_stats,
-  gsk_gpu_cached_atlas_finalize,
-  gsk_gpu_cached_atlas_should_collect
+  .size = sizeof (GskGpuCachedAtlas),
+  .name = "Atlas",
+  .frees_memory_itself = FALSE,
+  .print_stats = gsk_gpu_cached_atlas_print_stats,
+  .finalize = gsk_gpu_cached_atlas_finalize,
+  .should_collect = gsk_gpu_cached_atlas_should_collect,
 };
 
 GskGpuCachedAtlas *
@@ -152,7 +152,7 @@ gsk_gpu_cached_atlas_new (GskGpuCache *cache,
   return self;
 }
 
-static void
+void
 gsk_gpu_cached_atlas_purge_stale (GskGpuCachedAtlas *self)
 {
   GskAtlasAllocatorIter iter;
@@ -215,9 +215,7 @@ gsk_gpu_cached_atlas_create (GskGpuCachedAtlas       *self,
   pos = gsk_atlas_allocator_allocate (self->allocator, width, height);
   if (pos == G_MAXSIZE)
     {
-      gsk_gpu_cached_atlas_purge_stale (self);
-      pos = gsk_atlas_allocator_allocate (self->allocator, width, height);
-      if (pos == G_MAXSIZE)
+      gsk_gpu_cache_request_maintenance (((GskGpuCached *) self)->cache);
         return NULL;
     }
 

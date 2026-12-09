@@ -14,6 +14,7 @@ G_BEGIN_DECLS
 #define GSK_GPU_CACHE_GET_CLASS(o) (G_TYPE_INSTANCE_GET_CLASS ((o), GSK_TYPE_GPU_CACHE, GskGpuCacheClass))
 
 typedef struct _GskGpuCacheClass GskGpuCacheClass;
+typedef struct _GskGpuCacheAccounting GskGpuCacheAccounting;
 
 struct _GskGpuCacheClass
 {
@@ -33,11 +34,17 @@ gboolean                gsk_gpu_cache_gc                                (GskGpuC
 gsize                   gsk_gpu_cache_get_dead_textures                 (GskGpuCache            *self);
 gsize                   gsk_gpu_cache_get_dead_texture_pixels           (GskGpuCache            *self);
 GskGpuCachePrivate *    gsk_gpu_cache_get_private                       (GskGpuCache            *self);
-/* next function is threadsafe */
-void                    gsk_gpu_cached_add_dead_pixels                  (GskGpuCache            *self,
+GskGpuCacheAccounting * gsk_gpu_cache_ref_accounting                    (GskGpuCache           *self);
+void                    gsk_gpu_cache_accounting_unref                  (GskGpuCacheAccounting *accounting);
+void                    gsk_gpu_cache_accounting_add                    (GskGpuCacheAccounting *accounting,
                                                                          gsize                   n_textures,
                                                                          gsize                   n_pixels);
-
+void                    gsk_gpu_cache_begin_render                      (GskGpuCache           *self,
+                                                                         gint64                 timestamp);
+void                    gsk_gpu_cache_end_render                        (GskGpuCache           *self);
+gboolean                gsk_gpu_cache_is_rendering                      (GskGpuCache           *self);
+void                    gsk_gpu_cache_request_maintenance               (GskGpuCache           *self);
+gboolean                gsk_gpu_cache_needs_maintenance                 (GskGpuCache           *self);
 GskGpuImage *           gsk_gpu_cache_lookup_texture_image              (GskGpuCache            *self,
                                                                          GdkTexture             *texture,
                                                                          GdkColorState          *color_state);

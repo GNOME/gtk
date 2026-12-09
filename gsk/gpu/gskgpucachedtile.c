@@ -12,6 +12,7 @@ struct _GskGpuCachedTile
 {
   GskGpuCached parent;
 
+  GskGpuCacheAccounting *accounting;
   GdkTexture *texture;
   guint lod_level;
   gboolean lod_linear;
@@ -29,25 +30,16 @@ static void
 gsk_gpu_cached_tile_finalize (GskGpuCached *cached)
 {
   GskGpuCachedTile *self = (GskGpuCachedTile *) cached;
-  GskGpuCache *cache = cached->cache;
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-  gpointer key, value;
 
   g_clear_object (&self->image);
   g_clear_pointer (&self->color_state, gdk_color_state_unref);
-
-  if (g_hash_table_steal_extended (priv->tile_cache, self, &key, &value))
-    {
-      /* If the texture has been reused already, we put the entry back */
-      if ((GskGpuCached *) value != cached)
-        g_hash_table_insert (priv->tile_cache, key, value);
-    }
 
   /* If the cached item itself is still in use by the texture, we leave
    * it to the weak ref or render data to free it.
    */
   if (g_atomic_int_dec_and_test (&self->use_count))
     {
+      gsk_gpu_cache_accounting_unref (self->accounting);
       g_free (self);
       return;
     }
@@ -74,33 +66,51 @@ gsk_gpu_cached_tile_should_collect (GskGpuCached *cached,
          gsk_gpu_cached_tile_is_invalid (self);
 }
 
+static guint gsk_gpu_cached_tile_hash (gconstpointer data);
+static gboolean gsk_gpu_cached_tile_equal (gconstpointer a, gconstpointer b);
+
+static gboolean
+gsk_gpu_cached_tile_is_valid (GskGpuCached *cached)
+{
+  return !gsk_gpu_cached_tile_is_invalid ((GskGpuCachedTile *) cached);
+}
+
 static const GskGpuCachedClass GSK_GPU_CACHED_TILE_CLASS =
 {
-  sizeof (GskGpuCachedTile),
-  "Tile",
-  TRUE,
-  gsk_gpu_cached_print_no_stats,
-  gsk_gpu_cached_tile_finalize,
-  gsk_gpu_cached_tile_should_collect
+  .size = sizeof (GskGpuCachedTile),
+  .name = "Tile",
+  .frees_memory_itself = TRUE,
+  .print_stats = gsk_gpu_cached_print_no_stats,
+  .finalize = gsk_gpu_cached_tile_finalize,
+  .should_collect = gsk_gpu_cached_tile_should_collect,
+  .id = 7,
+  .key_of = gsk_gpu_cached_key,
+  .hash = gsk_gpu_cached_tile_hash,
+  .equal = gsk_gpu_cached_tile_equal,
+  .is_valid = gsk_gpu_cached_tile_is_valid,
 };
 
 /* Note: this function can run in an arbitrary thread, so it can
  * only access things atomically
  */
 static void
-gsk_gpu_cached_tile_destroy_cb (gpointer data)
+gsk_gpu_cached_tile_destroy_cb (gpointer data,
+                                GObject *where_the_object_was)
 {
   GskGpuCachedTile *self = data;
 
   if (!gsk_gpu_cached_tile_is_invalid (self))
     {
-      gsk_gpu_cached_add_dead_pixels (((GskGpuCached *) self)->cache,
+      gsk_gpu_cache_accounting_add (self->accounting,
                                       1,
                                       ((GskGpuCached *) self)->pixels);
     }
 
   if (g_atomic_int_dec_and_test (&self->use_count))
+    {
+      gsk_gpu_cache_accounting_unref (self->accounting);
     g_free (self);
+    }
 }
 
 static guint
@@ -136,10 +146,10 @@ gsk_gpu_cached_tile_new (GskGpuCache   *cache,
                          GskGpuImage   *image,
                          GdkColorState *color_state)
 {
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
   GskGpuCachedTile *self;
 
   self = gsk_gpu_cached_new (cache, &GSK_GPU_CACHED_TILE_CLASS);
+  self->accounting = gsk_gpu_cache_ref_accounting (cache);
   self->texture = texture;
   self->lod_level = lod_level;
   self->lod_linear = lod_linear;
@@ -149,11 +159,8 @@ gsk_gpu_cached_tile_new (GskGpuCache   *cache,
   ((GskGpuCached *)self)->pixels = gsk_gpu_image_get_width (image) * gsk_gpu_image_get_height (image);
   self->use_count = 2;
 
-  g_object_weak_ref (G_OBJECT (texture), (GWeakNotify) gsk_gpu_cached_tile_destroy_cb, self);
-  if (priv->tile_cache == NULL)
-    priv->tile_cache = g_hash_table_new (gsk_gpu_cached_tile_hash,
-                                         gsk_gpu_cached_tile_equal);
-  g_hash_table_add (priv->tile_cache, self);
+  g_object_weak_ref (G_OBJECT (texture), gsk_gpu_cached_tile_destroy_cb, self);
+  self = gsk_gpu_cache_publish ((GskGpuCached *) self);
 
   return self;
 }
@@ -166,7 +173,6 @@ gsk_gpu_cache_lookup_tile (GskGpuCache      *cache,
                            gsize             tile_id,
                            GdkColorState   **out_color_state)
 {
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
   GskGpuCachedTile *tile;
   GskGpuCachedTile lookup = {
     .texture = texture,
@@ -175,14 +181,9 @@ gsk_gpu_cache_lookup_tile (GskGpuCache      *cache,
     .tile_id = tile_id
   };
 
-  if (priv->tile_cache == NULL)
-    return NULL;
-
-  tile = g_hash_table_lookup (priv->tile_cache, &lookup);
+  tile = gsk_gpu_cache_lookup (cache, &GSK_GPU_CACHED_TILE_CLASS, &lookup);
   if (tile == NULL)
     return NULL;
-
-  gsk_gpu_cached_use ((GskGpuCached *) tile);
 
   *out_color_state = tile->color_state;
 
@@ -198,28 +199,11 @@ gsk_gpu_cache_cache_tile (GskGpuCache      *cache,
                           GskGpuImage      *image,
                           GdkColorState    *color_state)
 {
-  GskGpuCachedTile *tile;
-
-  tile = gsk_gpu_cached_tile_new (cache,
+  gsk_gpu_cached_tile_new (cache,
                                   texture,
                                   lod_level,
                                   lod_filter == GSK_SCALING_FILTER_TRILINEAR,
                                   tile_id,
                                   image,
                                   color_state);
-
-  gsk_gpu_cached_use ((GskGpuCached *) tile);
-}
-
-void
-gsk_gpu_cached_tile_init_cache (GskGpuCache *cache)
-{
-}
-
-void
-gsk_gpu_cached_tile_finish_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  g_clear_pointer (&priv->tile_cache, g_hash_table_unref);
 }

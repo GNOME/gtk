@@ -54,7 +54,6 @@ gsk_vulkan_ycbcr_info_equal (gconstpointer info1_,
 static void
 gsk_vulkan_ycbcr_finalize (GskGpuCached *cached)
 {
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cached->cache);
   GskVulkanYcbcr *self = (GskVulkanYcbcr *) cached;
   GskGpuCache *cache = cached->cache;
   GskVulkanDevice *device;
@@ -64,8 +63,6 @@ gsk_vulkan_ycbcr_finalize (GskGpuCached *cached)
   vk_device = gsk_vulkan_device_get_vk_device (device);
 
   g_assert (self->ref_count == 0);
-
-  g_hash_table_remove (priv->ycbcr_cache, &self->info);
 
   vkDestroySampler (vk_device, self->vk_sampler, NULL);
   vkDestroySamplerYcbcrConversion (vk_device, self->vk_conversion, NULL);
@@ -87,32 +84,26 @@ gsk_vulkan_ycbcr_should_collect (GskGpuCached *cached,
   return gsk_gpu_cached_is_old (cached, cache_timeout, timestamp);
 }
 
+static gconstpointer
+gsk_vulkan_ycbcr_key (GskGpuCached *cached)
+{
+  return &((GskVulkanYcbcr *) cached)->info;
+}
+
 static const GskGpuCachedClass GSK_VULKAN_YCBCR_CLASS =
 {
-  sizeof (GskVulkanYcbcr),
-  "Vulkan Ycbcr",
-  FALSE,
-  gsk_gpu_cached_print_no_stats,
-  gsk_vulkan_ycbcr_finalize,
-  gsk_vulkan_ycbcr_should_collect
+  .size = sizeof (GskVulkanYcbcr),
+  .name = "Vulkan Ycbcr",
+  .frees_memory_itself = FALSE,
+  .print_stats = gsk_gpu_cached_print_no_stats,
+  .finalize = gsk_vulkan_ycbcr_finalize,
+  .should_collect = gsk_vulkan_ycbcr_should_collect,
+  .id = 8,
+  .key_of = gsk_vulkan_ycbcr_key,
+  .hash = gsk_vulkan_ycbcr_info_hash,
+  .equal = gsk_vulkan_ycbcr_info_equal,
+  .is_valid = NULL,
 };
-
-void
-gsk_vulkan_ycbcr_init_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  priv->ycbcr_cache = g_hash_table_new (gsk_vulkan_ycbcr_info_hash, gsk_vulkan_ycbcr_info_equal);
-}
-
-void
-gsk_vulkan_ycbcr_finish_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  g_assert (g_hash_table_size (priv->ycbcr_cache) == 0);
-  g_hash_table_unref (priv->ycbcr_cache);
-}
 
 gboolean
 gsk_vulkan_ycbcr_is_supported (VkFormatFeatureFlags vk_features)
@@ -149,13 +140,12 @@ gsk_vulkan_ycbcr_get (GskVulkanDevice          *device,
                       const GskVulkanYcbcrInfo *info)
 {
   GskGpuCache *cache = gsk_gpu_device_get_cache (GSK_GPU_DEVICE (device));
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
   VkDevice vk_device = gsk_vulkan_device_get_vk_device (device);
   VkDescriptorSetLayout vk_image_set_layout;
   VkChromaLocation vk_chroma;
   GskVulkanYcbcr *self;
 
-  self = g_hash_table_lookup (priv->ycbcr_cache, info);
+  self = gsk_gpu_cache_lookup (cache, &GSK_VULKAN_YCBCR_CLASS, info);
   if (self)
     return self;
 
@@ -235,7 +225,7 @@ gsk_vulkan_ycbcr_get (GskVulkanDevice          *device,
                                                                               vk_image_set_layout,
                                                                               self->vk_descriptor_set_layout);
 
-  g_hash_table_insert (priv->ycbcr_cache, &self->info, self);
+  self = gsk_gpu_cache_publish ((GskGpuCached *) self);
 
   return self;
 }

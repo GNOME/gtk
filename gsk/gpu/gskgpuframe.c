@@ -45,6 +45,7 @@ struct _GskGpuFramePrivate
 {
   GskGpuRenderer *renderer;
   GskGpuDevice *device;
+  GskGpuCache *cache;
   GskGpuOptimizations optimizations;
   gsize texture_vertex_size;
   gint64 timestamp;
@@ -325,6 +326,36 @@ gsk_gpu_frame_get_context (GskGpuFrame *self)
   return gsk_gpu_renderer_get_context (priv->renderer);
 }
 
+GskGpuCache *
+gsk_gpu_frame_get_cache (GskGpuFrame *self)
+{
+  GskGpuFramePrivate *priv = gsk_gpu_frame_get_instance_private (self);
+
+  g_assert (priv->cache != NULL);
+  return priv->cache;
+}
+
+static void
+gsk_gpu_frame_begin_cache (GskGpuFrame *self,
+                           gint64       timestamp)
+{
+  GskGpuFramePrivate *priv = gsk_gpu_frame_get_instance_private (self);
+
+  g_assert (priv->cache == NULL);
+  priv->cache = gsk_gpu_device_get_cache (priv->device);
+  gsk_gpu_cache_begin_render (priv->cache, timestamp);
+}
+
+static void
+gsk_gpu_frame_end_cache (GskGpuFrame *self)
+{
+  GskGpuFramePrivate *priv = gsk_gpu_frame_get_instance_private (self);
+
+  gsk_gpu_cache_end_render (priv->cache);
+  priv->cache = NULL;
+  gsk_gpu_device_maybe_gc (priv->device, priv->timestamp);
+}
+
 gint64
 gsk_gpu_frame_get_timestamp (GskGpuFrame *self)
 {
@@ -557,7 +588,7 @@ gsk_gpu_frame_do_upload_texture (GskGpuFrame  *self,
     image = gsk_gpu_upload_texture_op_try (self, with_mipmap, 0, GSK_SCALING_FILTER_NEAREST, texture);
 
   if (image)
-    gsk_gpu_cache_cache_texture_image (gsk_gpu_device_get_cache (priv->device), texture, image, NULL);
+    gsk_gpu_cache_cache_texture_image (priv->cache, texture, image, NULL);
 
   return image;
 }
@@ -840,8 +871,6 @@ gsk_gpu_frame_record (GskGpuFrame            *self,
   GskRenderPassType pass_type = texture ? GSK_RENDER_PASS_EXPORT : GSK_RENDER_PASS_PRESENT;
 
   priv->timestamp = timestamp;
-  gsk_gpu_cache_set_time (gsk_gpu_device_get_cache (priv->device), timestamp);
-
   if (node)
     {
       GskNodeWalker *walker;
@@ -920,9 +949,12 @@ gsk_gpu_frame_render (GskGpuFrame            *self,
 
   gsk_gpu_frame_cleanup (self);
 
+  gsk_gpu_frame_begin_cache (self, timestamp);
+
   gsk_gpu_frame_record (self, timestamp, target, target_color_state, clip, node, viewport, texture);
 
   gsk_gpu_frame_submit (self, pass_type);
+  gsk_gpu_frame_end_cache (self);
 
   if (!gsk_gpu_frame_should_optimize (self, GSK_GPU_OPTIMIZE_COPY_PASTE) && node)
     gsk_render_node_unref (node);
@@ -950,9 +982,9 @@ gsk_gpu_frame_download_texture (GskGpuFrame           *self,
   GskGpuImage *image;
 
   priv->timestamp = timestamp;
-  gsk_gpu_cache_set_time (gsk_gpu_device_get_cache (priv->device), timestamp);
+  gsk_gpu_frame_begin_cache (self, timestamp);
 
-  image = gsk_gpu_cache_lookup_texture_image (gsk_gpu_device_get_cache (priv->device), texture, NULL);
+  image = gsk_gpu_cache_lookup_texture_image (priv->cache, texture, NULL);
   if (image && image_is_uploaded (image))
     g_clear_object (&image);
 
@@ -960,7 +992,10 @@ gsk_gpu_frame_download_texture (GskGpuFrame           *self,
     image = gsk_gpu_frame_do_upload_texture (self, TRUE, FALSE, texture);
 
   if (image == NULL)
+    {
+      gsk_gpu_frame_end_cache (self);
     return FALSE;
+    }
 
   image_cs = gdk_texture_get_color_state (texture);
   dmabuf = gdk_dmabuf_texture_get_dmabuf (GDK_DMABUF_TEXTURE (texture));
@@ -987,6 +1022,7 @@ gsk_gpu_frame_download_texture (GskGpuFrame           *self,
       if (converted == NULL)
         {
           g_object_unref (image);
+          gsk_gpu_frame_end_cache (self);
           return FALSE;
         }
       g_object_unref (image);
@@ -1005,6 +1041,8 @@ gsk_gpu_frame_download_texture (GskGpuFrame           *self,
   gsk_gpu_frame_sync (self);
 
   g_object_unref (image);
+
+  gsk_gpu_frame_end_cache (self);
 
   return TRUE;
 }

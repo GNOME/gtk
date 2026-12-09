@@ -25,10 +25,7 @@ struct _GskGLPipeline
 static void
 gsk_gl_pipeline_finalize (GskGpuCached *cached)
 {
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cached->cache);
   GskGLPipeline *self = (GskGLPipeline *) cached;
-
-  g_hash_table_remove (priv->pipeline_cache, self);
 
   glDeleteProgram (self->program_id);
 }
@@ -41,14 +38,22 @@ gsk_gl_pipeline_should_collect (GskGpuCached *cached,
   return gsk_gpu_cached_is_old (cached, cache_timeout, timestamp);
 }
 
+static guint gsk_gl_pipeline_hash (gconstpointer data);
+static gboolean gsk_gl_pipeline_equal (gconstpointer a, gconstpointer b);
+
 static const GskGpuCachedClass GSK_GL_PIPELINE_CLASS =
 {
-  sizeof (GskGLPipeline),
-  "GLPipeline",
-  FALSE,
-  gsk_gpu_cached_print_no_stats,
-  gsk_gl_pipeline_finalize,
-  gsk_gl_pipeline_should_collect
+  .size = sizeof (GskGLPipeline),
+  .name = "GLPipeline",
+  .frees_memory_itself = FALSE,
+  .print_stats = gsk_gpu_cached_print_no_stats,
+  .finalize = gsk_gl_pipeline_finalize,
+  .should_collect = gsk_gl_pipeline_should_collect,
+  .id = 5,
+  .key_of = gsk_gpu_cached_key,
+  .hash = gsk_gl_pipeline_hash,
+  .equal = gsk_gl_pipeline_equal,
+  .is_valid = NULL,
 };
 
 static guint
@@ -73,23 +78,6 @@ gsk_gl_pipeline_equal (gconstpointer a,
          keya->flags == keyb->flags && 
          keya->color_states == keyb->color_states && 
          keya->variation == keyb->variation;
-}
-
-void
-gsk_gl_pipeline_init_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  priv->pipeline_cache = g_hash_table_new (gsk_gl_pipeline_hash, gsk_gl_pipeline_equal);
-}
-
-void
-gsk_gl_pipeline_finish_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  g_assert (g_hash_table_size (priv->pipeline_cache) == 0);
-  g_hash_table_unref (priv->pipeline_cache);
 }
 
 static char *
@@ -369,22 +357,21 @@ gsk_gl_pipeline_use (GskGLDevice               *device,
                      guint32                    variation)
 {
   GskGpuCache *cache = gsk_gpu_device_get_cache (GSK_GPU_DEVICE (device));
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
   GError *error = NULL;
   GLuint program_id;
   GskGLPipeline *result;
 
-  result = g_hash_table_lookup (priv->pipeline_cache,
-                                &(GskGLPipeline) {
-                                    .op_class = op_class,
-                                    .flags = flags,
-                                    .color_states = color_states,
-                                    .variation = variation,
-                                });
+  result = gsk_gpu_cache_lookup (cache,
+                                 &GSK_GL_PIPELINE_CLASS,
+                                 &(GskGLPipeline) {
+                                     .op_class = op_class,
+                                     .flags = flags,
+                                     .color_states = color_states,
+                                     .variation = variation,
+                                 });
   if (result)
     {
       glUseProgram (result->program_id);
-      gsk_gpu_cached_use ((GskGpuCached *) result);
       return;
     }
 
@@ -427,8 +414,8 @@ gsk_gl_pipeline_use (GskGLDevice               *device,
   result->variation = variation;
   result->program_id = program_id;
 
-  g_hash_table_insert (priv->pipeline_cache, result, result);
-
-  gsk_gpu_cached_use ((GskGpuCached *) result);
+  result = gsk_gpu_cache_publish ((GskGpuCached *) result);
+  if (result->program_id != program_id)
+    glUseProgram (result->program_id);
 }
 

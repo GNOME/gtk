@@ -40,9 +40,6 @@ static void
 gsk_gpu_cached_fill_finalize (GskGpuCached *cached)
 {
   GskGpuCachedFill *self = (GskGpuCachedFill *) cached;
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cached->cache);
-
-  g_hash_table_remove (priv->fill_cache, self);
 
   gdk_color_finish (&self->color);
   gsk_path_unref (self->path);
@@ -96,12 +93,17 @@ gsk_gpu_cached_fill_equal (gconstpointer v1,
 
 static const GskGpuCachedClass GSK_GPU_CACHED_FILL_CLASS =
 {
-  sizeof (GskGpuCachedFill),
-  "Fill",
-  FALSE,
-  gsk_gpu_cached_print_no_stats,
-  gsk_gpu_cached_fill_finalize,
-  gsk_gpu_cached_fill_should_collect
+  .size = sizeof (GskGpuCachedFill),
+  .name = "Fill",
+  .frees_memory_itself = FALSE,
+  .print_stats = gsk_gpu_cached_print_no_stats,
+  .finalize = gsk_gpu_cached_fill_finalize,
+  .should_collect = gsk_gpu_cached_fill_should_collect,
+  .id = 2,
+  .key_of = gsk_gpu_cached_key,
+  .hash = gsk_gpu_cached_fill_hash,
+  .equal = gsk_gpu_cached_fill_equal,
+  .is_valid = NULL,
 };
 
 typedef struct _FillData FillData;
@@ -198,7 +200,6 @@ gsk_gpu_cached_fill_lookup (GskGpuCache           *self,
                             GdkColor              *out_color)
 {
   const GdkColor white = GDK_COLOR_SRGB (1, 1, 1, 1);
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (self);
   float sx, sy, dx, dy;
   GskGpuCachedFill *cached;
   gsize fx, fy, padding;
@@ -219,19 +220,18 @@ gsk_gpu_cached_fill_lookup (GskGpuCache           *self,
   fx = mod_subpixel (bounds->origin.x - path_bounds.origin.x, sx, subpixel_scale, &dx);
   fy = mod_subpixel (bounds->origin.y - path_bounds.origin.y, sy, subpixel_scale, &dy);
 
-  cached = g_hash_table_lookup (priv->fill_cache,
-                                &(GskGpuCachedFill) {
-                                  .path = path,
-                                  .fill_rule = fill_rule,
-                                  .sx = sx,
-                                  .sy = sy,
-                                  .fx = fx,
-                                  .fy = fy,
-                                });
+  cached = gsk_gpu_cache_lookup (self,
+                                 &GSK_GPU_CACHED_FILL_CLASS,
+                                 &(GskGpuCachedFill) {
+                                   .path = path,
+                                   .fill_rule = fill_rule,
+                                   .sx = sx,
+                                   .sy = sy,
+                                   .fx = fx,
+                                   .fy = fy,
+                                 });
   if (cached)
     {
-      gsk_gpu_cached_use ((GskGpuCached *) cached);
-
       graphene_rect_init (out_rect,
                           cached->image_offset.x + path_bounds.origin.x - dx,
                           cached->image_offset.y + path_bounds.origin.y - dy,
@@ -274,9 +274,6 @@ gsk_gpu_cached_fill_lookup (GskGpuCache           *self,
       cached->image_offset = GRAPHENE_POINT_INIT (viewport.origin.x - path_bounds.origin.x - area.x / sx,
                                                   viewport.origin.y - path_bounds.origin.y - area.y / sy);
       ((GskGpuCached *) cached)->pixels = area.width * area.height;
-
-      g_hash_table_insert (priv->fill_cache, cached, cached);
-      gsk_gpu_cached_use ((GskGpuCached *) cached);
     }
   else
     {
@@ -319,24 +316,20 @@ gsk_gpu_cached_fill_lookup (GskGpuCache           *self,
                       viewport.origin.y - area.y / sy - dy,
                       gsk_gpu_image_get_width (image) / sx,
                       gsk_gpu_image_get_height (image) / sy);
+  if (cached)
+    {
+      cached = gsk_gpu_cache_publish ((GskGpuCached *) cached);
+      graphene_rect_init (out_rect,
+                          cached->image_offset.x + path_bounds.origin.x - dx,
+                          cached->image_offset.y + path_bounds.origin.y - dy,
+                          gsk_gpu_image_get_width (cached->image) / sx,
+                          gsk_gpu_image_get_height (cached->image) / sy);
+      gdk_color_init_copy (out_color, &cached->color);
+      g_object_unref (image);
+      return g_object_ref (cached->image);
+    }
+
   gdk_color_init_copy (out_color, color_hint);
 
   return image;
-}
-
-void
-gsk_gpu_cached_fill_init_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  priv->fill_cache = g_hash_table_new (gsk_gpu_cached_fill_hash,
-                                       gsk_gpu_cached_fill_equal);
-}
-
-void
-gsk_gpu_cached_fill_finish_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  g_hash_table_unref (priv->fill_cache);
 }
