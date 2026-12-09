@@ -6,7 +6,7 @@
         gpa:state='1'
         gpa:state-change-delay='250ms'
         gpa:time-since-load='250ms'
-        gpa:next-update='250ms'
+        gpa:next-update='500ms'
         gpa:run-mode='continuous'
         font-size='13.333'
         width='100'
@@ -80,28 +80,6 @@
             gpa:current-end-time='500ms'
             gpa:run-mode='continuous'
             gpa:last-start-time='0ms'/>
-    <set
-            id='gpa:transition:fade-in-delay:stroke-dashoffset:line1'
-            attributeName='stroke-dashoffset'
-            begin='StateChange(not 0, 0)'
-            dur='-250ms'
-            repeatDur='-250ms'
-            to='0.5'
-            gpa:status='done'
-            gpa:run-mode='stopped'
-            gpa:last-start-time='0ms'/>
-    <set
-            id='gpa:transition:fade-out-delay:stroke-dashoffset:line1'
-            attributeName='stroke-dashoffset'
-            begin='StateChange(0, not 0) 250ms'
-            dur='-250ms'
-            repeatDur='-250ms'
-            to='0.5'
-            gpa:status='done'
-            gpa:current-start-time='500ms'
-            gpa:current-end-time='250ms'
-            gpa:run-mode='discrete'
-            gpa:last-start-time='0ms'/>
   </path>
   <path
           id='line2'
@@ -167,28 +145,6 @@
             keySplines='0 0 1 1'
             keyTimes='0; 1'
             calcMode='spline'
-            gpa:status='done'
-            gpa:run-mode='stopped'
-            gpa:last-start-time='0ms'/>
-    <set
-            id='gpa:transition:fade-in-delay:stroke-dashoffset:line2'
-            attributeName='stroke-dashoffset'
-            begin='StateChange(not 1, 1)'
-            dur='-250ms'
-            repeatDur='-250ms'
-            to='0.5'
-            gpa:status='done'
-            gpa:current-start-time='250ms'
-            gpa:current-end-time='0ms'
-            gpa:run-mode='discrete'
-            gpa:last-start-time='0ms'/>
-    <set
-            id='gpa:transition:fade-out-delay:stroke-dashoffset:line2'
-            attributeName='stroke-dashoffset'
-            begin='StateChange(1, not 1) 250ms'
-            dur='-250ms'
-            repeatDur='-250ms'
-            to='0.5'
             gpa:status='done'
             gpa:run-mode='stopped'
             gpa:last-start-time='0ms'/>
