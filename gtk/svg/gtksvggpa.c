@@ -646,6 +646,9 @@ create_transition_delay (SvgElement  *shape,
   SvgAnimation *a;
   TimeSpec *begin;
 
+  if (delay <= 0)
+    return;
+
   g_assert (delay > 0);
 
   a = svg_animation_new (ANIMATION_TYPE_SET);
@@ -888,7 +891,7 @@ create_transitions (SvgElement    *shape,
                          SVG_PROPERTY_STROKE_DASHARRAY,
                          svg_dash_array_new ((double[]) { 0, 2 }, 2),
                          svg_dash_array_new ((double[]) { 1, 0 }, 2));
-      if (delay != 0)
+      if (delay > 0)
         create_transition_delay (shape, timeline, states, delay,
                                  SVG_PROPERTY_STROKE_DASHOFFSET,
                                  svg_number_new (0.5));
