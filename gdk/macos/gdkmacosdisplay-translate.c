@@ -25,6 +25,7 @@
 #import "GdkMacosWindow.h"
 #import "GdkMacosBaseView.h"
 
+#include "gdkmacosclipboard-private.h"
 #include "gdkmacosdevice-private.h"
 #include "gdkmacosdisplay-private.h"
 #include "gdkmacoskeymap-private.h"
@@ -1202,6 +1203,17 @@ _gdk_macos_display_translate (GdkMacosDisplay *self,
        */
       return NULL;
     }
+
+  /* There is no notification for pasteboard changes, and the clipboard
+   * is otherwise only refreshed when the foreground changes. Check it
+   * before handling input that may paste, so the formats are current.
+   */
+  if (event_type == NSEventTypeKeyDown ||
+      event_type == NSEventTypeLeftMouseDown ||
+      event_type == NSEventTypeRightMouseDown ||
+      event_type == NSEventTypeOtherMouseDown)
+    _gdk_macos_clipboard_check_externally_modified (
+      GDK_MACOS_CLIPBOARD (gdk_display_get_clipboard (GDK_DISPLAY (self))));
 
   /* If the event was delivered to NSWindow that is foreign (or rather,
    * Cocoa native), then we should pass the event along to that window.
