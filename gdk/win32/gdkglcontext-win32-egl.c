@@ -88,24 +88,10 @@ gdk_win32_gl_context_frame_egl_completion (GdkGLContextFrame *glframe)
     return;
 
   d3d11_device = (ID3D11Device *) d3d11_device_attrib;
-  ID3D11Device_GetImmediateContext (d3d11_device, &d3d11_device_ctx);
-  if (glframe->completion_win32_items == NULL)
-    glframe->completion_win32_items = g_new0 (GdkGLContextFrameWin32Items, 1);
+  gdk_win32_gl_context_frame_setup_d3d_fence (glframe, d3d11_device);
 
-  hr_warn (ID3D11Device_QueryInterface (d3d11_device,
-                                        &IID_ID3D11Device5,
-                                        (void **)&glframe->completion_win32_items->d3d11_device));
-  hr_warn (ID3D11DeviceContext_QueryInterface (d3d11_device_ctx,
-                                               &IID_ID3D11DeviceContext4,
-                                               (void **)&glframe->completion_win32_items->d3d11_device_ctx));
-
-  hr_warn (ID3D11Device5_CreateFence (glframe->completion_win32_items->d3d11_device,
-                                      0,
-                                      D3D11_FENCE_FLAG_SHARED,
-                                      &IID_ID3D11Fence,
-                                      (void **)&glframe->completion_win32_items->d3d11_fence));
-
-  if (display_win32->gl_signal_handle != INVALID_HANDLE_VALUE)
+  if (display_win32->gl_signal_handle != INVALID_HANDLE_VALUE &&
+      glframe->completion_win32_items->d3d11_fence != NULL)
     {
       glFlush ();
       glframe->completion_win32_items->target_value ++;
