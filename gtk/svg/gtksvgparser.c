@@ -2054,7 +2054,7 @@ start_element_cb (GMarkupParseContext  *context,
 
   gtk_svg_location_init_tag_start (&location, context);
 
-  if (data->num_loaded_elements++ > LOADING_LIMIT)
+  if (data->num_loaded_elements++ > LOADING_LIMIT && !GTK_DEBUG_CHECK (SVG_UNLIMITED))
     {
       data->skip.start = location;
       data->skip.to = g_markup_parse_context_get_element_stack (context)->next;

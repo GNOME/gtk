@@ -50,6 +50,9 @@ G_BEGIN_DECLS
  */
 #define DRAWING_LIMIT 150000
 
+/* This is a limit for the amount of cloned animations we allow */
+#define CLONE_LIMIT 15000
+
 
 typedef void (* SvgElementCallback) (SvgElement *element,
                                      gpointer    data);

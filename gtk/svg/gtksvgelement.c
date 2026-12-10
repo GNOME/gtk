@@ -50,7 +50,6 @@
 #include "gsk/gskrectprivate.h"
 #include "gsk/gskroundedrectprivate.h"
 
-#define CLONE_LIMIT 15000
 
 struct _SvgElementClass
 {
@@ -2933,7 +2932,7 @@ svg_element_clone (SvgElement        *element,
 {
   SvgElement *clone;
 
-  if (context->clone_count++ > CLONE_LIMIT)
+  if (context->clone_count++ > CLONE_LIMIT && !GTK_DEBUG_CHECK (SVG_UNLIMITED))
     {
       gtk_svg_rendering_error (context->svg, "Excessive instance count, aborting");
       return NULL;

@@ -2407,7 +2407,7 @@ paint_server_get_template_value (SvgElement   *shape,
       SvgValue *href = svg_element_get_current_value (shape, SVG_PROPERTY_HREF);
       const char *ref = svg_href_get_id (href);
 
-      if (context->depth > NESTING_LIMIT)
+      if (context->depth > NESTING_LIMIT && !GTK_DEBUG_CHECK (SVG_UNLIMITED))
         {
           gtk_svg_rendering_error (context->svg,
                                    "excessive rendering depth (> %d) while resolving href %s, aborting",
@@ -2470,7 +2470,7 @@ gradient_get_color_stops (SvgElement   *shape,
       SvgValue *href = svg_element_get_current_value (shape, SVG_PROPERTY_HREF);
       const char *ref = svg_href_get_id (href);
 
-      if (context->depth > NESTING_LIMIT)
+      if (context->depth > NESTING_LIMIT && !GTK_DEBUG_CHECK (SVG_UNLIMITED))
         {
           gtk_svg_rendering_error (context->svg,
                                    "excessive rendering depth (> %d) while resolving href %s, aborting",
@@ -2551,7 +2551,7 @@ pattern_get_shapes (SvgElement   *shape,
       SvgValue *href = svg_element_get_current_value (shape, SVG_PROPERTY_HREF);
       const char *ref = svg_href_get_id (href);
 
-      if (context->depth > NESTING_LIMIT)
+      if (context->depth > NESTING_LIMIT && !GTK_DEBUG_CHECK (SVG_UNLIMITED))
         {
           gtk_svg_rendering_error (context->svg,
                                    "excessive rendering depth (> %d) while resolving href %s, aborting",
@@ -3854,7 +3854,7 @@ paint_text (SvgElement            *self,
 
             context->depth++;
 
-            if (context->depth > NESTING_LIMIT)
+            if (context->depth > NESTING_LIMIT && !GTK_DEBUG_CHECK (SVG_UNLIMITED))
               {
                 gtk_svg_rendering_error (context->svg,
                                          "excessive rendering depth (> %d), aborting",
@@ -4420,8 +4420,8 @@ render_shape (SvgElement   *shape,
     {
       if (shape->render_cache_valid)
         {
-          if (context->instance_count + shape->render_cache_instances > DRAWING_LIMIT + 1 ||
-              context->depth + shape->render_cache_depth > NESTING_LIMIT)
+          if ((context->instance_count + shape->render_cache_instances > DRAWING_LIMIT + 1 ||
+               context->depth + shape->render_cache_depth > NESTING_LIMIT) && !GTK_DEBUG_CHECK (SVG_UNLIMITED))
             {
               gtk_svg_rendering_error (context->svg, "cached subtree exceeds rendering limits");
               return;
@@ -4443,7 +4443,7 @@ render_shape (SvgElement   *shape,
       gtk_snapshot_push_collect (context->snapshot);
     }
 
-  if (context->instance_count++ > DRAWING_LIMIT)
+  if (context->instance_count++ > DRAWING_LIMIT && !GTK_DEBUG_CHECK (SVG_UNLIMITED))
     {
       gtk_svg_rendering_error (context->svg, "excessive instance count, aborting");
       return;
@@ -4454,7 +4454,7 @@ render_shape (SvgElement   *shape,
     context->cache_max_depth = MAX (context->cache_max_depth,
                                     context->depth - context->cache_start_depth);
 
-  if (context->depth > NESTING_LIMIT)
+  if (context->depth > NESTING_LIMIT && !GTK_DEBUG_CHECK (SVG_UNLIMITED))
     {
       gtk_svg_rendering_error (context->svg,
                                "excessive rendering depth (> %d), aborting",
