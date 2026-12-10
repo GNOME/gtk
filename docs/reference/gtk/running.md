@@ -100,6 +100,9 @@ A number of keys are influencing behavior instead of just logging:
 `svg-continuous`
 : Run SVG animations in continuous mode
 
+`svg-unlimited`
+: Ignore SVG loading and rendering limits
+
 The special value `all` can be used to turn on all debug options.
 The special value `help` can be used to obtain a list of all
 supported debug options.
