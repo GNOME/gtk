@@ -90,6 +90,9 @@ GType     gdk_win32_gl_context_egl_get_type         (void);
 
 void      gdk_win32_gl_context_frame_egl_completion (GdkGLContextFrame *glframe);
 
+void      gdk_win32_gl_context_frame_setup_d3d11_fence (GdkGLContextFrame *glframe,
+                                                        ID3D11Device      *d3d11_device);
+
 #endif /* !DONT_INCLUDE_LIBEPOXY */
 
 HGLRC     gdk_win32_private_wglGetCurrentContext (void);
