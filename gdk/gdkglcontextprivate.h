@@ -80,13 +80,6 @@ struct _GdkGLContextFrame
   GLsync completion_sync;
   int completion_fd;
   GdkGLContextFrameWin32Items *completion_win32_items;
-
-#ifdef GDK_WINDOWING_WIN32
-  ID3D11Device5 *d3d11_device;
-  ID3D11DeviceContext4 *d3d11_device_ctx;
-  ID3D11Fence *d3d11_fence;
-  unsigned __int64 target_value;
-#endif
 };
 
 struct _GdkGLContext

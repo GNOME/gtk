@@ -192,6 +192,7 @@ struct _GdkWin32Display
   guint hasWglARBCreateContext : 1;
   guint hasWglARBPixelFormat : 1;
   guint hasGlWINSwapHint : 1;
+  HANDLE gl_signal_handle;
 
   struct {
     guint disallow_swap_exchange : 1;
