@@ -405,6 +405,12 @@ serialize_base_animation_attrs (GString      *s,
         append_time_attr (s, indent, "repeatDur", a->repeat_duration);
     }
 
+  if (a->min_duration != 0)
+    append_time_attr (s, indent, "min", a->min_duration);
+
+  if (a->max_duration != INDEFINITE)
+    append_time_attr (s, indent, "max", a->max_duration);
+
   if (a->fill != ANIMATION_FILL_REMOVE)
     {
       const char *fill[] = { "freeze", "remove" };

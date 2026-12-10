@@ -139,6 +139,8 @@ struct _SvgAnimation
   int64_t simple_duration;
   double repeat_count;
   int64_t repeat_duration;
+  int64_t min_duration;
+  int64_t max_duration;
   ColorInterpolation color_interpolation;
 
   GtkSvgRunMode run_mode;

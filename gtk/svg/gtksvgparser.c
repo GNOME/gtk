@@ -318,6 +318,8 @@ parse_base_animation_attrs (SvgAnimation         *a,
   const char *dur_attr = NULL;
   const char *repeat_count_attr = NULL;
   const char *repeat_dur_attr = NULL;
+  const char *min_attr = NULL;
+  const char *max_attr = NULL;
   const char *fill_attr = NULL;
   const char *restart_attr = NULL;
   const char *attr_name_attr = NULL;
@@ -339,6 +341,8 @@ parse_base_animation_attrs (SvgAnimation         *a,
                             "dur", &dur_attr,
                             "repeatCount", &repeat_count_attr,
                             "repeatDur", &repeat_dur_attr,
+                            "min", &min_attr,
+                            "max", &max_attr,
                             "fill", &fill_attr,
                             "restart", &restart_attr,
                             "attributeName", &attr_name_attr,
@@ -467,6 +471,27 @@ parse_base_animation_attrs (SvgAnimation         *a,
           gtk_svg_invalid_attribute (data->svg, context, attr_names, "repeatDur", NULL);
           a->has_repeat_duration = 0;
         }
+    }
+
+  a->min_duration = 0;
+  if (min_attr)
+    {
+      if (!parse_duration (min_attr, TRUE, &a->min_duration))
+        gtk_svg_invalid_attribute (data->svg, context, attr_names, "min", NULL);
+    }
+
+  a->max_duration = INDEFINITE;
+  if (max_attr)
+    {
+      if (!parse_duration (max_attr, TRUE, &a->max_duration))
+        gtk_svg_invalid_attribute (data->svg, context, attr_names, "max", NULL);
+    }
+
+  if (a->max_duration < a->min_duration)
+    {
+      gtk_svg_invalid_attribute (data->svg, context, attr_names, "max", NULL);
+      a->min_duration = 0;
+      a->max_duration = INDEFINITE;
     }
 
   if (!a->has_repeat_duration && !a->has_repeat_count)

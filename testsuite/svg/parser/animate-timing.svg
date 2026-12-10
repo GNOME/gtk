@@ -11,6 +11,12 @@
     <animate attributeName="width" from="10" to="20" dur="1s" begin="0s" end="3s" repeatCount="indefinite"/>
   </rect>
   
+  <!-- Animation with min and max -->
+  <rect x="50" y="20" width="10" height="10" fill="blue">
+    <animate attributeName="width" from="10" to="20" dur="1s" begin="0s" repeatCount="indefinite" min='2s' max='10s'/>
+  </rect>
+  
+  <!-- Animation with finite repeat -->
   <!-- Animation with finite repeat -->
   <circle cx="100" cy="25" r="8" fill="green">
     <animate attributeName="r" from="8" to="15" dur="2s" repeatCount="2"/>

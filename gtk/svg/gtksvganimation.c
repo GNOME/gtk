@@ -102,6 +102,8 @@ svg_animation_setup (SvgAnimation  *animation,
   animation->simple_duration = INDEFINITE;
   animation->repeat_count = REPEAT_FOREVER;
   animation->repeat_duration = INDEFINITE;
+  animation->min_duration = 0;
+  animation->max_duration = INDEFINITE;
 
   animation->fill = ANIMATION_FILL_REMOVE;
   animation->restart = ANIMATION_RESTART_ALWAYS;
@@ -537,6 +539,8 @@ svg_animation_clone (SvgAnimation *a,
   clone->simple_duration = a->simple_duration;
   clone->repeat_count = a->repeat_count;
   clone->repeat_duration = a->repeat_duration;
+  clone->min_duration = a->min_duration;
+  clone->max_duration = a->max_duration;
   clone->color_interpolation = a->color_interpolation;
 
   clone->fill = a->fill;
@@ -638,6 +642,11 @@ animation_set_current_end (SvgAnimation *a,
 
   if (a->current.begin < INDEFINITE && a->repeat_duration < INDEFINITE)
     time = MIN (time, a->current.begin + a->repeat_duration);
+
+  if (time - a->current.begin > a->max_duration)
+    time = a->current.begin + a->max_duration;
+  else if (time - a->current.begin < a->min_duration)
+    time = a->current.begin + a->min_duration;
 
   if (a->current.end == time)
     return FALSE;
