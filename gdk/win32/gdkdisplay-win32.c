@@ -934,6 +934,12 @@ gdk_win32_display_dispose (GObject *object)
 {
   GdkWin32Display *self = GDK_WIN32_DISPLAY (object);
 
+  if (self->gl_signal_handle != INVALID_HANDLE_VALUE)
+    {
+      CloseHandle (self->gl_signal_handle);
+      self->gl_signal_handle = INVALID_HANDLE_VALUE;
+    }
+
   g_clear_pointer (&self->hwnd, DestroyWindow);
 
   gdk_win32_com_clear (&self->d3d12_device);
@@ -1330,6 +1336,7 @@ gdk_win32_display_init (GdkWin32Display *display_win32)
   display_win32->running_on_arm64 = _gdk_win32_check_processor (GDK_WIN32_ARM64);
 
   display_win32->surface_dpi = gdk_win32_display_get_dpi_for_hmonitor (display_win32, NULL);
+  display_win32->gl_signal_handle = INVALID_HANDLE_VALUE;
 
   _gdk_win32_display_init_cursors (display_win32);
 }
@@ -1417,7 +1424,7 @@ gdk_win32_display_init_gl (GdkDisplay  *display,
   GdkWin32Display *display_win32 = GDK_WIN32_DISPLAY (display);
   HDC init_gl_hdc = NULL;
 #endif
-  GdkGLContext *context;
+  GdkGLContext *context = NULL;
 
   /*
    * No env vars set, do the regular GL initialization, first WGL and then EGL,
@@ -1439,39 +1446,46 @@ gdk_win32_display_init_gl (GdkDisplay  *display,
                                 FALSE,
                                 error))
         {
-          return g_object_new (GDK_TYPE_WIN32_GL_CONTEXT_EGL,
-                               "display", display,
-                               "allowed-apis", GDK_GL_API_GLES,
-                               NULL);
+          context = g_object_new (GDK_TYPE_WIN32_GL_CONTEXT_EGL,
+                                  "display", display,
+                                  "allowed-apis", GDK_GL_API_GLES,
+                                  NULL);
         }
       else
         g_clear_error (error);
     }
 #endif
 
-  context = gdk_win32_display_init_wgl (display, error);
-
-  if (context)
-    return context;
+  if (context == NULL)
+    context = gdk_win32_display_init_wgl (display, error);
 
 #ifdef HAVE_EGL
-  g_clear_error (error);
-
-  init_gl_hdc = GetDC (display_win32->hwnd);
-  if (gdk_display_init_egl (display,
-                            EGL_PLATFORM_ANGLE_ANGLE,
-                            init_gl_hdc,
-                            TRUE,
-                            error))
+  if (context == NULL)
     {
-      return g_object_new (GDK_TYPE_WIN32_GL_CONTEXT_EGL,
-                           "display", display,
-                           NULL);
+      g_clear_error (error);
 
+      init_gl_hdc = GetDC (display_win32->hwnd);
+      if (gdk_display_init_egl (display,
+                                EGL_PLATFORM_ANGLE_ANGLE,
+                                init_gl_hdc,
+                                TRUE,
+                                error))
+        {
+          context = g_object_new (GDK_TYPE_WIN32_GL_CONTEXT_EGL,
+                                  "display", display,
+                                  NULL);
+
+        }
     }
 #endif
 
-  return NULL;
+  if (context != NULL)
+    {
+      HANDLE h_event = CreateEvent (NULL, FALSE, FALSE, NULL);
+      display_win32->gl_signal_handle = h_event != NULL ? h_event : INVALID_HANDLE_VALUE;
+    }
+
+  return context;
 }
 
 /**
