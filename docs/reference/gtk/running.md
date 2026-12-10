@@ -74,6 +74,12 @@ print out different types of debugging information.
 `accessibility`
 : Accessibility state changes
 
+`general-info`
+: General information (in markdown)
+
+`svg-errors`
+: Print SVG errors
+
 A number of keys are influencing behavior instead of just logging:
 
 `interactive`
@@ -90,6 +96,9 @@ A number of keys are influencing behavior instead of just logging:
 
 `invert-text-dir`
 : Invert the text direction, compared to the locale
+
+`svg-continuous`
+: Run SVG animations in continuous mode
 
 The special value `all` can be used to turn on all debug options.
 The special value `help` can be used to obtain a list of all
