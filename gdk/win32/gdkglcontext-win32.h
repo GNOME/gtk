@@ -43,6 +43,8 @@
 # include <glib.h>
 #endif
 
+#define GDK_WIN32_GL_COMPLETION_HANDLE_EVENTS G_IO_IN
+
 G_BEGIN_DECLS
 
 #ifndef DONT_INCLUDE_LIBEPOXY
@@ -86,12 +88,18 @@ typedef struct _GdkWin32GLContextEGL      GdkWin32GLContextEGL;
 
 GType     gdk_win32_gl_context_egl_get_type         (void);
 
+void      gdk_win32_gl_context_frame_egl_completion (GdkGLContextFrame *glframe);
+
 #endif /* !DONT_INCLUDE_LIBEPOXY */
 
 HGLRC     gdk_win32_private_wglGetCurrentContext (void);
 BOOL      gdk_win32_private_wglMakeCurrent       (HDC hdc,
                                                   HGLRC hglrc);
 void      gdk_win32_private_wglDeleteContext     (HGLRC hglrc);
+
+gboolean  gdk_win32_gl_context_frame_complete_win32_handle_cb (gint         fd,
+                                                               GIOCondition condition,
+                                                               gpointer     data);
 
 G_END_DECLS
 
