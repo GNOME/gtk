@@ -5753,11 +5753,11 @@ gtk_text_set_editable (GtkText  *self,
           priv->preedit_length_c = 0;
           priv->preedit_cursor = 0;
 
-          gtk_widget_remove_css_class (GTK_WIDGET (self), "read-only");
+          gtk_widget_add_css_class (GTK_WIDGET (self), "read-only");
         }
       else
         {
-          gtk_widget_add_css_class (GTK_WIDGET (self), "read-only");
+          gtk_widget_remove_css_class (GTK_WIDGET (self), "read-only");
         }
 
       priv->editable = is_editable;
