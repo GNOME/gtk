@@ -43,9 +43,8 @@ static void
 gsk_gpu_cached_stroke_finalize (GskGpuCached *cached)
 {
   GskGpuCachedStroke *self = (GskGpuCachedStroke *) cached;
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cached->cache);
 
-  g_hash_table_remove (priv->stroke_cache, self);
+  gsk_gpu_cache_remove (cached->cache, cached);
 
   gdk_color_finish (&self->color);
   gsk_path_unref (self->path);
@@ -71,9 +70,9 @@ gsk_gpu_cached_stroke_should_collect (GskGpuCached *cached,
 }
 
 static guint
-gsk_gpu_cached_stroke_hash (gconstpointer data)
+gsk_gpu_cached_stroke_hash (const GskGpuCached *cached)
 {
-  const GskGpuCachedStroke *self = data;
+  const GskGpuCachedStroke *self = (const GskGpuCachedStroke *) cached;
 
   /* We ignore dashes here */
   return gsk_path_hash (self->path) ^
@@ -88,11 +87,11 @@ gsk_gpu_cached_stroke_hash (gconstpointer data)
 }
 
 static gboolean
-gsk_gpu_cached_stroke_equal (gconstpointer v1,
-                             gconstpointer v2)
+gsk_gpu_cached_stroke_equal (const GskGpuCached *cached1,
+                             const GskGpuCached *cached2)
 {
-  const GskGpuCachedStroke *stroke1 = v1;
-  const GskGpuCachedStroke *stroke2 = v2;
+  const GskGpuCachedStroke *stroke1 = (const GskGpuCachedStroke *) cached1;
+  const GskGpuCachedStroke *stroke2 = (const GskGpuCachedStroke *) cached2;
 
   return stroke1->fx == stroke2->fx &&
          stroke1->fy == stroke2->fy &&
@@ -109,7 +108,9 @@ static const GskGpuCachedClass GSK_GPU_CACHED_STROKE_CLASS =
   FALSE,
   gsk_gpu_cached_print_no_stats,
   gsk_gpu_cached_stroke_finalize,
-  gsk_gpu_cached_stroke_should_collect
+  gsk_gpu_cached_stroke_should_collect,
+  gsk_gpu_cached_stroke_hash,
+  gsk_gpu_cached_stroke_equal,
 };
 
 typedef struct _StrokeData StrokeData;
@@ -208,7 +209,6 @@ gsk_gpu_cached_stroke_lookup (GskGpuCache           *self,
                               graphene_rect_t       *out_rect,
                               GdkColor              *out_color)
 {
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (self);
   const GdkColor white = GDK_COLOR_SRGB (1, 1, 1, 1);
   float sx, sy, dx, dy;
   GskGpuCachedStroke *cached;
@@ -231,15 +231,16 @@ gsk_gpu_cached_stroke_lookup (GskGpuCache           *self,
   fx = mod_subpixel (bounds->origin.x - path_bounds.origin.x, sx, subpixel_scale, &dx);
   fy = mod_subpixel (bounds->origin.y - path_bounds.origin.y, sy, subpixel_scale, &dy);
 
-  cached = g_hash_table_lookup (priv->stroke_cache,
-                                &(GskGpuCachedStroke) {
-                                  .path = path,
-                                  .stroke = *stroke,
-                                  .sx = sx,
-                                  .sy = sy,
-                                  .fx = fx,
-                                  .fy = fy,
-                                });
+  cached = (GskGpuCachedStroke *) gsk_gpu_cache_lookup (self,
+                                                        (GskGpuCached *) &(GskGpuCachedStroke) {
+                                                          .parent.class = &GSK_GPU_CACHED_STROKE_CLASS,
+                                                          .path = path,
+                                                          .stroke = *stroke,
+                                                          .sx = sx,
+                                                          .sy = sy,
+                                                          .fx = fx,
+                                                          .fy = fy,
+                                                        });
   if (cached)
     {
       gsk_gpu_cached_use ((GskGpuCached *) cached);
@@ -288,7 +289,7 @@ gsk_gpu_cached_stroke_lookup (GskGpuCache           *self,
 
       ((GskGpuCached *) cached)->pixels = area.width * area.height;
 
-      g_hash_table_insert (priv->stroke_cache, cached, cached);
+      gsk_gpu_cache_add (self, (GskGpuCached *) cached);
       gsk_gpu_cached_use ((GskGpuCached *) cached);
 
       graphene_rect_init (out_rect,
@@ -344,19 +345,3 @@ gsk_gpu_cached_stroke_lookup (GskGpuCache           *self,
   return image;
 }
 
-void
-gsk_gpu_cached_stroke_init_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  priv->stroke_cache = g_hash_table_new (gsk_gpu_cached_stroke_hash,
-                                         gsk_gpu_cached_stroke_equal);
-}
-
-void
-gsk_gpu_cached_stroke_finish_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  g_hash_table_unref (priv->stroke_cache);
-}
