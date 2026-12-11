@@ -20,6 +20,9 @@ struct _GskGpuCachedClass
   gboolean              (* should_collect)              (GskGpuCached           *cached,
                                                          gint64                  cache_timeout,
                                                          gint64                  timestamp);
+  guint                 (* hash)                        (const GskGpuCached     *cached);
+  gboolean              (* equal)                       (const GskGpuCached     *cached1,
+                                                         const GskGpuCached     *cached2);
 };
 
 struct _GskGpuCached
@@ -62,6 +65,10 @@ void                    gsk_gpu_cached_use                              (GskGpuC
 gboolean                gsk_gpu_cached_is_old                           (GskGpuCached                   *cached,
                                                                          gint64                          cache_timeout,
                                                                          gint64                          timestamp);
+
+guint                   gsk_gpu_cached_hash                             (const GskGpuCached             *cached);
+gboolean                gsk_gpu_cached_equal                            (const GskGpuCached             *cached1,
+                                                                         const GskGpuCached             *cached2);
 
 void                    gsk_gpu_cached_print_no_stats                   (GskGpuCache                    *cache,
                                                                          GString                        *string);

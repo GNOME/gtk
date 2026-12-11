@@ -42,6 +42,7 @@ struct _GskGpuCache
   GskGpuCached *first_cached;
   GskGpuCached *last_cached;
 
+  GHashTable *cache;
   GHashTable *texture_cache;
   GHashTable *ccs_texture_caches[GDK_COLOR_STATE_N_IDS];
 
@@ -523,6 +524,8 @@ gsk_gpu_cache_dispose (GObject *object)
     g_clear_pointer (&self->ccs_texture_caches[i], g_hash_table_unref);
   g_hash_table_unref (self->texture_cache);
 
+  g_clear_pointer (&self->cache, g_hash_table_unref);
+
   G_OBJECT_CLASS (gsk_gpu_cache_parent_class)->dispose (object);
 }
 
@@ -548,6 +551,8 @@ gsk_gpu_cache_class_init (GskGpuCacheClass *klass)
 static void
 gsk_gpu_cache_init (GskGpuCache *self)
 {
+  self->cache = g_hash_table_new ((GHashFunc) gsk_gpu_cached_hash,
+                                  (GEqualFunc) gsk_gpu_cached_equal);
 }
 
 GskGpuImage *
@@ -574,6 +579,27 @@ gsk_gpu_cache_lookup_texture_image (GskGpuCache   *self,
   gsk_gpu_cached_use ((GskGpuCached *) cache);
 
   return g_object_ref (cache->image);
+}
+
+GskGpuCached *
+gsk_gpu_cache_lookup (GskGpuCache  *self,
+                      GskGpuCached *key)
+{
+  return g_hash_table_lookup (self->cache, key);
+}
+
+void
+gsk_gpu_cache_add (GskGpuCache  *self,
+                   GskGpuCached *cached)
+{
+  g_hash_table_add (self->cache, cached);
+}
+
+void
+gsk_gpu_cache_remove (GskGpuCache  *self,
+                      GskGpuCached *cached)
+{
+  g_hash_table_remove (self->cache, cached);
 }
 
 void

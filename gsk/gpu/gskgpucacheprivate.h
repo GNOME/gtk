@@ -38,6 +38,13 @@ void                    gsk_gpu_cached_add_dead_pixels                  (GskGpuC
                                                                          gsize                   n_textures,
                                                                          gsize                   n_pixels);
 
+GskGpuCached *          gsk_gpu_cache_lookup                            (GskGpuCache            *self,
+                                                                         GskGpuCached           *key);
+void                    gsk_gpu_cache_add                               (GskGpuCache            *self,
+                                                                         GskGpuCached           *cached);
+void                    gsk_gpu_cache_remove                            (GskGpuCache            *self,
+                                                                         GskGpuCached           *cached);
+
 GskGpuImage *           gsk_gpu_cache_lookup_texture_image              (GskGpuCache            *self,
                                                                          GdkTexture             *texture,
                                                                          GdkColorState          *color_state);
