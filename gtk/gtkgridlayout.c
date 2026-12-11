@@ -524,7 +524,12 @@ compare_ends (const void    *a,
   get_edge (context, orientation, index1, &start1, &end1);
   get_edge (context, orientation, index2, &start2, &end2);
 
-  return end1 - end2;
+  if (end1 > end2)
+    return 1;
+  else if (end1 == end2)
+    return 0;
+  else
+    return -1;
 }
 
 static int G_GNUC_PURE
@@ -641,33 +646,124 @@ update_max (int *max, int value)
     *max = value;
 }
 
-/* TODO: baselines */
+static void
+report_measured_baselines (GridContext *context,
+                           int          spacing,
+                           const int   *sizes,
+                           gboolean     have_baseline,
+                           int          above_baseline,
+                           int          below_baseline,
+                           int         *grid_baseline)
+{
+  GtkGridLayout *layout = context->layout;
+  int top, bottom;
+  GtkBaselinePosition baseline_pos;
+  int row;
+
+  if (!grid_baseline)
+    return;
+  if (!have_baseline)
+    {
+      *grid_baseline = -1;
+      return;
+    }
+
+  row = layout->baseline_row - context->lines[GTK_ORIENTATION_VERTICAL].min;
+  baseline_pos = gtk_grid_layout_get_row_baseline_position (layout,
+                                                            layout->baseline_row);
+
+  top = sizes[row] + spacing + above_baseline;
+  bottom = sizes[row + 1] - below_baseline;
+  g_assert (bottom >= top);
+  switch (baseline_pos)
+    {
+    case GTK_BASELINE_POSITION_TOP:
+      *grid_baseline = top;
+      break;
+    case GTK_BASELINE_POSITION_CENTER:
+      *grid_baseline = top + (bottom - top) / 2;
+      break;
+    case GTK_BASELINE_POSITION_BOTTOM:
+      *grid_baseline = bottom;
+      break;
+    default:
+      g_assert_not_reached ();
+      break;
+    }
+}
+
+/**
+ * grid_context_measure:
+ * @context: the grid context
+ * @orientation: the orientation
+ * @for_sizes_min: (array) (nullable): sizes of children along the opposite
+ *     orientation to be used when measuring children's minimum sizes
+ * @for_sizes_nat: (array) (nullable): sizes of children along the opposite
+ *     orientation to be used when measuring children's natural sizes
+ * @minimum: (out) (not optional): grid's minimum size
+ * @natural: (out) (not optional): grid's natural size
+ * @minimum_baseline: (out) (optional): baseline corresponding to @minimum size
+ * @natural_baseline: (out) (optional): baseline corresponding to @natural size
+ *
+ * Measure how much space the grid needs along @orientation. The sizes of the
+ * child widgets along the opposite orientation are given in @for_sizes_min and
+ * @for_sizes_nat arrays; the idea is that you'd obtain those by distributing
+ * some available space along the opposite orientation with
+ * 'grid_context_distribute'.
+ *
+ * The implementation uses dynamic programming. Essentially, we compute what
+ * amount of space is required to satisfy every child's size request, while only
+ * considering children that _end_ at or before the given line. We compute and
+ * output those values for minimum and natural sizes separately.
+ *
+ * See also 'forward_dp' below, which implements a similar DP run, but with a
+ * different set of bells and whistles attached it to.
+ */
 static void
 grid_context_measure (GridContext    *context,
                       GtkOrientation  orientation,
-                      const int      *for_size_min,
-                      const int      *for_size_nat,
+                      const int      *for_sizes_min,
+                      const int      *for_sizes_nat,
                       int            *minimum,
-                      int            *natural)
+                      int            *natural,
+                      int            *minimum_baseline,
+                      int            *natural_baseline)
 {
-  int n_lines, i, j, line;
+  int n_lines, i, seen_edges, line;
   int *min_sizes, *nat_sizes;
   int spacing = get_spacing (context->layout, context->widget, orientation);
   int homogeneous = context->layout->linedata[orientation].homogeneous;
+  int baseline_row;
+  gboolean have_baseline;
+  int min_above_baseline, min_below_baseline;
+  int nat_above_baseline, nat_below_baseline;
+
+  if (minimum_baseline)
+    *minimum_baseline = -1;
+  if (natural_baseline)
+    *natural_baseline = -1;
 
   n_lines = context->lines[orientation].num;
+  baseline_row = context->layout->baseline_row
+    - context->lines[orientation].min;
   if (n_lines == 0)
     {
+      /* Nothing to be done */
       g_assert (context->n_children == 0);
       *minimum = *natural = 0;
       return;
     }
   if (!homogeneous)
     {
+      /* 'min_sizes[i] + spacing' is the earliest the start bound (i.e. top or
+       * left) of the i-th line can be, and 'min_sizes[i+1]' is the earliest its
+       * end bound (i.e. bottom or right) can be.  'min_sizes[0]' is set to
+       * '-spacing' for uniformity.  The same goes for 'nat_sizes'.
+       */
       min_sizes = g_newa (int, n_lines + 1);
       nat_sizes = g_newa (int, n_lines + 1);
 
-      min_sizes[0] = nat_sizes[0] = 0;
+      min_sizes[0] = nat_sizes[0] = -spacing;
       line = 0;
     }
   else
@@ -675,48 +771,114 @@ grid_context_measure (GridContext    *context,
       *minimum = 0;
       *natural = 0;
     }
+  min_above_baseline = min_below_baseline = 0;
+  nat_above_baseline = nat_below_baseline = 0;
+  have_baseline = FALSE;
 
-  for (i = j = 0; i < context->n_children; j++)
+  for (i = seen_edges = 0; seen_edges < context->n_children; i++)
     {
       gsize edge_index;
       GtkWidget *child;
-      int child_for_size_min, child_for_size_nat, child_min, child_nat;
+      int child_for_size_min, child_for_size_nat;
+      int child_min, child_nat, child_baseline_min, child_baseline_nat;
       gsize start, end;
+      gboolean baseline_aligned;
 
       /* Traverse child edges in the provided order, and skip over line edges */
-      edge_index = context->lines[orientation].edge_order[j];
+      edge_index = context->lines[orientation].edge_order[i];
       if (edge_index < context->n_children)
-        i++;
+        seen_edges++;
       else
         continue;
       child = get_edge (context, orientation, edge_index, &start, &end);
 
-      child_for_size_min = for_size_min ? for_size_min[edge_index] : -1;
-      child_for_size_nat = for_size_nat ? for_size_nat[edge_index] : -1;
+      /* Measure the child */
+      child_for_size_min = for_sizes_min ? for_sizes_min[edge_index] : -1;
+      child_for_size_nat = for_sizes_nat ? for_sizes_nat[edge_index] : -1;
       gtk_widget_measure (child, orientation, child_for_size_min,
-                          &child_min, &child_nat, NULL, NULL);
+                          &child_min, &child_nat,
+                          &child_baseline_min, &child_baseline_nat);
       if (child_for_size_nat != child_for_size_min)
         gtk_widget_measure (child, orientation, child_for_size_nat,
-                            NULL, &child_nat, NULL, NULL);
+                            NULL, &child_nat, NULL, &child_baseline_nat);
+
+      baseline_aligned = orientation == GTK_ORIENTATION_VERTICAL
+        && (gtk_widget_get_valign (child) == GTK_ALIGN_BASELINE_FILL ||
+            gtk_widget_get_valign (child) == GTK_ALIGN_BASELINE_CENTER)
+        /* How valid is to for a child to be otherwise baseline-aligned without
+         * reporting a baseline when measured?
+         */
+        && child_baseline_min != -1;
+      if (G_UNLIKELY (baseline_aligned && start + 1 != end))
+        {
+          g_warning ("GtkGridLayout: baseline-aligned child %s %p "
+                     "has a vertical span of %d, which is unsupported",
+                     gtk_widget_get_name (child), child, (int) (end - start));
+          baseline_aligned = FALSE;
+        }
 
       if (!homogeneous)
         {
-          int spacing_before;
-
+          /* The children are sorted by 'end'.  See if this child has a larger
+           * 'end' than what we've seen this far, which implies that we've
+           * already seen all the children that end at 'line' (or earlier).
+           */
           while (end > line)
             {
-              min_sizes[line + 1] = min_sizes[line];
-              nat_sizes[line + 1] = nat_sizes[line];
-              if (line > 0)
+              /* '{min,nat}_sizes[line]' is now accurate.  Start computing
+               * '{min,nat}_sizes[line + 1]'.
+               */
+              min_sizes[line + 1] = min_sizes[line] + spacing;
+              nat_sizes[line + 1] = nat_sizes[line] + spacing;
+              /* When advancing past our baseline row (we've seen all the
+               * children that have a span of 1 and end at 'line'), also report
+               * the grid's overall baseline.
+               */
+              if (orientation == GTK_ORIENTATION_VERTICAL
+                  && line == baseline_row + 1)
                 {
-                  min_sizes[line + 1] += spacing;
-                  nat_sizes[line + 1] += spacing;
+                  report_measured_baselines (context, spacing,
+                                             min_sizes, have_baseline,
+                                             min_above_baseline,
+                                             min_below_baseline,
+                                             minimum_baseline);
+                  report_measured_baselines (context, spacing,
+                                             nat_sizes, have_baseline,
+                                             nat_above_baseline,
+                                             nat_below_baseline,
+                                             natural_baseline);
                 }
+              min_above_baseline = min_below_baseline = 0;
+              nat_above_baseline = nat_below_baseline = 0;
+              have_baseline = FALSE;
               line++;
             }
-          spacing_before = start > 0 ? spacing : 0;
-          update_max (&min_sizes[end], min_sizes[start] + spacing_before + child_min);
-          update_max (&nat_sizes[end], nat_sizes[start] + spacing_before + child_nat);
+
+          if (baseline_aligned)
+            {
+              have_baseline = TRUE;
+              /* For baseline-aligned children, we separately track how much
+               * space we need above and below the shared baseline of the row.
+               */
+              update_max (&min_above_baseline, child_baseline_min);
+              update_max (&min_below_baseline, child_min - child_baseline_min);
+              update_max (&nat_above_baseline, child_baseline_nat);
+              update_max (&nat_below_baseline, child_nat - child_baseline_nat);
+
+              update_max (&min_sizes[end],
+                          min_sizes[start] + spacing
+                          + min_above_baseline + min_below_baseline);
+              update_max (&nat_sizes[end],
+                          nat_sizes[start] + spacing
+                          + nat_above_baseline + nat_below_baseline);
+            }
+          else
+            {
+              update_max (&min_sizes[end],
+                          min_sizes[start] + spacing + child_min);
+              update_max (&nat_sizes[end],
+                          nat_sizes[start] + spacing + child_nat);
+            }
         }
       else
         {
@@ -727,6 +889,8 @@ grid_context_measure (GridContext    *context,
             update_max (minimum, (child_min - full_spacing + d-1) / d);
           if (child_nat > full_spacing)
             update_max (natural, (child_nat - full_spacing + d-1) / d);
+
+          /* TODO: baseline support for the homogeneous case */
         }
     }
 
@@ -736,6 +900,19 @@ grid_context_measure (GridContext    *context,
 
       *minimum = min_sizes[n_lines];
       *natural = MAX (nat_sizes[n_lines], *minimum);
+
+      if (orientation == GTK_ORIENTATION_VERTICAL
+          && baseline_row + 1 == n_lines)
+        {
+          /* Now that we're done with the last row, report the baselines */
+          report_measured_baselines (context, spacing, min_sizes, have_baseline,
+                                     min_above_baseline, min_below_baseline,
+                                     minimum_baseline);
+          report_measured_baselines (context, spacing, nat_sizes, have_baseline,
+                                     nat_above_baseline, nat_below_baseline,
+                                     natural_baseline);
+        }
+      /* TODO: normalize/clamp minimum/natural baselines */
     }
   else
     {
@@ -748,6 +925,8 @@ grid_context_measure (GridContext    *context,
 
 /**
  * forward_dp:
+ * @context: the grid context
+ * @orientation: the orientation
  * @spacing: spacing between lines
  * @n_edges: number of edges, either n_children or n_children + n_lines
  * @reqs: (in) (array length=n_edges): base per-edge size requirements
@@ -759,8 +938,8 @@ grid_context_measure (GridContext    *context,
  * Performs a single forward run of dynamic programming, aggregating the
  * requirements in @reqs (to which @whole and @extra are added for active
  * children). Sets 'dp[i]' equal to the minimum space required to fit the edges
- * that end before the i-th line; in particular 'dp[0]' should be zero, and
- * 'dp[n_lines]' equal to the overall required space for satisfying these
+ * that end before the i-th line; in particular 'dp[0]' should be '-spacing',
+ * and 'dp[n_lines]' equal to the overall required space for satisfying these
  * per-edge requirements.
  *
  * The semantics of @whole and @extra match how the two values are produced in
@@ -781,17 +960,17 @@ forward_dp (GridContext    *context,
             guint           extra,
             int            *dp)
 {
-  gsize i, j, rank, edge_index, line, start, end;
-  int spacing_before, req;
+  gsize i, seen_edges, rank, edge_index, line, start, end;
+  int req;
 
   line = 0;
-  dp[line] = 0;
+  dp[0] = -spacing;
 
-  for (i = j = 0, rank = 0; i < n_edges; j++)
+  for (i = seen_edges = rank = 0; seen_edges < n_edges; i++)
     {
-      edge_index = context->lines[orientation].edge_order[j];
+      edge_index = context->lines[orientation].edge_order[i];
       if (edge_index < n_edges)
-        i++;
+        seen_edges++;
       else
         continue;
       get_edge (context, orientation, edge_index, &start, &end);
@@ -801,19 +980,18 @@ forward_dp (GridContext    *context,
         req += whole + (rank++ < extra);
       while (end > line)
         {
-          dp[line + 1] = dp[line];
-          if (line > 0)
-            dp[line + 1] += spacing;
+          dp[line + 1] = dp[line] + spacing;
           line++;
         }
-      spacing_before = start > 0 ? spacing : 0;
-      update_max (&dp[end], dp[start] + spacing_before + req);
+      update_max (&dp[end], dp[start] + spacing + req);
     }
   g_assert (line == context->lines[orientation].num);
 }
 
 /**
  * backward_dp:
+ * @context: the grid context
+ * @orientation: the orientation
  * @spacing: spacing between lines
  * @n_edges: number of edges, either n_children or n_children + n_lines
  * @reqs: (in) (array length=n_edges): base per-edge size requirements
@@ -822,7 +1000,7 @@ forward_dp (GridContext    *context,
  * Performs a single backward run of dynamic programming, aggregating the
  * requirements in @reqs. Sets 'dpb[i]' equal to the minimum space required to
  * fit the edges that start after the i-th line; in particular 'dpb[n_lines]'
- * should be zero, and 'dpb[0]' equal to the overall required space for
+ * should be '-spacing', and 'dpb[0]' equal to the overall required space for
  * satisfying these per-edge requirements.
  */
 static void
@@ -833,20 +1011,20 @@ backward_dp (GridContext    *context,
              const int      *reqs,
              int            *dpb)
 {
-  gsize i, j, tmp, edge_index, line, start, end;
-  int spacing_after, req;
+  gsize i, seen_edges, tmp, edge_index, line, start, end;
+  int req;
   int n_lines = context->lines[orientation].num;
 
-  /* dpb[n_lines] = 0; */
   memset (dpb, 0, sizeof (int) * (n_lines + 1));
+  dpb[n_lines] = -spacing;
   line = n_lines;
 
-  for (i = j = 0; i < n_edges; j++)
+  for (i = seen_edges = 0; seen_edges < n_edges; i++)
     {
-      tmp = context->n_children + n_lines - j - 1;
+      tmp = context->n_children + n_lines - i - 1;
       edge_index = context->lines[orientation].edge_order[tmp];
       if (edge_index < n_edges)
-        i++;
+        seen_edges++;
       else
         continue;
       get_edge (context, orientation, edge_index, &start, &end);
@@ -854,28 +1032,23 @@ backward_dp (GridContext    *context,
       req = reqs[edge_index];
       while (end < line)
         {
-          int sp = 0;
-          if (line < n_lines)
-            sp = spacing;
-          update_max (&dpb[line - 1], dpb[line] + sp);
+          update_max (&dpb[line - 1], dpb[line] + spacing);
           line--;
         }
-      spacing_after = end < n_lines ? spacing : 0;
-      update_max (&dpb[start], req + spacing_after + dpb[end]);
+      update_max (&dpb[start], req + spacing + dpb[end]);
     }
 
   while (line > 0)
     {
-      int sp = 0;
-      if (line < n_lines) /* can this even not hold? */
-        sp = spacing;
-      update_max (&dpb[line - 1], dpb[line] + sp);
+      update_max (&dpb[line - 1], dpb[line] + spacing);
       line--;
     }
 }
 
 /**
  * grid_grow_requirements:
+ * @context: the grid context
+ * @orientation: the orientation
  * @n_edges: number of edges, either n_children or n_children + n_lines
  * @reqs: (inout) (array length=n_edges): per-edge size requirements
  * @targets: (in) (array length=n_edges): per-edge target sizes
@@ -930,13 +1103,18 @@ grid_grow_requirements (GridContext    *context,
                         gboolean        stop_at_bottleneck)
 {
   guint8 *active;
-  gsize i, j, rank, n_active, n_deactivated, edge_index;
+  gsize i, seen_edges, rank, n_active, n_deactivated, edge_index;
   int n_lines = context->lines[orientation].num;
   int *dp, *dpb;
 
   /* Used by the evaluation DP below */
   dp = g_newa (int, n_lines + 1);
   dpb = g_newa (int, n_lines + 1);
+
+  /* Must be handled separately by the caller.  Our convention of setting
+   * 'dp[0] = dpb[n_lines] = -spacing' would break if 'n_lines' was 0.
+   */
+  g_assert (n_edges > 0);
 
   /* Initially, all edges are active */
   active = g_newa (guint8, n_edges);
@@ -1028,9 +1206,19 @@ grid_grow_requirements (GridContext    *context,
        * fixed order that doesn't depend on 'space', and always giving
        * increments to edges in this order without skipping any, even when
        * giving an increment to a later child would still be feasible.
+       *
+       * We do not run this partial round when the complete round above has
+       * established that 'min_diff' (which was an upper bound for the binary
+       * search) already fits, even though some partial pixels could still fit
+       * too.  This is because we do want the combined complete+partial growth
+       * to pause once any edge hits its target (then deactivate those edges and
+       * so on), even if we still have space to grow further.  In particular, we
+       * wouldn't want to inadvertently grow those edges above their targets, if
+       * they happen to be the recipients of those pixels allocated in a partial
+       * round.
        */
       low = 0;
-      if (whole != min_diff) /* XXX comment why */
+      if (whole != min_diff)
         {
           high = n_active;
           while (low + 1 < high)
@@ -1057,11 +1245,11 @@ grid_grow_requirements (GridContext    *context,
       /* Commit the increments, and see if any edge has reached its target */
       n_deactivated = 0;
       extra = low;
-      for (i = j = 0, rank = 0; i < n_edges; j++)
+      for (i = seen_edges = rank = 0; seen_edges < n_edges; i++)
         {
-          edge_index = context->lines[orientation].edge_order[j];
+          edge_index = context->lines[orientation].edge_order[i];
           if (edge_index < n_edges)
-            i++;
+            seen_edges++;
           else
             continue;
           /* Skip inactive edges */
@@ -1101,7 +1289,8 @@ grid_grow_requirements (GridContext    *context,
       if (dp[n_lines] < space)
         {
           /* If there's slack, no edge can be blocked.  This can only happen if
-           * we skipped running the partial round above.
+           * we stopped growing due to some edges reaching their targets, which
+           * also implies we must have skipped running the partial round above.
            */
           g_assert (whole == min_diff);
           continue;
@@ -1114,17 +1303,14 @@ grid_grow_requirements (GridContext    *context,
       n_deactivated = 0;
       for (edge_index = 0; edge_index < n_edges; edge_index++)
         {
-          int spacing_before, spacing_after, full_req;
+          int full_req;
           gsize start, end;
 
           if (!active[edge_index])
             continue;
           get_edge (context, orientation, edge_index, &start, &end);
           /* See if this edge is blocked, i.e. lies on a critical chain */
-          spacing_before = start > 0 ? spacing : 0;
-          spacing_after = end < n_lines ? spacing : 0;
-          full_req = dp[start] + spacing_before
-            + reqs[edge_index] + spacing_after + dpb[end];
+          full_req = dp[start] + reqs[edge_index] + dpb[end] + spacing * 2;
           g_assert (full_req <= space);
           if (full_req == space)
             {
@@ -1134,8 +1320,8 @@ grid_grow_requirements (GridContext    *context,
         }
       if (n_deactivated == 0)
         {
-          /* Same as above: nothing blocked, can only happen if we skipped the
-           * partial round.
+          /* Same as above: nothing blocked, can only happen if some edges
+           * reached their targets and we skipped the partial round.
            */
           g_assert (whole == min_diff);
           continue;
@@ -1155,6 +1341,8 @@ grid_grow_requirements (GridContext    *context,
 
 /**
  * grid_compute_closure:
+ * @context: the grid context
+ * @orientation: the orientation
  * @spacing: spacing between lines
  * @reqs: (array) (in): per-child size requirements
  * @closure: (array) (out caller-allocates): per-child guaranteed sizes
@@ -1182,38 +1370,41 @@ grid_compute_closure (GridContext    *context,
                       const int      *reqs,
                       int            *closure)
 {
-  int i, j, spacing_before, *dp;
-  gsize start, end, start2, end2, column;
+  int i, j, seen_edges, *dp;
+  gsize edge_index, start, end, start2, end2, line;
 
   dp = g_newa (int, context->lines[orientation].num + 1);
   for (i = 0; i < context->n_children; i++)
     {
       get_edge (context, orientation, i, &start, &end);
-      /* Run a separate DP round for every child.  We start with 0 at the
-       * child's start line, rather than the first line as usual.
+      g_assert (end > start);
+      /* Run a separate DP round for every child.  We start with '-spacing' at
+       * the child's start line, rather than the first line as usual.
        */
-      column = start;
-      dp[start] = 0;
+      line = start;
+      dp[start] = -spacing;
 
-      for (j = 0; j < context->n_children; j++)
+      for (j = seen_edges = 0; seen_edges < context->n_children; j++)
         {
-          get_edge (context, orientation, j, &start2, &end2);
+          edge_index = context->lines[orientation].edge_order[j];
+          if (edge_index < context->n_children)
+            seen_edges++;
+          else
+            continue;
+          get_edge (context, orientation, edge_index, &start2, &end2);
           /* Skip edges that are not fully contained in the child's span */
           if (start2 < start || end2 > end)
             continue;
-          while (end2 > column)
+          while (end2 > line)
             {
-              dp[column + 1] = dp[column];
-              if (column > start)
-                dp[column + 1] += spacing;
-              column++;
+              dp[line + 1] = dp[line] + spacing;
+              line++;
             }
-          spacing_before = start2 > start ? spacing : 0;
-          update_max (&dp[end2], dp[start2] + spacing_before + reqs[j]);
+          update_max (&dp[end2], dp[start2] + spacing + reqs[edge_index]);
         }
 
       /* We must have seen at least this edge itself */
-      g_assert (column == end);
+      g_assert (line == end);
       closure[i] = dp[end];
       g_assert (closure[i] >= reqs[i]);
     }
@@ -1221,9 +1412,11 @@ grid_compute_closure (GridContext    *context,
 
 /**
  * grid_context_distribute:
+ * @context: the grid context
  * @orientation: the orientation to distribute @space along
  * @space: available space along @orientation
- * @for_size: (nullable) (array) (in): child sizes in the opposite orientation
+ * @for_sizes: (nullable) (array) (in): child sizes in the opposite orientation
+ * @grid_baseline: externally allocated baseline for the grid as a whole, or -1
  * @sizes: (out caller-allocates) (array) (optional): allocated child sizes
  * @monotonic_sizes: (out caller-allocates) (array) (optional): size guarantees
  *     that do not decrease with @space growth
@@ -1232,7 +1425,7 @@ grid_compute_closure (GridContext    *context,
  * Distribute the available @space along @orientation, allocating sizes to lines
  * and to children.
  *
- * If the @for_size array is provided, we obtain the child widgets' contextual
+ * If the @for_sizes array is provided, we obtain the child widgets' contextual
  * size requests, otherwise this will act on the child widgets' overall size
  * requests.
  *
@@ -1249,7 +1442,8 @@ static void
 grid_context_distribute (GridContext    *context,
                          GtkOrientation  orientation,
                          int             space,
-                         const int      *for_size,
+                         const int      *for_sizes,
+                         int             grid_baseline,
                          int            *sizes,
                          int            *monotonic_sizes,
                          int            *line_sizes)
@@ -1259,6 +1453,8 @@ grid_context_distribute (GridContext    *context,
   int n_lines = context->lines[orientation].num;
   int spacing = get_spacing (context->layout, context->widget, orientation);
   int content_space;
+
+  g_assert (orientation == GTK_ORIENTATION_VERTICAL || grid_baseline == -1);
 
   if (n_lines == 0)
     {
@@ -1301,12 +1497,14 @@ grid_context_distribute (GridContext    *context,
       return;
     }
 
+  /* The rest deals with the non-homogeneous case */
+
   reqs = g_newa (int, context->n_children + n_lines);
   targets = g_newa (int, context->n_children + n_lines);
   /* Grow up from minimum to natural sizes */
   for (i = 0; i < context->n_children; i++)
     gtk_widget_measure (context->children[i], orientation,
-                        for_size ? for_size[i] : -1,
+                        for_sizes ? for_sizes[i] : -1,
                         &reqs[i], &targets[i], NULL, NULL);
 
   if (monotonic_sizes)
@@ -1408,7 +1606,7 @@ gtk_grid_layout_measure (GtkLayoutManager *manager,
       min_sizes = g_newa (int, context.n_children);
       nat_sizes = g_newa (int, context.n_children);
       grid_context_distribute (&context, OPPOSITE_ORIENTATION (orientation),
-                               for_size, NULL, nat_sizes, min_sizes, NULL);
+                               for_size, NULL, -1, nat_sizes, min_sizes, NULL);
     }
   else if (for_size != -1)
     {
@@ -1421,9 +1619,8 @@ gtk_grid_layout_measure (GtkLayoutManager *manager,
       min_sizes = g_newa (int, context.n_children);
       nat_sizes = g_newa (int, context.n_children);
 
-      grid_context_measure (&context, orientation,
-                            NULL, NULL,
-                            &opposite_min, &opposite_nat);
+      grid_context_measure (&context, orientation, NULL, NULL,
+                            &opposite_min, &opposite_nat, NULL, NULL);
 
       /* Anything below 'low' is known not to fit, but 'low' itself might.
        * 'high' or larger is known to fit.
@@ -1438,9 +1635,10 @@ gtk_grid_layout_measure (GtkLayoutManager *manager,
             mid = low + (high - low) / 2;
 
           grid_context_distribute (&context, orientation, mid,
-                                   NULL, NULL, min_sizes, NULL);
+                                   NULL, -1, NULL, min_sizes, NULL);
           grid_context_measure (&context, OPPOSITE_ORIENTATION (orientation),
-                                min_sizes, NULL, &opposite_min, &opposite_nat);
+                                min_sizes, NULL, &opposite_min, &opposite_nat,
+                                NULL, NULL);
 
           if (opposite_min > for_size)
             /* does not fit */
@@ -1450,24 +1648,42 @@ gtk_grid_layout_measure (GtkLayoutManager *manager,
             high = mid;
         }
       *minimum = high;
+      if (orientation == GTK_ORIENTATION_VERTICAL
+          /* && self->baseline_row != -1 */)
+        {
+          /* This could be reached if we alter grid_primary_orientation to ever
+           * return VERTICAL.  */
+          g_warning ("TODO: finish this branch");
+          *minimum_baseline = -1;
+        }
+      else
+        *minimum_baseline = -1;
 
       /* This is questionable */
       grid_context_distribute (&context, OPPOSITE_ORIENTATION (orientation),
-                               for_size, NULL, nat_sizes, NULL, NULL);
+                               for_size, NULL, -1, nat_sizes, NULL, NULL);
       grid_context_measure (&context, orientation, NULL, nat_sizes,
-                            &opposite_min, &opposite_nat);
-      *natural = MAX (*minimum, opposite_nat);
+                            &opposite_min, &opposite_nat,
+                            NULL, natural_baseline);
 
-      *minimum_baseline = *natural_baseline = -1;
+      if (opposite_nat >= *minimum)
+        *natural = opposite_nat;
+      else
+        {
+          *natural = *minimum;
+          *natural_baseline = *minimum_baseline;
+        }
+
       grid_context_clear (&context);
       return;
     }
 
   grid_context_measure (&context, orientation,
                         min_sizes, nat_sizes,
-                        minimum, natural);
+                        minimum, natural,
+                        minimum_baseline,
+                        natural_baseline);
   grid_context_clear (&context);
-  *minimum_baseline = *natural_baseline = -1;
 }
 
 
@@ -1485,6 +1701,7 @@ gtk_grid_layout_allocate (GtkLayoutManager *manager,
   int *child_widths, *child_heights;
   int *column_widths, *row_heights;
   GtkOrientation orientation = grid_primary_orientation (manager);
+  GtkTextDirection direction;
   int column_spacing, row_spacing;
   int i;
 
@@ -1499,18 +1716,21 @@ gtk_grid_layout_allocate (GtkLayoutManager *manager,
 
   grid_context_distribute (&context, orientation,
                            GET_SIZE (width, height, orientation), NULL,
+                           GET_SIZE (-1, baseline, orientation),
                            GET_SIZE (child_widths, child_heights, orientation),
                            NULL,
                            GET_SIZE (column_widths, row_heights, orientation));
   grid_context_distribute (&context, OPPOSITE_ORIENTATION (orientation),
                            GET_SIZE (height, width, orientation),
                            GET_SIZE (child_widths, child_heights, orientation),
+                           GET_SIZE (baseline, -1, orientation),
                            GET_SIZE (child_heights, child_widths, orientation),
                            NULL,
                            GET_SIZE (row_heights, column_widths, orientation));
 
   column_spacing = get_spacing (self, widget, GTK_ORIENTATION_HORIZONTAL);
   row_spacing = get_spacing (self, widget, GTK_ORIENTATION_VERTICAL);
+  direction = _gtk_widget_get_direction (widget);
 
   for (i = 0; i < context.n_children; i++)
     {
@@ -1529,6 +1749,8 @@ gtk_grid_layout_allocate (GtkLayoutManager *manager,
 
       allocation.width = child_widths[i];
       allocation.height = child_heights[i];
+      if (direction == GTK_TEXT_DIR_RTL)
+        allocation.x = width - allocation.x - allocation.width;
       gtk_widget_size_allocate (child, &allocation, -1);
     }
 
