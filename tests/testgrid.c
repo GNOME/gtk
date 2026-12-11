@@ -146,6 +146,7 @@ box_comparison (void)
   window = gtk_window_new ();
   gtk_window_set_title (GTK_WINDOW (window), "Grid vs. Box");
   vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 5);
+  gtk_box_set_homogeneous (GTK_BOX (vbox), TRUE);
   gtk_window_set_child (GTK_WINDOW (window), vbox);
 
   gtk_box_append (GTK_BOX (vbox), gtk_label_new ("Above"));
@@ -159,6 +160,7 @@ box_comparison (void)
   label = gtk_label_new ("Some ellipsizing text");
   gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
   gtk_label_set_width_chars (GTK_LABEL (label), 10);
+  gtk_widget_set_hexpand (label, TRUE);
   gtk_box_append (GTK_BOX (box), label);
 
   gtk_box_append (GTK_BOX (box), test_widget ("2", "green"));
@@ -166,6 +168,7 @@ box_comparison (void)
   label = gtk_label_new ("Some text that may wrap if needed");
   gtk_label_set_wrap (GTK_LABEL (label), TRUE);
   gtk_label_set_width_chars (GTK_LABEL (label), 10);
+  gtk_widget_set_hexpand (label, TRUE);
   gtk_box_append (GTK_BOX (box), label);
 
   gtk_box_append (GTK_BOX (box), test_widget ("3", "red"));
