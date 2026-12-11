@@ -164,35 +164,49 @@ gdk_win32_gl_context_frame_complete_win32_handle_cb (gint         fd,
   timestamp = g_source_get_time_ns (glframe->completion_source);
   glframe->completion_source = NULL;
 
+  g_win32_clear_com (&glframe->d3d12_fence);
   g_win32_clear_com (&glframe->d3d11_fence);
   g_win32_clear_com (&glframe->d3d11_device_ctx);
   g_win32_clear_com (&glframe->d3d11_device);
 
   gdk_draw_context_frame_gpu_complete (frame, timestamp);
-
   return G_SOURCE_REMOVE;
 }
 
 void
-gdk_win32_gl_context_frame_setup_d3d11_fence (GdkGLContextFrame *glframe,
-                                              ID3D11Device      *d3d11_device)
+gdk_win32_gl_context_frame_setup_d3d_fence (GdkGLContextFrame *glframe,
+                                            ID3D11Device      *d3d11_device,
+                                            ID3D12Device      *d3d12_device)
 {
-  ID3D11DeviceContext *d3d11_device_ctx;
-  ID3D11Device_GetImmediateContext (d3d11_device, &d3d11_device_ctx);
 
-  hr_warn (ID3D11Device_QueryInterface (d3d11_device, &IID_ID3D11Device5, (void **)&glframe->d3d11_device));
-  hr_warn (ID3D11DeviceContext_QueryInterface (d3d11_device_ctx,
-                                               &IID_ID3D11DeviceContext4,
-                                               (void **)&glframe->d3d11_device_ctx));
+  if (d3d12_device != NULL)
+    {
+      hr_warn (ID3D12Device_CreateFence (d3d12_device,
+                                         0,
+                                         D3D12_FENCE_FLAG_SHARED,
+                                         &IID_ID3D12Fence,
+                                         (void **)&glframe->d3d12_fence));
+    }
 
-  if (glframe->d3d11_device != NULL)
-    hr_warn (ID3D11Device5_CreateFence (glframe->d3d11_device,
-                                        0,
-                                        D3D11_FENCE_FLAG_SHARED,
-                                        &IID_ID3D11Fence,
-                                        (void **)&glframe->d3d11_fence));
+  if (d3d11_device != NULL)
+    {
+      ID3D11DeviceContext *d3d11_device_ctx;
+      ID3D11Device_GetImmediateContext (d3d11_device, &d3d11_device_ctx);
 
-   g_win32_clear_com (&d3d11_device_ctx);
+      hr_warn (ID3D11Device_QueryInterface (d3d11_device, &IID_ID3D11Device5, (void **)&glframe->d3d11_device));
+      hr_warn (ID3D11DeviceContext_QueryInterface (d3d11_device_ctx,
+                                                   &IID_ID3D11DeviceContext4,
+                                                   (void **)&glframe->d3d11_device_ctx));
+
+      if (glframe->d3d11_device != NULL)
+        hr_warn (ID3D11Device5_CreateFence (glframe->d3d11_device,
+                                            0,
+                                            D3D11_FENCE_FLAG_SHARED,
+                                            &IID_ID3D11Fence,
+                                            (void **)&glframe->d3d11_fence));
+
+       g_win32_clear_com (&d3d11_device_ctx);
+    }
 }
 
 static void

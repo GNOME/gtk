@@ -88,7 +88,7 @@ gdk_win32_gl_context_frame_egl_completion (GdkGLContextFrame *glframe)
     return;
 
   d3d11_device = (ID3D11Device *) d3d11_device_attrib;
-  gdk_win32_gl_context_frame_setup_d3d11_fence (glframe, d3d11_device);
+  gdk_win32_gl_context_frame_setup_d3d_fence (glframe, d3d11_device, NULL);
 
   if (display_win32->gl_signal_handle != INVALID_HANDLE_VALUE && glframe->d3d11_fence != NULL)
     {

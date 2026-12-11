@@ -83,6 +83,7 @@ struct _GdkGLContextFrame
   ID3D11Device5 *d3d11_device;
   ID3D11DeviceContext4 *d3d11_device_ctx;
   ID3D11Fence *d3d11_fence;
+  ID3D12Fence *d3d12_fence;
   unsigned __int64 target_value;
 #endif
 };
