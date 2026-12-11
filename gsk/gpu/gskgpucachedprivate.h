@@ -43,7 +43,6 @@ struct _GskGpuCached
 struct _GskGpuCachePrivate
 {
   GQueue atlas_queue;
-  GHashTable *glyph_cache;
   GHashTable *tile_cache;
   GHashTable *pipeline_cache;
 

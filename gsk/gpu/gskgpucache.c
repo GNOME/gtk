@@ -5,7 +5,6 @@
 #include "gskgldeviceprivate.h"
 #include "gskglpipelineprivate.h"
 #include "gskgpucachedatlasprivate.h"
-#include "gskgpucachedglyphprivate.h"
 #include "gskgpucachedtileprivate.h"
 #include "gskgpucachedprivate.h"
 #include "gskgpudeviceprivate.h"
@@ -511,7 +510,6 @@ gsk_gpu_cache_dispose (GObject *object)
     {
       gsk_gl_pipeline_finish_cache (self);
     }
-  gsk_gpu_cached_glyph_finish_cache (self);
   gsk_gpu_cached_tile_finish_cache (self);
   gsk_gpu_cached_atlas_finish_cache (self);
 
@@ -619,7 +617,6 @@ gsk_gpu_cache_init_caches (GskGpuCache *self)
                                           g_direct_equal);
   
   gsk_gpu_cached_atlas_init_cache (self);
-  gsk_gpu_cached_glyph_init_cache (self);
   gsk_gpu_cached_tile_init_cache (self);
 #ifdef GDK_RENDERING_VULKAN
   if (GSK_IS_VULKAN_DEVICE (self->device))
