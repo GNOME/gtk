@@ -10,7 +10,6 @@
 #include "gskgpuframeprivate.h"
 #include "gskgpuimageprivate.h"
 #ifdef GDK_RENDERING_VULKAN
-#include "gskvulkanpipelineprivate.h"
 #include "gskvulkanycbcrprivate.h"
 #endif
 
@@ -501,7 +500,6 @@ gsk_gpu_cache_dispose (GObject *object)
   if (GSK_IS_VULKAN_DEVICE (self->device))
     {
       gsk_vulkan_ycbcr_finish_cache (self);
-      gsk_vulkan_pipeline_finish_cache (self);
     }
 #endif
   gsk_gpu_cached_tile_finish_cache (self);
@@ -615,7 +613,6 @@ gsk_gpu_cache_init_caches (GskGpuCache *self)
 #ifdef GDK_RENDERING_VULKAN
   if (GSK_IS_VULKAN_DEVICE (self->device))
     {
-      gsk_vulkan_pipeline_init_cache (self);
       gsk_vulkan_ycbcr_init_cache (self);
     }
 #endif

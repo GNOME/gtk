@@ -136,7 +136,6 @@ static VkPipelineColorBlendAttachmentState blend_attachment_states[] = {
 static void
 gsk_vulkan_pipeline_finalize (GskGpuCached *cached)
 {
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cached->cache);
   GskVulkanPipeline *self = (GskVulkanPipeline *) cached;
   GskVulkanDevice *device;
   VkDevice vk_device;
@@ -144,7 +143,7 @@ gsk_vulkan_pipeline_finalize (GskGpuCached *cached)
   device = GSK_VULKAN_DEVICE (gsk_gpu_cache_get_device (cached->cache));
   vk_device = gsk_vulkan_device_get_vk_device (device);
 
-  g_hash_table_remove (priv->pipeline_cache, self);
+  gsk_gpu_cache_remove (cached->cache, cached);
 
   vkDestroyPipeline (vk_device,
                      self->vk_pipeline,
@@ -159,20 +158,10 @@ gsk_vulkan_pipeline_should_collect (GskGpuCached *cached,
   return gsk_gpu_cached_is_old (cached, cache_timeout, timestamp);
 }
 
-static const GskGpuCachedClass GSK_VULKAN_PIPELINE_CLASS =
-{
-  sizeof (GskVulkanPipeline),
-  "VkPipeline",
-  FALSE,
-  gsk_gpu_cached_print_no_stats,
-  gsk_vulkan_pipeline_finalize,
-  gsk_vulkan_pipeline_should_collect
-};
-
 static guint
-gsk_vulkan_pipeline_hash (gconstpointer data)
+gsk_vulkan_pipeline_hash (const GskGpuCached *cached)
 {
-  const GskVulkanPipeline *self = data;
+  const GskVulkanPipeline *self = (const GskVulkanPipeline *) cached;
 
   return GPOINTER_TO_UINT (self->op_class) ^
          self->flags ^
@@ -184,11 +173,11 @@ gsk_vulkan_pipeline_hash (gconstpointer data)
 }
 
 static gboolean
-gsk_vulkan_pipeline_equal (gconstpointer a,
-                           gconstpointer b)
+gsk_vulkan_pipeline_equal (const GskGpuCached *cached1,
+                           const GskGpuCached *cached2)
 {
-  const GskVulkanPipeline *selfa = a;
-  const GskVulkanPipeline *selfb = b;
+  const GskVulkanPipeline *selfa = (const GskVulkanPipeline *) cached1;
+  const GskVulkanPipeline *selfb = (const GskVulkanPipeline *) cached2;
 
   return selfa->op_class == selfb->op_class &&
          selfa->flags == selfb->flags &&
@@ -199,22 +188,17 @@ gsk_vulkan_pipeline_equal (gconstpointer a,
          selfa->vk_format == selfb->vk_format;
 }
 
-void
-gsk_vulkan_pipeline_init_cache (GskGpuCache *cache)
+static const GskGpuCachedClass GSK_VULKAN_PIPELINE_CLASS =
 {
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  priv->pipeline_cache = g_hash_table_new (gsk_vulkan_pipeline_hash, gsk_vulkan_pipeline_equal);
-}
-
-void
-gsk_vulkan_pipeline_finish_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  g_assert (g_hash_table_size (priv->pipeline_cache) == 0);
-  g_hash_table_unref (priv->pipeline_cache);
-}
+  sizeof (GskVulkanPipeline),
+  "VkPipeline",
+  FALSE,
+  gsk_gpu_cached_print_no_stats,
+  gsk_vulkan_pipeline_finalize,
+  gsk_vulkan_pipeline_should_collect,
+  gsk_vulkan_pipeline_hash,
+  gsk_vulkan_pipeline_equal,
+};
 
 GskVulkanPipeline *
 gsk_vulkan_pipeline_get (GskVulkanDevice           *device,
@@ -228,23 +212,23 @@ gsk_vulkan_pipeline_get (GskVulkanDevice           *device,
                          VkRenderPass               render_pass)
 {
   GskGpuCache *cache = gsk_gpu_device_get_cache (GSK_GPU_DEVICE (device));
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
   GskVulkanPipeline *result;
   GdkDisplay *display;
   char *vertex_shader_name, *fragment_shader_name;
   G_GNUC_UNUSED gint64 begin_time = GDK_PROFILER_CURRENT_TIME;
   const char *blend_name[] = { "NONE", "OVER", "ADD", "CLEAR", "MASK", "MASK-ONE", "MASK-ALPHA", "MASK-INV-ALPHA" };
 
-  result = g_hash_table_lookup (priv->pipeline_cache,
-                                &(GskVulkanPipeline) {
-                                    .vk_layout = vk_layout,
-                                    .op_class = op_class,
-                                    .color_states = color_states,
-                                    .variation = variation,
-                                    .flags = flags,
-                                    .blend = blend,
-                                    .vk_format = vk_format,
-                                });
+  result = (GskVulkanPipeline *) gsk_gpu_cache_lookup (cache,
+                                                       (GskGpuCached *) &(GskVulkanPipeline) {
+                                                           .parent.class = &GSK_VULKAN_PIPELINE_CLASS,
+                                                           .vk_layout = vk_layout,
+                                                           .op_class = op_class,
+                                                           .color_states = color_states,
+                                                           .variation = variation,
+                                                           .flags = flags,
+                                                           .blend = blend,
+                                                           .vk_format = vk_format,
+                                                       });
   if (result)
     {
       gsk_gpu_cached_use ((GskGpuCached *) result);
@@ -418,7 +402,7 @@ gsk_vulkan_pipeline_get (GskVulkanDevice           *device,
   g_free (fragment_shader_name);
   g_free (vertex_shader_name);
 
-  g_hash_table_add (priv->pipeline_cache, result);
+  gsk_gpu_cache_add (cache, (GskGpuCached *) result);
   gdk_display_vulkan_pipeline_cache_updated (display);
   gsk_gpu_cached_use ((GskGpuCached *) result);
 
