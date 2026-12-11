@@ -126,7 +126,7 @@ gdk_win32_gl_context_egl_realize (GdkGLContext  *context,
         return result;
 
       d3d11_device = (ID3D11Device *) d3d11_device_attrib;
-      gdk_win32_gl_context_setup_d3d_fence (context, d3d11_device);
+      gdk_win32_gl_context_setup_d3d_fence (context, d3d11_device, NULL);
     }
 
   return result;

@@ -40,6 +40,14 @@
 #include <cairo.h>
 #include <epoxy/wgl.h>
 
+/* these values apply for D3D11.4 as well */
+#ifndef GL_HANDLE_TYPE_D3D12_FENCE_EXT
+# define GL_HANDLE_TYPE_D3D12_FENCE_EXT 0x9594
+#endif
+#ifndef GL_D3D12_FENCE_VALUE_EXT
+# define GL_D3D12_FENCE_VALUE_EXT 0x9595
+#endif
+
 /* libepoxy doesn't know about GL_WIN_swap_hint */
 typedef void (WINAPI *glAddSwapHintRectWIN_t) (GLint, GLint, GLsizei, GLsizei);
 
@@ -73,18 +81,80 @@ static void
 gdk_win32_gl_context_wgl_dispose (GObject *gobject)
 {
   GdkWin32GLContextWGL *context_wgl = GDK_WIN32_GL_CONTEXT_WGL (gobject);
+  GdkWin32GLContext *win32_ctx = GDK_WIN32_GL_CONTEXT (gobject);
 
   if (context_wgl->wgl_context != NULL)
     {
       if (gdk_win32_private_wglGetCurrentContext () == context_wgl->wgl_context)
-        gdk_win32_private_wglMakeCurrent (NULL, NULL);
+        {
+          if (win32_ctx->wgl_semaphore != 0)
+            {
+              glDeleteSemaphoresEXT (1, &win32_ctx->wgl_semaphore);
+              win32_ctx->wgl_semaphore = 0;
+            }
+
+          gdk_win32_private_wglMakeCurrent (NULL, NULL);
+        }
 
       GDK_NOTE (OPENGL, g_print ("Destroying WGL context\n"));
-
       g_clear_pointer (&context_wgl->wgl_context, gdk_win32_private_wglDeleteContext);
     }
 
   G_OBJECT_CLASS (gdk_win32_gl_context_wgl_parent_class)->dispose (gobject);
+}
+
+static void
+wgl_init_semaphore_and_d3d_fence (GdkGLContext *context,
+                                  GdkGLContext *share)
+{
+  GdkWin32Display *display_win32 = GDK_WIN32_DISPLAY (gdk_gl_context_get_display (context));
+  GdkWin32GLContext *win32_context = GDK_WIN32_GL_CONTEXT (context);
+  gboolean can_try_import_fences = FALSE;
+
+  if (win32_context->d3d_fence_setup)
+    return;
+
+  can_try_import_fences = share != NULL ?
+                          gdk_gl_context_has_feature (share, GDK_GL_FEATURE_EXTERNAL_OBJECTS_WIN32) :
+                          gdk_gl_context_has_feature (context, GDK_GL_FEATURE_EXTERNAL_OBJECTS_WIN32);
+
+  if (can_try_import_fences)
+    {
+      ID3D11Device *d3d11_device;
+      ID3D12Device *d3d12_device;
+      HANDLE h_shared_fence = NULL;
+      GdkWin32GLContext *self = GDK_WIN32_GL_CONTEXT (context);
+
+      if (self->d3d_fence_setup)
+        return;
+
+      d3d11_device = gdk_win32_display_get_d3d11_device (display_win32);
+      d3d12_device = gdk_win32_display_get_d3d12_device (display_win32);
+
+      gdk_win32_gl_context_setup_d3d_fence (context, d3d11_device, d3d12_device);
+      h_shared_fence = gdk_win32_gl_context_get_d3d_fence_handle (context);
+
+      if (h_shared_fence != NULL)
+        {
+          GdkWin32GLContext *win32_context = GDK_WIN32_GL_CONTEXT (context);
+
+          glGenSemaphoresEXT (1, &win32_context->wgl_semaphore);
+          glImportSemaphoreWin32HandleEXT (win32_context->wgl_semaphore,
+                                           GL_HANDLE_TYPE_D3D12_FENCE_EXT,
+                                           h_shared_fence);
+          if (glGetError () != GL_NO_ERROR)
+            {
+              glDeleteSemaphoresEXT (1, &win32_context->wgl_semaphore);
+              win32_context->wgl_semaphore = 0;
+              g_win32_clear_com (&win32_context->d3d12_fence);
+              g_win32_clear_com (&win32_context->d3d11_fence);
+            }
+          else
+            self->d3d_fence_setup = TRUE;
+
+          CloseHandle (h_shared_fence);
+        }
+    }
 }
 
 static void
@@ -94,6 +164,7 @@ gdk_win32_gl_context_wgl_end_frame (GdkDrawContext      *draw_context,
 {
   GdkGLContext *context = GDK_GL_CONTEXT (draw_context);
   GdkWin32GLContextWGL *context_wgl = GDK_WIN32_GL_CONTEXT_WGL (context);
+  GdkGLContextFrame *glframe = (GdkGLContextFrame *) frame;
 
   GDK_DRAW_CONTEXT_CLASS (gdk_win32_gl_context_wgl_parent_class)->end_frame (draw_context, frame, context_data);
 
@@ -131,7 +202,71 @@ gdk_win32_gl_context_wgl_end_frame (GdkDrawContext      *draw_context,
 
   SwapBuffers (GetDC (GDK_WIN32_GL_CONTEXT (context)->handle));
 
-  gdk_gl_context_frame_handle_gpu_completion ((GdkGLContextFrame *) frame);
+  if (gdk_gl_context_has_feature (context, GDK_GL_FEATURE_EXTERNAL_OBJECTS_WIN32))
+    {
+      GdkWin32Display *display_win32 = GDK_WIN32_DISPLAY (gdk_gl_context_get_display (context));
+
+      if (display_win32->gl_signal_handle != INVALID_HANDLE_VALUE &&
+          (display_win32->d3d11_device != NULL || display_win32->d3d12_device != NULL))
+        {
+          GdkWin32GLContext *win32_context;
+
+          if (!gdk_win32_gl_context_check_device_luid (context))
+            {
+              gdk_gl_context_frame_handle_gpu_completion (glframe);
+              return;
+            }
+
+          win32_context = GDK_WIN32_GL_CONTEXT (draw_context);
+
+          if (win32_context->wgl_semaphore != 0)
+            {
+              HRESULT hr = E_FAIL;
+
+              display_win32->target_value ++;
+              glSemaphoreParameterui64vEXT (win32_context->wgl_semaphore,
+                                            GL_D3D12_FENCE_VALUE_EXT,
+                                            &display_win32->target_value);
+
+              glSignalSemaphoreEXT (win32_context->wgl_semaphore, 0, NULL, 0, NULL, NULL);
+              glFlush ();
+
+              if (win32_context->d3d12_fence != NULL)
+                {
+                  if (ID3D12Fence_GetCompletedValue (win32_context->d3d12_fence) <
+                      display_win32->target_value)
+                    hr = ID3D12Fence_SetEventOnCompletion (win32_context->d3d12_fence,
+                                                           display_win32->target_value,
+                                                           display_win32->gl_signal_handle);
+                }
+              else if (win32_context->d3d11_fence != NULL)
+                {
+                  if (ID3D11Fence_GetCompletedValue (win32_context->d3d11_fence) <
+                      display_win32->target_value)
+                    hr = ID3D11Fence_SetEventOnCompletion (win32_context->d3d11_fence,
+                                                           display_win32->target_value,
+                                                           display_win32->gl_signal_handle);
+                }
+
+              if (SUCCEEDED (hr))
+                {
+                  glframe->completion_source = gdk_win32_handle_source_new (display_win32->gl_signal_handle,
+                                                                            GDK_WIN32_GL_COMPLETION_HANDLE_EVENTS);
+
+                  g_source_set_callback (glframe->completion_source,
+                                         (GSourceFunc) gdk_win32_gl_context_frame_complete_win32_handle_cb,
+                                         glframe,
+                                         NULL);
+                  g_source_set_static_name (glframe->completion_source, "[gtk] gdk_gl_context_gpu_complete_wgl");
+                  g_source_attach (glframe->completion_source, NULL);
+                  g_source_unref (glframe->completion_source);
+                }
+            }
+        }
+    }
+
+  if (glframe->completion_source == NULL)
+    gdk_gl_context_frame_handle_gpu_completion (glframe);
 }
 
 static cairo_region_t *
@@ -631,6 +766,8 @@ gdk_win32_display_init_wgl (GdkDisplay  *display,
                          display_win32->hasGlWINSwapHint ? "yes" : "no"));
   }
 
+  wgl_init_semaphore_and_d3d_fence (context, NULL);
+
   gdk_gl_context_clear_current ();
 
   return context;
@@ -979,6 +1116,21 @@ gdk_win32_gl_context_wgl_realize (GdkGLContext *context,
           context_wgl->ptr_glAddSwapHintRectWIN = (glAddSwapHintRectWIN_t)
             wglGetProcAddress ("glAddSwapHintRectWIN");
         }
+
+      /*
+       * We need to have called gdk_gl_context_make_current() on a GdkGLContext so that
+       * gdk_gl_context_check_extensions() gets called on it, so that we know whether
+       * we can use the extensions GL_EXT_memory_object_win32 and GL_EXT_semaphore_win32
+       * to setup our semaphore and import our D3D1x fence(s). This is done for us when we
+       * call gdk_win32_display_init_wgl() (i.e. share == NULL), so we can proceed there
+       * to setup the semaphore and D3D1x fences, but gdk_gl_context_make_current()
+       * is not called when we realize subsequent contexts. But since the subsequent contexts
+       * that we create must have the same profile and version with the shared context
+       * it is safe to assume that the same set of extensions are available with this new
+       * context
+       */
+       if (share != NULL)
+         wgl_init_semaphore_and_d3d_fence (context, share);
     }
 
   if (context_wgl->swap_method == SWAP_METHOD_UNDEFINED)
