@@ -6,7 +6,6 @@
 #include "gskglpipelineprivate.h"
 #include "gskgpucachedatlasprivate.h"
 #include "gskgpucachedglyphprivate.h"
-#include "gskgpucachedfillprivate.h"
 #include "gskgpucachedstrokeprivate.h"
 #include "gskgpucachedtileprivate.h"
 #include "gskgpucachedprivate.h"
@@ -502,7 +501,6 @@ gsk_gpu_cache_dispose (GObject *object)
   gsk_gpu_cache_clear_cache (self);
 
   gsk_gpu_cached_stroke_finish_cache (self);
-  gsk_gpu_cached_fill_finish_cache (self);
 
 #ifdef GDK_RENDERING_VULKAN
   if (GSK_IS_VULKAN_DEVICE (self->device))
@@ -638,7 +636,6 @@ gsk_gpu_cache_init_caches (GskGpuCache *self)
     {
       gsk_gl_pipeline_init_cache (self);
     }
-  gsk_gpu_cached_fill_init_cache (self);
   gsk_gpu_cached_stroke_init_cache (self);
 }
 

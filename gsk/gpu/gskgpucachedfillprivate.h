@@ -11,9 +11,6 @@
 
 G_BEGIN_DECLS
 
-void                    gsk_gpu_cached_fill_init_cache                  (GskGpuCache            *cache);
-void                    gsk_gpu_cached_fill_finish_cache                (GskGpuCache            *cache);
-
 GskGpuImage *           gsk_gpu_cached_fill_lookup                      (GskGpuCache            *self,
                                                                          GskGpuFrame            *frame,
                                                                          const graphene_size_t  *scale,
