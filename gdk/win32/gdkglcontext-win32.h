@@ -61,6 +61,12 @@ struct _GdkWin32GLContext
   ID3D11Device5 *d3d11_device;
   ID3D11DeviceContext4 *d3d11_device_ctx;
   ID3D11Fence *d3d11_fence;
+  ID3D12Device *d3d12_device;
+  ID3D12Fence *d3d12_fence;
+  gboolean d3d_fence_setup;
+
+  /* WGL-only items */
+  GLuint wgl_semaphore;
 };
 
 struct _GdkWin32GLContextClass
@@ -99,7 +105,10 @@ GType     gdk_win32_gl_context_egl_get_type         (void);
 void      gdk_win32_gl_context_frame_egl_completion (GdkGLContextFrame *glframe);
 
 void      gdk_win32_gl_context_setup_d3d_fence      (GdkGLContext *context,
-                                                     ID3D11Device *d3d11_device);
+                                                     ID3D11Device *d3d11_device,
+                                                     ID3D12Device *d3d12_device);
+
+HANDLE    gdk_win32_gl_context_get_d3d_fence_handle (GdkGLContext *context);
 
 #endif /* !DONT_INCLUDE_LIBEPOXY */
 

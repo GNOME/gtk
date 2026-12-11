@@ -180,27 +180,67 @@ gdk_win32_gl_context_frame_complete_win32_handle_cb (gint         fd,
 
 void
 gdk_win32_gl_context_setup_d3d_fence (GdkGLContext *context,
-                                      ID3D11Device *d3d11_device)
+                                      ID3D11Device *d3d11_device,
+                                      ID3D12Device *d3d12_device)
 {
-  ID3D11DeviceContext *d3d11_device_ctx;
-  ID3D11Device_GetImmediateContext (d3d11_device, &d3d11_device_ctx);
   GdkWin32GLContext *self = GDK_WIN32_GL_CONTEXT (context);
 
-  hr_warn (ID3D11Device_QueryInterface (d3d11_device,
-                                        &IID_ID3D11Device5,
-                                        (void **)&self->d3d11_device));
-  hr_warn (ID3D11DeviceContext_QueryInterface (d3d11_device_ctx,
-                                               &IID_ID3D11DeviceContext4,
-                                               (void **)&self->d3d11_device_ctx));
+  if (d3d12_device != NULL)
+    {
+      self->d3d12_device = d3d12_device;
+      ID3D12Device_AddRef (self->d3d12_device);
+      hr_warn (ID3D12Device_CreateFence (self->d3d12_device,
+                                         0,
+                                         D3D12_FENCE_FLAG_SHARED,
+                                         &IID_ID3D12Fence,
+                                         (void **)&self->d3d12_fence));
+    }
+  else if (d3d11_device != NULL)
+    {
+      ID3D11DeviceContext *d3d11_device_ctx;
 
-  if (self->d3d11_device != NULL)
-    hr_warn (ID3D11Device5_CreateFence (self->d3d11_device,
-                                        0,
-                                        D3D11_FENCE_FLAG_SHARED,
-                                        &IID_ID3D11Fence,
-                                        (void **)&self->d3d11_fence));
+      ID3D11Device_GetImmediateContext (d3d11_device, &d3d11_device_ctx);
+      hr_warn (ID3D11Device_QueryInterface (d3d11_device,
+                                            &IID_ID3D11Device5,
+                                            (void **)&self->d3d11_device));
+      hr_warn (ID3D11DeviceContext_QueryInterface (d3d11_device_ctx,
+                                                   &IID_ID3D11DeviceContext4,
+                                                   (void **)&self->d3d11_device_ctx));
 
-   g_win32_clear_com (&d3d11_device_ctx);
+      if (self->d3d11_device != NULL)
+        hr_warn (ID3D11Device5_CreateFence (self->d3d11_device,
+                                            0,
+                                            D3D11_FENCE_FLAG_SHARED,
+                                            &IID_ID3D11Fence,
+                                            (void **)&self->d3d11_fence));
+
+       g_win32_clear_com (&d3d11_device_ctx);
+    }
+}
+
+HANDLE
+gdk_win32_gl_context_get_d3d_fence_handle (GdkGLContext *context)
+{
+  GdkWin32GLContext *self = GDK_WIN32_GL_CONTEXT (context);
+  HANDLE h_shared = NULL;
+
+  g_return_val_if_fail (self->d3d12_fence != NULL || self->d3d11_fence != NULL, NULL);
+
+  if (self->d3d12_fence != NULL)
+    hr_warn (ID3D12Device_CreateSharedHandle (self->d3d12_device,
+                                              (ID3D12DeviceChild *)self->d3d12_fence,
+                                              NULL,
+                                              GENERIC_ALL,
+                                              NULL,
+                                              &h_shared));
+  else if (self->d3d11_fence != NULL)
+      hr_warn (ID3D11Fence_CreateSharedHandle (self->d3d11_fence,
+                                               NULL,
+                                               GENERIC_ALL,
+                                               NULL,
+                                               &h_shared));
+
+  return h_shared;
 }
 
 static void
@@ -218,6 +258,8 @@ gdk_win32_gl_context_dispose (GObject *object)
 {
   GdkWin32GLContext *self = GDK_WIN32_GL_CONTEXT (object);
 
+  g_win32_clear_com (&self->d3d12_fence);
+  g_win32_clear_com (&self->d3d12_device);
   g_win32_clear_com (&self->d3d11_fence);
   g_win32_clear_com (&self->d3d11_device_ctx);
   g_win32_clear_com (&self->d3d11_device);
