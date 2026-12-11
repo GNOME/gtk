@@ -44,9 +44,6 @@ struct _GskGpuCachePrivate
 {
   GQueue atlas_queue;
   GHashTable *tile_cache;
-
-  /* Vulkan-specific */
-  GHashTable *ycbcr_cache;
 };
 
 gpointer                gsk_gpu_cached_new                              (GskGpuCache                    *cache,
