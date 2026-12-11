@@ -11,7 +11,11 @@ struct _GskVulkanYcbcr
 
   int ref_count;
 
-  GskVulkanYcbcrInfo info;
+  VkFormat vk_format;
+  VkFormatFeatureFlags vk_features;
+  VkComponentMapping vk_components;
+  VkSamplerYcbcrModelConversion vk_ycbcr_model;
+  VkSamplerYcbcrRange vk_ycbcr_range;
 
   VkSamplerYcbcrConversion vk_conversion;
   VkSampler vk_sampler;
@@ -20,35 +24,35 @@ struct _GskVulkanYcbcr
 };
 
 static guint
-gsk_vulkan_ycbcr_info_hash (gconstpointer info_)
+gsk_vulkan_ycbcr_hash (gconstpointer data)
 {
-  const GskVulkanYcbcrInfo *info = info_;
+  const GskVulkanYcbcr *self = data;
 
-  return ((info->vk_components.r << 29) |
-          (info->vk_components.g << 26) |
-          (info->vk_components.b << 23) |
-          (info->vk_components.a << 20) |
-          (info->vk_ycbcr_model << 17) |
-          (info->vk_ycbcr_range << 16)) ^
-         info->vk_features ^
-         info->vk_format;
+  return ((self->vk_components.r << 29) |
+          (self->vk_components.g << 26) |
+          (self->vk_components.b << 23) |
+          (self->vk_components.a << 20) |
+          (self->vk_ycbcr_model << 17) |
+          (self->vk_ycbcr_range << 16)) ^
+         self->vk_features ^
+         self->vk_format;
 }
 
 static gboolean
-gsk_vulkan_ycbcr_info_equal (gconstpointer info1_,
-                             gconstpointer info2_)
+gsk_vulkan_ycbcr_equal (gconstpointer data1,
+                        gconstpointer data2)
 {
-  const GskVulkanYcbcrInfo *info1 = info1_;
-  const GskVulkanYcbcrInfo *info2 = info2_;
+  const GskVulkanYcbcr *ycbcr1 = data1;
+  const GskVulkanYcbcr *ycbcr2 = data2;
 
-  return info1->vk_format == info2->vk_format &&
-         info1->vk_features == info2->vk_features &&
-         info1->vk_components.r == info2->vk_components.r && 
-         info1->vk_components.g == info2->vk_components.g && 
-         info1->vk_components.b == info2->vk_components.b && 
-         info1->vk_components.a == info2->vk_components.a && 
-         info1->vk_ycbcr_model == info2->vk_ycbcr_model &&
-         info1->vk_ycbcr_range == info2->vk_ycbcr_range;
+  return ycbcr1->vk_format == ycbcr2->vk_format &&
+         ycbcr1->vk_features == ycbcr2->vk_features &&
+         ycbcr1->vk_components.r == ycbcr2->vk_components.r && 
+         ycbcr1->vk_components.g == ycbcr2->vk_components.g && 
+         ycbcr1->vk_components.b == ycbcr2->vk_components.b && 
+         ycbcr1->vk_components.a == ycbcr2->vk_components.a && 
+         ycbcr1->vk_ycbcr_model == ycbcr2->vk_ycbcr_model &&
+         ycbcr1->vk_ycbcr_range == ycbcr2->vk_ycbcr_range;
 }
 
 static void
@@ -65,7 +69,7 @@ gsk_vulkan_ycbcr_finalize (GskGpuCached *cached)
 
   g_assert (self->ref_count == 0);
 
-  g_hash_table_remove (priv->ycbcr_cache, &self->info);
+  g_hash_table_remove (priv->ycbcr_cache, self);
 
   vkDestroySampler (vk_device, self->vk_sampler, NULL);
   vkDestroySamplerYcbcrConversion (vk_device, self->vk_conversion, NULL);
@@ -102,7 +106,7 @@ gsk_vulkan_ycbcr_init_cache (GskGpuCache *cache)
 {
   GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
 
-  priv->ycbcr_cache = g_hash_table_new (gsk_vulkan_ycbcr_info_hash, gsk_vulkan_ycbcr_info_equal);
+  priv->ycbcr_cache = g_hash_table_new (gsk_vulkan_ycbcr_hash, gsk_vulkan_ycbcr_equal);
 }
 
 void
@@ -145,8 +149,12 @@ gsk_vulkan_ycbcr_get_best_vk_chroma (VkFormatFeatureFlags vk_features)
 }
 
 GskVulkanYcbcr *
-gsk_vulkan_ycbcr_get (GskVulkanDevice          *device,
-                      const GskVulkanYcbcrInfo *info)
+gsk_vulkan_ycbcr_get (GskVulkanDevice               *device,
+                      VkFormat                       vk_format,
+                      VkFormatFeatureFlags           vk_features,
+                      VkComponentMapping             vk_components,
+                      VkSamplerYcbcrModelConversion  vk_ycbcr_model,
+                      VkSamplerYcbcrRange            vk_ycbcr_range)
 {
   GskGpuCache *cache = gsk_gpu_device_get_cache (GSK_GPU_DEVICE (device));
   GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
@@ -155,28 +163,39 @@ gsk_vulkan_ycbcr_get (GskVulkanDevice          *device,
   VkChromaLocation vk_chroma;
   GskVulkanYcbcr *self;
 
-  self = g_hash_table_lookup (priv->ycbcr_cache, info);
+  self = g_hash_table_lookup (priv->ycbcr_cache,
+                              &(GskVulkanYcbcr) {
+                                .vk_format = vk_format,
+                                .vk_features = vk_features,
+                                .vk_components = vk_components,
+                                .vk_ycbcr_model = vk_ycbcr_model,
+                                .vk_ycbcr_range = vk_ycbcr_range,
+                              });
   if (self)
     return self;
 
   /* We expect calling code to check this */
-  g_assert (gsk_vulkan_ycbcr_is_supported (info->vk_features));
+  g_assert (gsk_vulkan_ycbcr_is_supported (vk_features));
 
   self = gsk_gpu_cached_new (cache, &GSK_VULKAN_YCBCR_CLASS);
 
-  self->info = *info;
+  self->vk_format = vk_format;
+  self->vk_features = vk_features;
+  self->vk_components = vk_components;
+  self->vk_ycbcr_model = vk_ycbcr_model;
+  self->vk_ycbcr_range = vk_ycbcr_range;
 
-  vk_chroma = gsk_vulkan_ycbcr_get_best_vk_chroma (info->vk_features);
+  vk_chroma = gsk_vulkan_ycbcr_get_best_vk_chroma (vk_features);
   GSK_VK_CHECK (vkCreateSamplerYcbcrConversion, vk_device,
                                                 &(VkSamplerYcbcrConversionCreateInfo) {
                                                     .sType = VK_STRUCTURE_TYPE_SAMPLER_YCBCR_CONVERSION_CREATE_INFO,
-                                                    .format = self->info.vk_format,
-                                                    .ycbcrModel = self->info.vk_ycbcr_model,
-                                                    .ycbcrRange = self->info.vk_ycbcr_range,
-                                                    .components = self->info.vk_components,
+                                                    .format = self->vk_format,
+                                                    .ycbcrModel = self->vk_ycbcr_model,
+                                                    .ycbcrRange = self->vk_ycbcr_range,
+                                                    .components = self->vk_components,
                                                     .xChromaOffset = vk_chroma,
                                                     .yChromaOffset = vk_chroma,
-                                                    .chromaFilter = info->vk_features & VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT 
+                                                    .chromaFilter = vk_features & VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT 
                                                                   ? VK_FILTER_LINEAR : VK_FILTER_NEAREST,
                                                     .forceExplicitReconstruction = VK_FALSE
                                                 },
@@ -235,7 +254,7 @@ gsk_vulkan_ycbcr_get (GskVulkanDevice          *device,
                                                                               vk_image_set_layout,
                                                                               self->vk_descriptor_set_layout);
 
-  g_hash_table_insert (priv->ycbcr_cache, &self->info, self);
+  g_hash_table_insert (priv->ycbcr_cache, self, self);
 
   return self;
 }
@@ -264,13 +283,13 @@ gsk_vulkan_ycbcr_is_filterable (GskVulkanYcbcr *self)
   /* VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_SEPARATE_RECONSTRUCTION_FILTER_BIT specifies that
    * the format can have different chroma, min, and mag filters.
    */
-  if (self->info.vk_features & VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_SEPARATE_RECONSTRUCTION_FILTER_BIT)
+  if (self->vk_features & VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_SEPARATE_RECONSTRUCTION_FILTER_BIT)
     return TRUE;
 
   /* VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT specifies that an application
    * can define a sampler Y′CBCR conversion using this format as a source with chromaFilter set to VK_FILTER_LINEAR.
    */
-  if (self->info.vk_features & VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT)
+  if (self->vk_features & VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT)
     return TRUE;
 
   return FALSE;
