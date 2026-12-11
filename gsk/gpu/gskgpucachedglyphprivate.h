@@ -16,9 +16,6 @@ typedef enum
   GSK_GPU_GLYPH_Y_OFFSET_3 = 0xC
 } GskGpuGlyphLookupFlags;
 
-void                    gsk_gpu_cached_glyph_init_cache                 (GskGpuCache            *cache);
-void                    gsk_gpu_cached_glyph_finish_cache               (GskGpuCache            *cache);
-
 GskGpuImage *           gsk_gpu_cached_glyph_lookup                     (GskGpuCache            *self,
                                                                          GskGpuFrame            *frame,
                                                                          PangoFont              *font,
