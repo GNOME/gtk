@@ -4,7 +4,6 @@
 
 G_BEGIN_DECLS
 
-typedef struct _GskGpuCached GskGpuCached;
 typedef struct _GskGpuCachedClass GskGpuCachedClass;
 typedef struct _GskGpuCachedAtlas GskGpuCachedAtlas;
 
