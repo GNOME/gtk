@@ -30,9 +30,7 @@
 
 G_STATIC_ASSERT (MAX_ATLAS_ITEM_SIZE < ATLAS_SIZE);
 
-typedef struct _GskGpuCachedGlyph GskGpuCachedGlyph;
 typedef struct _GskGpuCachedTexture GskGpuCachedTexture;
-typedef struct _GskGpuCachedTile GskGpuCachedTile;
 
 struct _GskGpuCache
 {
