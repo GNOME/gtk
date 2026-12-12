@@ -380,7 +380,7 @@ gsk_gpu_upload_texture_op_try (GskGpuFrame      *frame,
                            },
                            gsk_gpu_upload_texture_op_draw);
 
-  return g_object_ref (image);
+  return image;
 }
 
 typedef struct _GskGpuUploadCairoOp GskGpuUploadCairoOp;
