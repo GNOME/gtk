@@ -4,7 +4,6 @@
 
 #include "gskgldeviceprivate.h"
 #include "gskgpucachedatlasprivate.h"
-#include "gskgpucachedtileprivate.h"
 #include "gskgpucachedprivate.h"
 #include "gskgpudeviceprivate.h"
 #include "gskgpuframeprivate.h"
@@ -493,7 +492,6 @@ gsk_gpu_cache_dispose (GObject *object)
 
   gsk_gpu_cache_clear_cache (self);
 
-  gsk_gpu_cached_tile_finish_cache (self);
   gsk_gpu_cached_atlas_finish_cache (self);
 
   for (int i = 0; i < GDK_COLOR_STATE_N_IDS; i++)
@@ -575,7 +573,17 @@ void
 gsk_gpu_cache_remove (GskGpuCache  *self,
                       GskGpuCached *cached)
 {
-  g_hash_table_remove (self->cache, cached);
+  gpointer real;
+
+  /* This can happen when stale cached items don't get GC'ed
+   * in time and new cached items get created for the exact
+   * same thing.
+   */
+  if (g_hash_table_steal_extended (self->cache, cached, &real, NULL))
+    {
+      if (real != cached)
+        g_hash_table_add (self->cache, real);
+    }
 }
 
 void
@@ -600,7 +608,6 @@ gsk_gpu_cache_init_caches (GskGpuCache *self)
                                           g_direct_equal);
   
   gsk_gpu_cached_atlas_init_cache (self);
-  gsk_gpu_cached_tile_init_cache (self);
 }
 
 GskGpuCache *

@@ -43,7 +43,6 @@ struct _GskGpuCached
 struct _GskGpuCachePrivate
 {
   GQueue atlas_queue;
-  GHashTable *tile_cache;
 };
 
 gpointer                gsk_gpu_cached_new                              (GskGpuCache                    *cache,
