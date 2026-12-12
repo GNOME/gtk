@@ -13,6 +13,7 @@
 #include "gskgpucachedglyphprivate.h"
 #include "gskgpucachedfillprivate.h"
 #include "gskgpucachedstrokeprivate.h"
+#include "gskgpucachedtextureprivate.h"
 #include "gskgpucachedtileprivate.h"
 #include "gskgpuclearopprivate.h"
 #include "gskgpucolorizeopprivate.h"
@@ -1401,14 +1402,14 @@ gsk_gpu_lookup_texture (GskGpuFrame    *frame,
 
   cache = gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (frame));
 
-  image = gsk_gpu_cache_lookup_texture_image (cache, texture, ccs);
+  image = gsk_gpu_cached_texture_lookup (cache, texture, ccs);
   if (image)
     {
       *out_image_cs = ccs;
       return image;
     }
 
-  image = gsk_gpu_cache_lookup_texture_image (cache, texture, NULL);
+  image = gsk_gpu_cached_texture_lookup (cache, texture, NULL);
   if (image == NULL)
     image = gsk_gpu_frame_upload_texture (frame, try_mipmap, texture);
 
@@ -1695,10 +1696,10 @@ gsk_gpu_node_processor_add_texture_node (GskNodeWalker    *walker,
       image = gsk_gpu_copy_image (self->frame, self->ccs, image, image_cs, should_mipmap);
       gdk_color_state_unref (image_cs);
       image_cs = gdk_color_state_ref (self->ccs);
-      gsk_gpu_cache_cache_texture_image (gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (self->frame)),
-                                         texture,
-                                         image,
-                                         image_cs);
+      gsk_gpu_cached_texture_cache (gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (self->frame)),
+                                    texture,
+                                    image,
+                                    image_cs);
     }
 
   if (should_mipmap && !(gsk_gpu_image_get_flags (image) & GSK_GPU_IMAGE_MIPMAP))
@@ -1786,10 +1787,10 @@ gsk_gpu_get_texture_node_as_image (GskNodeWalker         *walker,
       image = gsk_gpu_copy_image (frame, ccs, image, image_cs, FALSE);
       gdk_color_state_unref (image_cs);
       image_cs = gdk_color_state_ref (ccs);
-      gsk_gpu_cache_cache_texture_image (gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (frame)),
-                                         texture,
-                                         image,
-                                         ccs);
+      gsk_gpu_cached_texture_cache (gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (frame)),
+                                    texture,
+                                    image,
+                                    ccs);
     }
 
   gdk_color_state_unref (image_cs);
@@ -1911,10 +1912,10 @@ gsk_gpu_node_processor_add_texture_scale_node (GskNodeWalker    *walker,
       image = gsk_gpu_copy_image (self->frame, self->ccs, image, image_cs, need_mipmap);
       gdk_color_state_unref (image_cs);
       image_cs = gdk_color_state_ref (self->ccs);
-      gsk_gpu_cache_cache_texture_image (gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (self->frame)),
-                                         texture,
-                                         image,
-                                         image_cs);
+      gsk_gpu_cached_texture_cache (gsk_gpu_device_get_cache (gsk_gpu_frame_get_device (self->frame)),
+                                    texture,
+                                    image,
+                                    image_cs);
     }
 
   if (need_mipmap && !(gsk_gpu_image_get_flags (image) & GSK_GPU_IMAGE_MIPMAP))

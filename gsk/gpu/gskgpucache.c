@@ -7,11 +7,8 @@
 #include "gskgpucachedprivate.h"
 #include "gskgpudeviceprivate.h"
 #include "gskgpuframeprivate.h"
-#include "gskgpuimageprivate.h"
 
-#include "gdk/gdkcolorstateprivate.h"
 #include "gdk/gdkprofilerprivate.h"
-#include "gdk/gdktextureprivate.h"
 
 #include "gsk/gskdebugprivate.h"
 
@@ -20,8 +17,6 @@
 #define MAX_ATLAS_ITEM_SIZE 256
 
 G_STATIC_ASSERT (MAX_ATLAS_ITEM_SIZE < ATLAS_SIZE);
-
-typedef struct _GskGpuCachedTexture GskGpuCachedTexture;
 
 struct _GskGpuCache
 {
@@ -34,8 +29,6 @@ struct _GskGpuCache
   GskGpuCached *last_cached;
 
   GHashTable *cache;
-  GHashTable *texture_cache;
-  GHashTable *ccs_texture_caches[GDK_COLOR_STATE_N_IDS];
 
   /* atomic */ gsize dead_textures;
   /* atomic */ gsize dead_texture_pixels;
@@ -151,180 +144,6 @@ gsk_gpu_cached_new_from_atlas (GskGpuCache             *self,
    * Note: It puts itself into the atlas queue */
   atlas = gsk_gpu_cached_atlas_new (self, ATLAS_SIZE, ATLAS_SIZE);
   return gsk_gpu_cached_atlas_create (atlas, class, width, height);
-}
-
-/* }}} */
-/* {{{ CachedTexture */
-
-struct _GskGpuCachedTexture
-{
-  GskGpuCached parent;
-
-  /* atomic */ int use_count; /* We count the use by the cache (via the linked
-                               * list) and by the texture (via render data or
-                               * weak ref.
-                               */
-
-  GdkTexture *texture;
-  GskGpuImage *image;
-  GdkColorState *color_state;  /* no ref because global. May be NULL */
-};
-
-static GHashTable *
-gsk_gpu_cache_get_texture_hash_table (GskGpuCache   *cache,
-                                      GdkColorState *color_state)
-{
-  if (color_state == NULL)
-    {
-      return cache->texture_cache;
-    }
-  else if (GDK_IS_DEFAULT_COLOR_STATE (color_state))
-    {
-      GdkColorStateId id = GDK_DEFAULT_COLOR_STATE_ID (color_state);
-
-      if (cache->ccs_texture_caches[id] == NULL)
-        cache->ccs_texture_caches[id] = g_hash_table_new (g_direct_hash,
-                                                          g_direct_equal);
-      return cache->ccs_texture_caches[id];
-    }
-  else
-    {
-      return NULL;
-    }
-}
-
-static void
-gsk_gpu_cached_texture_print_stats (GskGpuCache *cache,
-                                    GString     *string)
-{
-  g_string_append_printf (string, "in hash: %u", g_hash_table_size (cache->texture_cache));
-}
-
-static void
-gsk_gpu_cached_texture_finalize (GskGpuCached *cached)
-{
-  GskGpuCachedTexture *self = (GskGpuCachedTexture *) cached;
-  GskGpuCache *cache = cached->cache;
-  GHashTable *texture_cache;
-  gpointer key, value;
-
-  g_clear_object (&self->image);
-
-  texture_cache = gsk_gpu_cache_get_texture_hash_table (cache, self->color_state);
-
-  if (g_hash_table_steal_extended (texture_cache, self->texture, &key, &value))
-    {
-      /* If the texture has been reused already, we put the entry back */
-      if ((GskGpuCached *) value != cached)
-        g_hash_table_insert (texture_cache, key, value);
-    }
-
-  /* If the cached item itself is still in use by the texture, we leave
-   * it to the weak ref or render data to free it.
-   */
-  if (g_atomic_int_dec_and_test (&self->use_count))
-    {
-      g_free (self);
-      return;
-    }
-}
-
-static inline gboolean
-gsk_gpu_cached_texture_is_invalid (GskGpuCachedTexture *self)
-{
-  /* If the use count is less than 2, the orignal texture has died,
-   * and the memory may have been reused for a new texture, so we
-   * can't hand out the image that is for the original texture.
-   */
-  return g_atomic_int_get (&self->use_count) < 2;
-}
-
-static gboolean
-gsk_gpu_cached_texture_should_collect (GskGpuCached *cached,
-                                       gint64        cache_timeout,
-                                       gint64        timestamp)
-{
-  GskGpuCachedTexture *self = (GskGpuCachedTexture *) cached;
-
-  return gsk_gpu_cached_is_old (cached, cache_timeout, timestamp) ||
-         gsk_gpu_cached_texture_is_invalid (self);
-}
-
-static const GskGpuCachedClass GSK_GPU_CACHED_TEXTURE_CLASS =
-{
-  sizeof (GskGpuCachedTexture),
-  "Texture",
-  TRUE,
-  gsk_gpu_cached_texture_print_stats,
-  gsk_gpu_cached_texture_finalize,
-  gsk_gpu_cached_texture_should_collect
-};
-
-/* Note: this function can run in an arbitrary thread, so it can
- * only access things atomically
- */
-static void
-gsk_gpu_cached_texture_destroy_cb (gpointer data)
-{
-  GskGpuCachedTexture *self = data;
-
-  if (!gsk_gpu_cached_texture_is_invalid (self))
-    {
-      gsk_gpu_cached_add_dead_pixels (((GskGpuCached *) self)->cache,
-                                      1,
-                                      ((GskGpuCached *) self)->pixels);
-    }
-
-  if (g_atomic_int_dec_and_test (&self->use_count))
-    g_free (self);
-}
-
-static GskGpuCachedTexture *
-gsk_gpu_cached_texture_new (GskGpuCache   *cache,
-                            GdkTexture    *texture,
-                            GskGpuImage   *image,
-                            GdkColorState *color_state)
-{
-  GskGpuCachedTexture *self;
-  GHashTable *texture_cache;
-
-  texture_cache = gsk_gpu_cache_get_texture_hash_table (cache, color_state);
-  if (texture_cache == NULL)
-    return NULL;
-
-  /* First, move any existing renderdata */
-  self = gdk_texture_get_render_data (texture, cache);
-  if (self)
-    {
-      if (gsk_gpu_cached_texture_is_invalid (self))
-        {
-          gdk_texture_clear_render_data (texture);
-        }
-      else
-        {
-          gdk_texture_steal_render_data (texture);
-          g_object_weak_ref (G_OBJECT (texture), (GWeakNotify) gsk_gpu_cached_texture_destroy_cb, self);
-          texture_cache = gsk_gpu_cache_get_texture_hash_table (cache, self->color_state);
-          g_assert (texture_cache != NULL);
-          g_hash_table_insert (texture_cache, texture, self);
-        }
-    }
-
-  self = gsk_gpu_cached_new (cache, &GSK_GPU_CACHED_TEXTURE_CLASS);
-  self->texture = texture;
-  self->image = g_object_ref (image);
-  self->color_state = color_state;
-  ((GskGpuCached *)self)->pixels = gsk_gpu_image_get_width (image) * gsk_gpu_image_get_height (image);
-  self->use_count = 2;
-
-  if (!gdk_texture_set_render_data (texture, cache, self, gsk_gpu_cached_texture_destroy_cb))
-    {
-      g_object_weak_ref (G_OBJECT (texture), (GWeakNotify) gsk_gpu_cached_texture_destroy_cb, self);
-
-      g_hash_table_insert (texture_cache, texture, self);
-    }
-
-  return self;
 }
 
 /* }}} */
@@ -494,10 +313,6 @@ gsk_gpu_cache_dispose (GObject *object)
 
   gsk_gpu_cached_atlas_finish_cache (self);
 
-  for (int i = 0; i < GDK_COLOR_STATE_N_IDS; i++)
-    g_clear_pointer (&self->ccs_texture_caches[i], g_hash_table_unref);
-  g_hash_table_unref (self->texture_cache);
-
   g_clear_pointer (&self->cache, g_hash_table_unref);
 
   G_OBJECT_CLASS (gsk_gpu_cache_parent_class)->dispose (object);
@@ -527,32 +342,6 @@ gsk_gpu_cache_init (GskGpuCache *self)
 {
   self->cache = g_hash_table_new ((GHashFunc) gsk_gpu_cached_hash,
                                   (GEqualFunc) gsk_gpu_cached_equal);
-}
-
-GskGpuImage *
-gsk_gpu_cache_lookup_texture_image (GskGpuCache   *self,
-                                    GdkTexture    *texture,
-                                    GdkColorState *color_state)
-{
-  GskGpuCachedTexture *cache;
-  GHashTable *texture_cache;
-
-  texture_cache = gsk_gpu_cache_get_texture_hash_table (self, color_state);
-  if (texture_cache == NULL)
-    return NULL;
-
-  cache = gdk_texture_get_render_data (texture, self);
-  /* color_state_equal() isn't necessary and if we'd use it,
-   * we'd need to check for NULLs before */
-  if (cache == NULL || color_state != cache->color_state)
-    cache = g_hash_table_lookup (texture_cache, texture);
-
-  if (!cache || !cache->image || gsk_gpu_cached_texture_is_invalid (cache))
-    return NULL;
-
-  gsk_gpu_cached_use ((GskGpuCached *) cache);
-
-  return g_object_ref (cache->image);
 }
 
 GskGpuCached *
@@ -586,27 +375,9 @@ gsk_gpu_cache_remove (GskGpuCache  *self,
     }
 }
 
-void
-gsk_gpu_cache_cache_texture_image (GskGpuCache   *self,
-                                   GdkTexture    *texture,
-                                   GskGpuImage   *image,
-                                   GdkColorState *color_state)
-{
-  GskGpuCachedTexture *cache;
-
-  cache = gsk_gpu_cached_texture_new (self, texture, image, color_state);
-  if (cache == NULL)
-    return;
-
-  gsk_gpu_cached_use ((GskGpuCached *) cache);
-}
-
 static void
 gsk_gpu_cache_init_caches (GskGpuCache *self)
 {
-  self->texture_cache = g_hash_table_new (g_direct_hash,
-                                          g_direct_equal);
-  
   gsk_gpu_cached_atlas_init_cache (self);
 }
 
