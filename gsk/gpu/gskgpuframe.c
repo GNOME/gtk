@@ -4,6 +4,7 @@
 
 #include "gskgpubufferprivate.h"
 #include "gskgpucacheprivate.h"
+#include "gskgpucachedtextureprivate.h"
 #include "gskgpuclearopprivate.h"
 #include "gskgpudeviceprivate.h"
 #include "gskgpudownloadopprivate.h"
@@ -557,7 +558,7 @@ gsk_gpu_frame_do_upload_texture (GskGpuFrame  *self,
     image = gsk_gpu_upload_texture_op_try (self, with_mipmap, 0, GSK_SCALING_FILTER_NEAREST, texture);
 
   if (image)
-    gsk_gpu_cache_cache_texture_image (gsk_gpu_device_get_cache (priv->device), texture, image, NULL);
+    gsk_gpu_cached_texture_cache (gsk_gpu_device_get_cache (priv->device), texture, image, NULL);
 
   return image;
 }
@@ -952,7 +953,7 @@ gsk_gpu_frame_download_texture (GskGpuFrame           *self,
   priv->timestamp = timestamp;
   gsk_gpu_cache_set_time (gsk_gpu_device_get_cache (priv->device), timestamp);
 
-  image = gsk_gpu_cache_lookup_texture_image (gsk_gpu_device_get_cache (priv->device), texture, NULL);
+  image = gsk_gpu_cached_texture_lookup (gsk_gpu_device_get_cache (priv->device), texture, NULL);
   if (image && image_is_uploaded (image))
     g_clear_object (&image);
 

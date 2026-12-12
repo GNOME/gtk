@@ -45,15 +45,6 @@ void                    gsk_gpu_cache_add                               (GskGpuC
 void                    gsk_gpu_cache_remove                            (GskGpuCache            *self,
                                                                          GskGpuCached           *cached);
 
-GskGpuImage *           gsk_gpu_cache_lookup_texture_image              (GskGpuCache            *self,
-                                                                         GdkTexture             *texture,
-                                                                         GdkColorState          *color_state);
-void                    gsk_gpu_cache_cache_texture_image               (GskGpuCache            *self,
-                                                                         GdkTexture             *texture,
-                                                                         GskGpuImage            *image,
-                                                                         GdkColorState          *color_state);
-
-
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(GskGpuCache, g_object_unref)
 
 G_END_DECLS
