@@ -74,13 +74,16 @@ static void
 gtk_css_image_recolor_load_paintable (GtkCssImageRecolor  *recolor,
                                       GError             **error)
 {
+  char *str;
   GUri *uri;
   const char *scheme, *path;
 
   if (recolor->paintable)
     return;
 
-  uri = g_uri_parse (g_file_get_uri (recolor->file), G_URI_FLAGS_NONE, error);
+  str = g_file_get_uri (recolor->file);
+  uri = g_uri_parse (str, G_URI_FLAGS_NONE, error);
+  g_free (str);
 
   scheme = g_uri_get_scheme (uri);
   path = g_uri_get_path (uri);
