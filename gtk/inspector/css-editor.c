@@ -382,12 +382,12 @@ show_parsing_error (GtkCssProvider        *provider,
   start = gtk_css_section_get_start_location (section);
   gtk_text_buffer_get_iter_at_line_index (buffer,
                                           &css_error->start,
-                                          MIN (start->lines - 1, INT_MAX),
+                                          MIN (start->lines, INT_MAX),
                                           MIN (start->line_bytes, INT_MAX));
   end = gtk_css_section_get_end_location (section);
   gtk_text_buffer_get_iter_at_line_index (buffer,
                                           &css_error->end,
-                                          MIN (end->lines - 1, INT_MAX),
+                                          MIN (end->lines, INT_MAX),
                                           MIN (end->line_bytes, INT_MAX));
 
   if (error->domain == GTK_CSS_PARSER_WARNING)

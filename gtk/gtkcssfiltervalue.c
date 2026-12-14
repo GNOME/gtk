@@ -1096,9 +1096,9 @@ gtk_css_filter_value_parse (GtkCssParser *parser)
 
           end = *gtk_css_parser_get_end_location (parser);
 
-          len = strlen ("url(\"");
+          len = strlen ("url(");
           css_location_update (&start, 0, len, len);
-          len = strlen ("\")");
+          len = strlen (")");
           css_location_update (&end, 0, - len, - len);
 
           g_uri_split (url, 0, &scheme, NULL, NULL, NULL, &path, NULL, &fragment, NULL);
