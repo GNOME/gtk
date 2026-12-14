@@ -5,6 +5,7 @@
 
 #ifdef GDK_WINDOWING_WAYLAND
 #include "gdk/wayland/gdkwayland.h"
+#include "gdk/wayland/gdksurface-wayland-private.h"
 #endif
 
 #define TEXTURE_RECT(t) \
@@ -155,6 +156,99 @@ test_subsurface_stacking (void)
   gdk_surface_destroy (surface);
 }
 
+static void
+test_subsurface_pending_commit (void)
+{
+#ifdef GDK_WINDOWING_WAYLAND
+  GdkSurface *surface;
+  GdkSubsurface *sub0, *sub1;
+  GdkTexture *texture0, *texture1;
+  char *path;
+
+  if (!GDK_IS_WAYLAND_DISPLAY (gdk_display_get_default ()))
+#endif
+    {
+      g_test_skip ("No subsurface support");
+      return;
+    }
+
+#ifdef GDK_WINDOWING_WAYLAND
+  surface = gdk_surface_new_toplevel (gdk_display_get_default ());
+  sub0 = gdk_surface_create_subsurface (surface);
+  sub1 = gdk_surface_create_subsurface (surface);
+
+  path = g_test_build_filename (G_TEST_DIST, "image-data", "image.jpeg", NULL);
+  texture0 = gdk_texture_new_from_filename (path, NULL);
+  g_assert_nonnull (texture0);
+  g_free (path);
+
+  path = g_test_build_filename (G_TEST_DIST, "image-data", "image.png", NULL);
+  texture1 = gdk_texture_new_from_filename (path, NULL);
+  g_assert_nonnull (texture1);
+  g_free (path);
+
+  gdk_subsurface_attach (sub0, texture0, &TEXTURE_RECT (texture0), &GRAPHENE_RECT_INIT (0, 0, 10, 10), GDK_DIHEDRAL_NORMAL, NULL, TRUE, NULL);
+  gdk_subsurface_attach (sub1, texture0, &TEXTURE_RECT (texture0), &GRAPHENE_RECT_INIT (10, 0, 10, 10), GDK_DIHEDRAL_NORMAL, NULL, TRUE, NULL);
+
+  gdk_wayland_surface_notify_committed (surface);
+
+  gdk_subsurface_attach (sub0, texture1, &TEXTURE_RECT (texture1), &GRAPHENE_RECT_INIT (0, 0, 10, 10), GDK_DIHEDRAL_NORMAL, NULL, TRUE, NULL);
+  gdk_subsurface_attach (sub1, texture0, &TEXTURE_RECT (texture0), &GRAPHENE_RECT_INIT (10, 0, 10, 10), GDK_DIHEDRAL_NORMAL, NULL, TRUE, NULL);
+
+  g_assert_true (GDK_WAYLAND_SURFACE (surface)->has_pending_subsurface_commits);
+
+  g_object_unref (sub0);
+  g_object_unref (sub1);
+  g_object_unref (texture0);
+  g_object_unref (texture1);
+  gdk_surface_destroy (surface);
+#endif
+}
+
+static void
+test_subsurface_opaque_region (void)
+{
+#ifdef GDK_WINDOWING_WAYLAND
+  GdkSurface *surface;
+  GdkSubsurface *sub0, *sub1;
+  GdkTexture *texture;
+  char *path;
+
+  if (!GDK_IS_WAYLAND_DISPLAY (gdk_display_get_default ()))
+#endif
+    {
+      g_test_skip ("No subsurface support");
+      return;
+    }
+
+#ifdef GDK_WINDOWING_WAYLAND
+  surface = gdk_surface_new_toplevel (gdk_display_get_default ());
+  sub0 = gdk_surface_create_subsurface (surface);
+  sub1 = gdk_surface_create_subsurface (surface);
+
+  path = g_test_build_filename (G_TEST_DIST, "image-data", "image.jpeg", NULL);
+  texture = gdk_texture_new_from_filename (path, NULL);
+  g_assert_nonnull (texture);
+  g_free (path);
+
+  gdk_subsurface_attach (sub0, texture, &TEXTURE_RECT (texture), &GRAPHENE_RECT_INIT (0, 0, 10, 10), GDK_DIHEDRAL_NORMAL, NULL, TRUE, NULL);
+  gdk_subsurface_attach (sub1, texture, &TEXTURE_RECT (texture), &GRAPHENE_RECT_INIT (10, 0, 10, 10), GDK_DIHEDRAL_NORMAL, NULL, TRUE, NULL);
+
+  GDK_WAYLAND_SURFACE (surface)->opaque_region_dirty = FALSE;
+
+  gdk_subsurface_attach (sub0, texture, &TEXTURE_RECT (texture), &GRAPHENE_RECT_INIT (0, 0, 10, 10), GDK_DIHEDRAL_NORMAL, NULL, FALSE, NULL);
+  gdk_subsurface_attach (sub1, texture, &TEXTURE_RECT (texture), &GRAPHENE_RECT_INIT (10, 0, 10, 10), GDK_DIHEDRAL_NORMAL, NULL, TRUE, NULL);
+
+  g_assert_false (gdk_subsurface_is_above_parent (sub0));
+  g_assert_true (GDK_WAYLAND_SURFACE (surface)->opaque_region_dirty);
+
+  g_object_unref (sub0);
+  g_object_unref (sub1);
+  g_object_unref (texture);
+  gdk_surface_destroy (surface);
+#endif
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -164,6 +258,8 @@ main (int argc, char *argv[])
 
   g_test_add_func ("/subsurface/basics", test_subsurface_basics);
   g_test_add_func ("/subsurface/stacking", test_subsurface_stacking);
+  g_test_add_func ("/subsurface/pending-commit", test_subsurface_pending_commit);
+  g_test_add_func ("/subsurface/opaque-region", test_subsurface_opaque_region);
 
   return g_test_run ();
 }
