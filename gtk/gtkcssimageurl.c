@@ -258,6 +258,7 @@ gtk_css_image_url_parse (GtkCssImage  *image,
                   uri = g_uri_parse_relative (base, url, G_URI_FLAGS_NONE, NULL);
                   g_uri_unref (base);
                 }
+              g_object_unref (file);
             }
         }
       if (uri)
