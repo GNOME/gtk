@@ -836,7 +836,7 @@ gdk_wayland_subsurface_attach (GdkSubsurface         *sub,
   if (needs_bg_commit)
     wl_surface_commit (self->bg_surface);
 
-  ((GdkWaylandSurface *)sub->parent)->has_pending_subsurface_commits = needs_commit || needs_bg_commit;
+  ((GdkWaylandSurface *)sub->parent)->has_pending_subsurface_commits |= needs_commit || needs_bg_commit;
   GDK_WAYLAND_SURFACE (sub->parent)->opaque_region_dirty |= stacking_changed || dest_changed || background_changed;
 
   return result;
