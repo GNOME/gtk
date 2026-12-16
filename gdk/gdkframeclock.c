@@ -503,16 +503,6 @@ gdk_frame_clock_start (GdkFrameClock *clock)
   priv->n_started++;
   if (priv->n_started == 1)
     {
-      if (priv->stage == GDK_FRAME_STAGE_NONE)
-        {
-          GdkFrameTimings *timings = gdk_frame_clock_get_current_timings (clock);
-
-          if (timings && gdk_frame_timings_get_throttling_hint (timings) == 0)
-            {
-              gdk_frame_timings_throttling_hint (timings, g_get_monotonic_time_ns ());
-            }
-        }
-
       GDK_FRAME_CLOCK_GET_CLASS (clock)->start (clock);
     }
 }
@@ -1144,6 +1134,9 @@ gdk_draw_context_frame_stop_throttling (GdkDrawContextFrame *frame,
   if (clock_frame != NULL && clock_frame->throttling)
     {
       clock_frame->throttling = FALSE;
+      /* This should really be max (all_timestamps) but we'll just assume
+       * that the last one to stop throttling also has the latest timestamp */
+      gdk_frame_timings_throttling_hint (clock_frame->timings, timestamp);
       gdk_frame_clock_stop_throttling (clock, frame->frame_counter);
     }
 
@@ -1396,7 +1389,6 @@ gdk_frame_clock_foreach_frame (GdkFrameClock *self,
 static void
 gdk_frame_clock_run_after_paint (GdkFrameClock *self)
 {
-  GdkFrameClock *clock = GDK_FRAME_CLOCK (self);
   GdkFrameClockPrivate *priv = gdk_frame_clock_get_instance_private (self);
 
   if (priv->requested & GDK_FRAME_CLOCK_PHASE_AFTER_PAINT)
@@ -1429,7 +1421,7 @@ gdk_frame_clock_run_after_paint (GdkFrameClock *self)
           gdk_frame_clock_add_timings_to_profiler (self, clock_frame->timings);
         }
 
-      if (!gdk_frame_clock_is_stopped (clock))
+      if (!clock_frame->throttling)
         {
           gdk_frame_timings_throttling_hint (clock_frame->timings, priv->stage_start_time);
         }
