@@ -77,40 +77,52 @@ gdk_win32_gl_context_surface_attach (GdkDrawContext  *context,
 
   surface = gdk_draw_context_get_surface (context);
   display = GDK_WIN32_DISPLAY (gdk_draw_context_get_display (context));
-
   if (!gdk_win32_display_get_dcomp_device (display))
     {
       g_set_error (error, GDK_GL_ERROR, GDK_GL_ERROR_NOT_AVAILABLE, "OpenGL requires Direct Composition");
       return FALSE;
     }
-  gdk_draw_context_get_buffer_size (context, &width, &height);
   
-  self->handle = CreateWindowExW (0,
-                                  MAKEINTRESOURCEW (gdk_win32_gl_context_get_class ()),
-                                  NULL,
-                                  /* MSDN: We need WS_CLIPCHILDREN and WS_CLIPSIBLINGS for GL Context Creation */
-                                  WS_POPUP | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
-                                  0, 0,
-                                  width, height,
-                                  GDK_SURFACE_HWND (surface),
-                                  NULL,
-                                  this_module (),
-                                  self);
-  if (self->handle == NULL)
+
+  if (self->use_dcomp_fbo)
     {
-      DWORD err = GetLastError ();
-      gdk_win32_check_hresult (HRESULT_FROM_WIN32 (err), error, "Failed to create rendering window");
-      return FALSE;
+      if (self->d3d12_device != NULL)
+	  {
+        ID3D12CommandList *lists[] = { (ID3D12CommandList *)self->d3d12_command_list };
+        ID3D12CommandQueue_ExecuteCommandLists (self->d3d12_command_queue, 1, lists);
+        gdk_win32_surface_set_dcomp_content (GDK_WIN32_SURFACE (surface), (IUnknown *)self->swap_chain);
+      }
     }
+  else
+    {
+      gdk_draw_context_get_buffer_size (context, &width, &height);
   
-  hr_warn (DwmSetWindowAttribute (self->handle, DWMWA_CLOAK, (BOOL[1]) { true }, sizeof (BOOL)));
+      self->handle = CreateWindowExW (0,
+                                      MAKEINTRESOURCEW (gdk_win32_gl_context_get_class ()),
+                                      NULL,
+                                      /* MSDN: We need WS_CLIPCHILDREN and WS_CLIPSIBLINGS for GL Context Creation */
+                                      WS_POPUP | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
+                                      0, 0,
+                                      width, height,
+                                      GDK_SURFACE_HWND (surface),
+                                      NULL,
+                                      this_module (),
+                                      self);
+      if (self->handle == NULL)
+        {
+          DWORD err = GetLastError ();
+          gdk_win32_check_hresult (HRESULT_FROM_WIN32 (err), error, "Failed to create rendering window");
+          return FALSE;
+        }
+  
+      hr_warn (DwmSetWindowAttribute (self->handle, DWMWA_CLOAK, (BOOL[1]) { true }, sizeof (BOOL)));
 
-  ShowWindow (self->handle, SW_SHOWNOACTIVATE);
-
-  hr_warn (IDCompositionDevice_CreateSurfaceFromHwnd (gdk_win32_display_get_dcomp_device (display),
-                                                      self->handle,
-                                                      &dcomp_surface));
-  gdk_win32_surface_set_dcomp_content (GDK_WIN32_SURFACE (surface), dcomp_surface);
+      ShowWindow (self->handle, SW_SHOWNOACTIVATE);
+      hr_warn (IDCompositionDevice_CreateSurfaceFromHwnd (gdk_win32_display_get_dcomp_device (display),
+                                                          self->handle,
+                                                          &dcomp_surface));
+      gdk_win32_surface_set_dcomp_content (GDK_WIN32_SURFACE (surface), dcomp_surface);
+    }
 
   return TRUE;
 }
@@ -125,7 +137,7 @@ gdk_win32_gl_context_surface_detach (GdkDrawContext *context)
     {
       gdk_win32_surface_set_dcomp_content (GDK_WIN32_SURFACE (surface), NULL);
 
-      if (!DestroyWindow (self->handle))
+      if (self->handle != NULL && !DestroyWindow (self->handle))
         WIN32_API_FAILED ("DestroyWindow");
       self->handle = NULL;
     }
@@ -157,7 +169,23 @@ gdk_win32_gl_context_frame_teardown_wgl_sync_items (GdkGLContextFrame *glframe)
 {
   if (glframe->completion_win32_items != NULL)
     {
-      /* no op for now */
+      if (glframe->completion_win32_items->wgl_fbo != 0)
+        {
+          glBindFramebuffer (GL_FRAMEBUFFER, 0);
+          glDeleteFramebuffers (1, &glframe->completion_win32_items->wgl_fbo);
+          glframe->completion_win32_items->wgl_fbo = 0;
+        }
+      if (glframe->completion_win32_items->wgl_tex != 0)
+        {
+          glBindTexture (GL_TEXTURE_2D, 0);
+          glDeleteTextures (1, &glframe->completion_win32_items->wgl_tex);
+          glframe->completion_win32_items->wgl_tex = 0;
+        }
+      if (glframe->completion_win32_items->wgl_mem != 0)
+	    {
+          glDeleteMemoryObjectsEXT (1, &glframe->completion_win32_items->wgl_mem);
+          glframe->completion_win32_items->wgl_mem = 0;
+        }
     }
 }
 
@@ -168,10 +196,16 @@ gdk_win32_gl_context_frame_complete_win32_handle_cb (gint         fd,
 {
   GdkGLContextFrame *glframe = data;
   GdkDrawContextFrame *frame = data;
+  GdkWin32GLContext *self = GDK_WIN32_GL_CONTEXT (frame->context);
   uint64_t timestamp;
 
   timestamp = g_source_get_time_ns (glframe->completion_source);
   glframe->completion_source = NULL;
+
+  if (self->use_dcomp_fbo)
+    {
+      IDXGISwapChain3_Present (self->swap_chain, 1, 0);
+    }
   gdk_win32_gl_context_frame_teardown_wgl_sync_items (glframe);
   gdk_draw_context_frame_gpu_complete (frame, timestamp);
 
@@ -243,6 +277,180 @@ gdk_win32_gl_context_get_d3d_fence_handle (GdkGLContext *context)
   return h_shared;
 }
 
+static DXGI_SWAP_CHAIN_DESC1
+get_dxgi_swap_chain_desc_for_gl_dcomp (guint width, guint height)
+{
+  return (DXGI_SWAP_CHAIN_DESC1) {
+    .Width = width,
+    .Height = height,
+    .Format = DXGI_FORMAT_B8G8R8A8_UNORM,
+    .SampleDesc = { .Count = 1, .Quality = 0 },
+    .BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT,
+    .BufferCount = NUM_SWAPCHAIN_BACKBUFFERS,
+    .SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD,
+    .AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED
+  };
+}
+
+static HANDLE
+get_texture_handle_d3d11 (GdkGLContext      *context,
+                          guint              width,
+                          guint              height,
+                          GLuint64          *alloc_size)
+{
+  IDXGIResource1 *dxgi_resource;
+  HANDLE h_texture = NULL;
+  D3D11_TEXTURE2D_DESC d3d11_desc = {
+    .Width = width,
+    .Height = height,
+    .MipLevels = 1,
+    .ArraySize = 1,
+    .Format = DXGI_FORMAT_B8G8R8A8_UNORM,
+    .SampleDesc.Count = 1,
+    .SampleDesc.Quality = 0,
+    .Usage = D3D11_USAGE_DEFAULT,
+    .BindFlags = D3D11_BIND_RENDER_TARGET |
+                 D3D11_BIND_SHADER_RESOURCE,
+    .MiscFlags = D3D11_RESOURCE_MISC_SHARED |
+                 D3D11_RESOURCE_MISC_SHARED_NTHANDLE,
+  };
+  UINT64 current_alloc_size = 0;
+  unsigned int i;
+  GdkWin32GLContext *win32_context = GDK_WIN32_GL_CONTEXT (context);
+
+#define align_up(v,a) (UINT64)(((UINT64)v + (UINT64)a - 1) & ~((UINT64)a - 1))
+
+  /* we try to estimate the allocation size here without D3D12 */
+  for (i = 0; i < d3d11_desc.MipLevels; ++ i)
+    {
+       unsigned int mip_w, mip_h;
+       UINT64 aligned_pitch, aligned_height;
+
+       mip_w = max (1u, d3d11_desc.Width >> i);
+       mip_h = max (1u, d3d11_desc.Height >> i);
+
+       /* pad pitch to 512 bytes and height to 64-row macro-tiles */
+       aligned_pitch = align_up ((UINT64) mip_w * 8, 512);
+       aligned_height = align_up (mip_h, 64);
+
+       current_alloc_size += aligned_pitch * aligned_height;
+    }
+  /* round up to standard 64KB GPU page alignment */
+  *alloc_size = align_up (current_alloc_size, 65536);
+
+#undef align_up
+
+  hr_warn (ID3D11Device5_CreateTexture2D (win32_context->d3d11_device,
+                                          &d3d11_desc,
+                                          NULL,
+                                          &win32_context->d3d11_shared_texture));
+  ID3D11Texture2D_QueryInterface (win32_context->d3d11_shared_texture, &IID_IDXGIResource1, (void **)&dxgi_resource);
+  hr_warn (IDXGIResource1_CreateSharedHandle (dxgi_resource, NULL, GENERIC_ALL, NULL, &h_texture));
+  g_win32_clear_com (&dxgi_resource);
+
+  if (win32_context->swap_chain == NULL)
+    {
+      IDXGIFactory4 *factory = gdk_win32_display_get_dxgi_factory (GDK_WIN32_DISPLAY (gdk_gl_context_get_display (context)));
+      IDXGISwapChain1 *swap_chain;
+      DXGI_SWAP_CHAIN_DESC1 swap_chain_desc = get_dxgi_swap_chain_desc_for_gl_dcomp (width, height);
+
+      hr_warn (IDXGIFactory4_CreateSwapChainForComposition (factory,
+                                                            (IUnknown *)win32_context->d3d11_device,
+                                                            &swap_chain_desc,
+                                                            NULL,
+                                                            &swap_chain));
+
+      hr_warn (IDXGISwapChain1_QueryInterface (swap_chain, &IID_IDXGISwapChain3, (void **)&win32_context->swap_chain));
+      IDXGISwapChain1_Release (swap_chain);
+    }
+
+  return h_texture;
+}
+
+static HANDLE
+get_texture_handle_d3d12 (GdkGLContext *context,
+                          guint         width,
+                          guint         height,
+                          GLuint64     *alloc_size)
+{
+  HANDLE h_texture = NULL;
+  D3D12_RESOURCE_ALLOCATION_INFO alloc_info = {0};
+  D3D12_RESOURCE_DESC d3d12_resource_desc = {
+    .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+    .Width = width,
+    .Height = height,
+    .DepthOrArraySize = 1,
+    .MipLevels = 1,
+    .Format = DXGI_FORMAT_B8G8R8A8_UNORM,
+    .SampleDesc.Count = 1,
+    .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
+    .Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET |
+             D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS,
+  };
+
+  GdkWin32GLContext *self = GDK_WIN32_GL_CONTEXT (context);
+  int i;
+
+  hr_warn (ID3D12Device_CreateCommittedResource (self->d3d12_device,
+                                                 (& (D3D12_HEAP_PROPERTIES) {
+                                                   .Type = D3D12_HEAP_TYPE_DEFAULT,
+                                                 }),
+                                                 D3D12_HEAP_FLAG_SHARED,
+                                                 &d3d12_resource_desc,
+                                                 D3D12_RESOURCE_STATE_COMMON,
+                                                 NULL,
+                                                 &IID_ID3D12Resource,
+                                                 (void **) &self->d3d12_shared_texture));
+  ID3D12Device_GetResourceAllocationInfo (self->d3d12_device, &alloc_info, 0, 1, &d3d12_resource_desc);
+  if (alloc_info.SizeInBytes != UINT64_MAX)
+    *alloc_size = alloc_info.SizeInBytes;
+
+  ID3D12Device_CreateSharedHandle (self->d3d12_device,
+                                   (ID3D12DeviceChild *) self->d3d12_shared_texture,
+                                   NULL,
+                                   GENERIC_ALL,
+                                   NULL,
+                                   &h_texture);
+
+  if (self->swap_chain == NULL)
+    {
+      IDXGIFactory4 *factory = gdk_win32_display_get_dxgi_factory (GDK_WIN32_DISPLAY (gdk_gl_context_get_display (context)));
+      IDXGISwapChain1 *swap_chain;
+      DXGI_SWAP_CHAIN_DESC1 swap_chain_desc = get_dxgi_swap_chain_desc_for_gl_dcomp (width, height);
+
+      hr_warn (IDXGIFactory4_CreateSwapChainForComposition (factory,
+                                                            (IUnknown *)self->d3d12_command_queue,
+                                                            &swap_chain_desc,
+                                                            NULL,
+                                                            &swap_chain));
+
+      hr_warn (IDXGISwapChain1_QueryInterface (swap_chain, &IID_IDXGISwapChain3, (void **)&self->swap_chain));
+      IDXGISwapChain1_Release (swap_chain);
+    }
+
+  for (i = 0; i < NUM_SWAPCHAIN_BACKBUFFERS; i ++)
+    hr_warn (IDXGISwapChain3_GetBuffer (self->swap_chain, i, &IID_ID3D12Resource, (void **)&self->back_buffers[i]));
+
+  return h_texture;
+}
+
+HANDLE
+gdk_win32_gl_context_frame_get_texture_handle (GdkGLContext      *context,
+                                               guint              width,
+                                               guint              height,
+                                               GLuint64          *alloc_size)
+{
+  HANDLE h_texture = NULL;
+  GdkWin32GLContext *win32_context = GDK_WIN32_GL_CONTEXT (context);
+
+  if (win32_context->d3d12_fence != NULL)
+    h_texture = get_texture_handle_d3d12 (context, width, height, alloc_size);
+  else if (win32_context->d3d11_fence != NULL)
+    h_texture = get_texture_handle_d3d11 (context, width, height, alloc_size);
+
+  return h_texture;
+}
+
 static void
 gdk_win32_gl_context_finalize_frame (GdkDrawContext      *draw_context,
                                      GdkDrawContextFrame *frame)
@@ -250,6 +458,7 @@ gdk_win32_gl_context_finalize_frame (GdkDrawContext      *draw_context,
   GdkGLContextFrame *glframe = (GdkGLContextFrame *) frame;
 
   gdk_win32_gl_context_frame_teardown_wgl_sync_items (glframe);
+
   GDK_DRAW_CONTEXT_CLASS (gdk_win32_gl_context_parent_class)->finalize_frame (draw_context, frame);
 }
 
@@ -288,10 +497,20 @@ static void
 gdk_win32_gl_context_dispose (GObject *object)
 {
   GdkWin32GLContext *self = GDK_WIN32_GL_CONTEXT (object);
+  int i = 0;
 
+  for (i = 0; i < NUM_SWAPCHAIN_BACKBUFFERS; i++)
+    g_win32_clear_com (&self->back_buffers[i]);
+
+  g_win32_clear_com (&self->swap_chain);
+  g_win32_clear_com (&self->d3d12_command_list);
+  g_win32_clear_com (&self->d3d12_command_alloc);
+  g_win32_clear_com (&self->d3d12_command_queue);
   g_win32_clear_com (&self->d3d12_fence);
+  g_win32_clear_com (&self->d3d12_shared_texture);
   g_win32_clear_com (&self->d3d12_device);
   g_win32_clear_com (&self->d3d11_fence);
+  g_win32_clear_com (&self->d3d11_shared_texture);
   g_win32_clear_com (&self->d3d11_device_ctx);
   g_win32_clear_com (&self->d3d11_device);
 

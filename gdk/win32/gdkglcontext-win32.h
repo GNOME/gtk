@@ -53,6 +53,8 @@ G_BEGIN_DECLS
 #define GDK_WIN32_GL_CONTEXT_GET_CLASS(obj)       (G_TYPE_INSTANCE_GET_CLASS ((obj), GDK_TYPE_WIN32_GL_CONTEXT, GdkWin32GLContextClass))
 #define GDK_WIN32_IS_GL_CONTEXT_CLASS(klass)      (G_TYPE_CHECK_CLASS_TYPE ((klass), GDK_TYPE_WIN32_GL_CONTEXT))
 
+#define NUM_SWAPCHAIN_BACKBUFFERS 2
+
 struct _GdkWin32GLContext
 {
   GdkGLContext parent_instance;
@@ -66,7 +68,17 @@ struct _GdkWin32GLContext
   gboolean d3d_fence_setup;
 
   /* WGL-only items */
+  ID3D11Texture2D *d3d11_shared_texture;
+  ID3D12Resource *d3d12_shared_texture;
+  ID3D12GraphicsCommandList *d3d12_command_list;
+  ID3D12CommandQueue *d3d12_command_queue;
+  ID3D12CommandAllocator *d3d12_command_alloc;
+  ID3D12Resource         *back_buffers[NUM_SWAPCHAIN_BACKBUFFERS];
+  IDXGISwapChain3 *swap_chain;
   GLuint wgl_semaphore;
+  HANDLE h_texture;
+  GdkGLContextFrameWin32Items *completion_win32_items;
+  guint use_dcomp_fbo : 1;
 };
 
 struct _GdkWin32GLContextClass
@@ -76,7 +88,12 @@ struct _GdkWin32GLContextClass
 
 struct _GdkGLContextFrameWin32Items
 {
-  unsigned __int64 target_value;
+  guint frame_in_progress : 1;
+
+  /* WGL-only items */
+  GLuint wgl_mem;
+  GLuint wgl_tex;
+  GLuint wgl_fbo;
 };
 
 ATOM            gdk_win32_gl_context_get_class          (void);
@@ -110,6 +127,11 @@ void      gdk_win32_gl_context_setup_d3d_fence      (GdkGLContext *context,
 
 gboolean  gdk_win32_gl_context_check_device_luid    (GdkGLContext *context);
 HANDLE    gdk_win32_gl_context_get_d3d_fence_handle (GdkGLContext *context);
+
+HANDLE    gdk_win32_gl_context_frame_get_texture_handle (GdkGLContext      *context,
+                                                         guint              width,
+                                                         guint              height,
+                                                         GLuint64          *alloc_size);
 
 void      gdk_win32_gl_context_frame_teardown_wgl_sync_items (GdkGLContextFrame *glframe);
 

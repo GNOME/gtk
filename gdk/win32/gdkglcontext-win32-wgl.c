@@ -134,6 +134,30 @@ wgl_init_semaphore_and_d3d_fence (GdkGLContext *context,
       gdk_win32_gl_context_setup_d3d_fence (context, d3d11_device, d3d12_device);
       h_shared_fence = gdk_win32_gl_context_get_d3d_fence_handle (context);
 
+      /* setup the D3D12 items for DirectComposition */
+      if (self->d3d12_device != NULL)
+        {
+          hr_warn (ID3D12Device_CreateCommandQueue (self->d3d12_device,
+                                                    ( &(D3D12_COMMAND_QUEUE_DESC) {
+                                                      .Type = D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                                      .Flags = D3D12_COMMAND_QUEUE_FLAG_NONE
+                                                    }),
+                                                    &IID_ID3D12CommandQueue,
+                                                    (void **)&self->d3d12_command_queue));
+          hr_warn (ID3D12Device_CreateCommandAllocator (self->d3d12_device,
+                                                        D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                                        &IID_ID3D12CommandAllocator,
+                                                        (void **)&self->d3d12_command_alloc));
+          hr_warn (ID3D12Device_CreateCommandList (self->d3d12_device,
+                                                   0,
+                                                   D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                                   self->d3d12_command_alloc,
+                                                   NULL,
+                                                   &IID_ID3D12GraphicsCommandList,
+                                                   (void **)&self->d3d12_command_list));
+          hr_warn (ID3D12GraphicsCommandList_Close (self->d3d12_command_list));
+        }
+
       if (h_shared_fence != NULL)
         {
           GdkWin32GLContext *win32_context = GDK_WIN32_GL_CONTEXT (context);
@@ -153,6 +177,84 @@ wgl_init_semaphore_and_d3d_fence (GdkGLContext *context,
             self->d3d_fence_setup = TRUE;
 
           CloseHandle (h_shared_fence);
+        }
+    }
+}
+
+static void
+setup_size_dependent_dcomp_interop_items (GdkWin32GLContext *win32_context)
+{
+  GdkGLContext *gl_context = GDK_GL_CONTEXT (win32_context);
+
+  if (gdk_gl_context_has_feature (gl_context, GDK_GL_FEATURE_EXTERNAL_OBJECTS_WIN32) &&
+      win32_context->wgl_semaphore != 0)
+    {
+      ID3D12Device *d3d12_device = win32_context->d3d12_device;
+      ID3D11Device5 *d3d11_device = win32_context->d3d11_device;
+      if (win32_context->completion_win32_items == NULL)
+        win32_context->completion_win32_items = g_new0 (GdkGLContextFrameWin32Items, 1);
+
+      if (GDK_WIN32_DISPLAY (gdk_gl_context_get_display (gl_context))->gl_signal_handle != INVALID_HANDLE_VALUE &&
+          (d3d12_device != NULL || d3d11_device != NULL))
+        {
+           if (gdk_win32_gl_context_check_device_luid (gl_context) &&
+              !win32_context->use_dcomp_fbo)
+            {
+              HANDLE h_texture = NULL;
+              GLuint64 alloc_size = 0;
+
+              guint width, height;
+              gdk_draw_context_get_buffer_size (GDK_DRAW_CONTEXT (win32_context), &width, &height);
+              h_texture = gdk_win32_gl_context_frame_get_texture_handle (gl_context, width, height, &alloc_size);
+              if (h_texture != NULL && alloc_size != 0)
+                {
+                  GLint dedicated = GL_TRUE;
+                  GLint result = GL_NO_ERROR;
+
+                  const GLenum handle_type = win32_context->d3d12_fence != NULL ?
+                                             GL_HANDLE_TYPE_D3D12_RESOURCE_EXT :
+                                             GL_HANDLE_TYPE_D3D11_IMAGE_EXT;
+
+                  glCreateMemoryObjectsEXT (1, &win32_context->completion_win32_items->wgl_mem);
+                  glMemoryObjectParameterivEXT (win32_context->completion_win32_items->wgl_mem,
+                                                GL_DEDICATED_MEMORY_OBJECT_EXT,
+                                                &dedicated);
+                  glImportMemoryWin32HandleEXT (win32_context->completion_win32_items->wgl_mem,
+                                                alloc_size,
+                                                handle_type,
+                                                h_texture);
+                  result = glGetError ();
+
+                  glGenTextures (1, &win32_context->completion_win32_items->wgl_tex);
+                  glBindTexture (GL_TEXTURE_2D, win32_context->completion_win32_items->wgl_tex);
+
+                  result = glGetError ();
+                  glTexStorageMem2DEXT (GL_TEXTURE_2D,
+                                        1,
+                                        GL_RGBA8,
+                                        width,
+                                        height,
+                                        win32_context->completion_win32_items->wgl_mem,
+                                        0);
+
+                  result = glGetError ();
+                  glGenFramebuffers (1, &win32_context->completion_win32_items->wgl_fbo);
+                  glBindFramebuffer (GL_FRAMEBUFFER, win32_context->completion_win32_items->wgl_fbo);
+
+                  glFramebufferTexture2D (GL_FRAMEBUFFER,
+                                          GL_COLOR_ATTACHMENT0,
+                                          GL_TEXTURE_2D,
+                                          win32_context->completion_win32_items->wgl_tex,
+                                          0);
+                  result = glGetError ();
+
+                  if (result == GL_NO_ERROR)
+                    win32_context->use_dcomp_fbo = TRUE;
+                }
+
+              if (h_texture != NULL)
+                CloseHandle (h_texture);
+            }
         }
     }
 }
@@ -178,9 +280,9 @@ gdk_win32_gl_context_wgl_end_frame (GdkDrawContext      *draw_context,
       GDK_GL_MAX_TRACKED_BUFFERS >= 1 &&
       context->old_updated_area[0])
     {
-      guint width, height;
       int num_rectangles = cairo_region_num_rectangles (context->old_updated_area[0]);
       cairo_rectangle_int_t rectangle;
+      guint width, height;
       gdk_draw_context_get_buffer_size (draw_context, &width, &height);
 
       for (int i = 0; i < num_rectangles; i++)
@@ -209,58 +311,112 @@ gdk_win32_gl_context_wgl_end_frame (GdkDrawContext      *draw_context,
       if (display_win32->gl_signal_handle != INVALID_HANDLE_VALUE &&
           (display_win32->d3d11_device != NULL || display_win32->d3d12_device != NULL))
         {
-          GdkWin32GLContext *win32_context;
+          GdkWin32GLContext *win32_context = GDK_WIN32_GL_CONTEXT (context);
+          GLenum dest_layout = GL_LAYOUT_TRANSFER_SRC_EXT;
+          HRESULT hr = E_FAIL;
+          UINT64 gl_target_value, d3d_target_value;
+          gboolean use_dcomp_fbo = win32_context->use_dcomp_fbo;
 
-          if (!gdk_win32_gl_context_check_device_luid (context))
+          if (use_dcomp_fbo)
+            glBindFramebuffer (GL_FRAMEBUFFER, 0);
+
+          if (win32_context->wgl_semaphore == 0)
             {
               gdk_gl_context_frame_handle_gpu_completion (glframe);
               return;
             }
 
-          win32_context = GDK_WIN32_GL_CONTEXT (draw_context);
+          gl_target_value = ++ display_win32->target_value;
+          glSemaphoreParameterui64vEXT (win32_context->wgl_semaphore,
+                                        GL_D3D12_FENCE_VALUE_EXT,
+                                        &gl_target_value);
 
-          if (win32_context->wgl_semaphore != 0)
+          glSignalSemaphoreEXT (win32_context->wgl_semaphore,
+                                0,
+                                NULL,
+                                use_dcomp_fbo ? 1 : 0,
+                                use_dcomp_fbo ? &win32_context->completion_win32_items->wgl_tex : 0,
+                                use_dcomp_fbo ? &dest_layout : NULL);
+          glFlush ();
+
+          if (win32_context->d3d12_fence != NULL)
             {
-              HRESULT hr = E_FAIL;
-
-              display_win32->target_value ++;
-              glSemaphoreParameterui64vEXT (win32_context->wgl_semaphore,
-                                            GL_D3D12_FENCE_VALUE_EXT,
-                                            &display_win32->target_value);
-
-              glSignalSemaphoreEXT (win32_context->wgl_semaphore, 0, NULL, 0, NULL, NULL);
-              glFlush ();
-
-              if (win32_context->d3d12_fence != NULL)
+              if (use_dcomp_fbo)
                 {
-                  if (ID3D12Fence_GetCompletedValue (win32_context->d3d12_fence) <
-                      display_win32->target_value)
-                    hr = ID3D12Fence_SetEventOnCompletion (win32_context->d3d12_fence,
-                                                           display_win32->target_value,
-                                                           display_win32->gl_signal_handle);
-                }
-              else if (win32_context->d3d11_fence != NULL)
-                {
-                  if (ID3D11Fence_GetCompletedValue (win32_context->d3d11_fence) <
-                      display_win32->target_value)
-                    hr = ID3D11Fence_SetEventOnCompletion (win32_context->d3d11_fence,
-                                                           display_win32->target_value,
-                                                           display_win32->gl_signal_handle);
+                  UINT back_buffer_idx = IDXGISwapChain3_GetCurrentBackBufferIndex(win32_context->swap_chain);
+                  ID3D12Resource *back_buffer = win32_context->back_buffers[back_buffer_idx];
+                  D3D12_RESOURCE_BARRIER barriers[2] = {
+                      {
+                        .Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION,
+                        .Transition = {
+                          .pResource = win32_context->d3d12_shared_texture,
+                          .Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                          .StateBefore = D3D12_RESOURCE_STATE_COMMON,
+                          .StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE,
+                        },
+                      },
+                      {
+                        .Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION,
+                        .Transition = {
+                          .pResource = back_buffer,
+                          .Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                          .StateBefore = D3D12_RESOURCE_STATE_PRESENT,
+                          .StateAfter = D3D12_RESOURCE_STATE_COPY_DEST,
+                        },
+                      },
+                  };
+
+                  hr_warn (ID3D12CommandAllocator_Reset (win32_context->d3d12_command_alloc));
+                  hr_warn (ID3D12GraphicsCommandList_Reset (win32_context->d3d12_command_list,
+                                                            win32_context->d3d12_command_alloc,
+                                                            NULL));
+
+                  ID3D12GraphicsCommandList_ResourceBarrier (win32_context->d3d12_command_list,
+                                                             1,
+                                                             &barriers[1]);
+                  ID3D12GraphicsCommandList_CopyResource (win32_context->d3d12_command_list,
+                                                          back_buffer,
+                                                          win32_context->d3d12_shared_texture);
+
+                  barriers[0].Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
+                  barriers[0].Transition.StateAfter = D3D12_RESOURCE_STATE_COMMON;
+                  barriers[1].Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
+                  barriers[1].Transition.StateAfter = D3D12_RESOURCE_STATE_COMMON;
+
+                  ID3D12GraphicsCommandList_ResourceBarrier (win32_context->d3d12_command_list,
+                                                             2,
+                                                             barriers);
+                  ID3D12GraphicsCommandList_Close (win32_context->d3d12_command_list);
+
                 }
 
-              if (SUCCEEDED (hr))
-                {
-                  glframe->completion_source = gdk_win32_handle_source_new (display_win32->gl_signal_handle,
-                                                                            GDK_WIN32_GL_COMPLETION_HANDLE_EVENTS);
+              if (ID3D12Fence_GetCompletedValue (win32_context->d3d12_fence) <
+                  display_win32->target_value)
+                hr = ID3D12Fence_SetEventOnCompletion (win32_context->d3d12_fence,
+                                                       display_win32->target_value,
+                                                       display_win32->gl_signal_handle);
+            }
+          else if (win32_context->d3d11_fence != NULL)
+            {
+              if (ID3D11Fence_GetCompletedValue (win32_context->d3d11_fence) <
+                  display_win32->target_value)
+                hr = ID3D11Fence_SetEventOnCompletion (win32_context->d3d11_fence,
+                                                       display_win32->target_value,
+                                                       display_win32->gl_signal_handle);
+            }
 
-                  g_source_set_callback (glframe->completion_source,
-                                         (GSourceFunc) gdk_win32_gl_context_frame_complete_win32_handle_cb,
-                                         glframe,
-                                         NULL);
-                  g_source_set_static_name (glframe->completion_source, "[gtk] gdk_gl_context_gpu_complete_wgl");
-                  g_source_attach (glframe->completion_source, NULL);
-                  g_source_unref (glframe->completion_source);
-                }
+          if (SUCCEEDED (hr))
+            {
+              glframe->completion_source = gdk_win32_handle_source_new (display_win32->gl_signal_handle,
+                                                                        GDK_WIN32_GL_COMPLETION_HANDLE_EVENTS);
+
+              g_source_set_callback (glframe->completion_source,
+                                     (GSourceFunc) gdk_win32_gl_context_frame_complete_win32_handle_cb,
+                                     glframe,
+                                     NULL);
+              g_source_set_static_name (glframe->completion_source, "[gtk] gdk_gl_context_gpu_complete_wgl");
+              g_source_attach (glframe->completion_source, NULL);
+              g_source_unref (glframe->completion_source);
             }
         }
     }
@@ -907,7 +1063,6 @@ create_wgl_context (GdkGLContext    *context,
       else
         {
           hglrc_base = wglCreateContext (hdc);
-
           if (hglrc_base == NULL || !wglMakeCurrent (hdc, hglrc_base))
             {
               g_clear_pointer (&hglrc_base, gdk_win32_private_wglDeleteContext);
@@ -1013,7 +1168,6 @@ gdk_win32_gl_context_wgl_realize (GdkGLContext *context,
   GdkDisplay *display = gdk_gl_context_get_display (context);
   GdkWin32Display *display_win32 = GDK_WIN32_DISPLAY (display);
   GdkGLContext *share = gdk_display_get_gl_context (display);
-
   if (!gdk_gl_context_is_api_allowed (context, GDK_GL_API_GL, error))
     return 0;
 
@@ -1204,8 +1358,11 @@ gdk_win32_gl_context_wgl_surface_attach (GdkDrawContext  *context,
                                          GError         **error)
 {
   GdkWin32GLContextWGL *self = GDK_WIN32_GL_CONTEXT_WGL (context);
+  GdkGLContext *gl_context = GDK_GL_CONTEXT (context);
   GdkWin32GLContext *win32_context = GDK_WIN32_GL_CONTEXT (context);
   GdkWin32Display *win32_display = GDK_WIN32_DISPLAY (gdk_draw_context_get_display (context));
+
+  setup_size_dependent_dcomp_interop_items (win32_context);
 
   if (!GDK_DRAW_CONTEXT_CLASS (gdk_win32_gl_context_wgl_parent_class)->surface_attach (context, error))
     return FALSE;
