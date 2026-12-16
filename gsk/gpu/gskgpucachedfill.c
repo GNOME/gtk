@@ -40,9 +40,8 @@ static void
 gsk_gpu_cached_fill_finalize (GskGpuCached *cached)
 {
   GskGpuCachedFill *self = (GskGpuCachedFill *) cached;
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cached->cache);
 
-  g_hash_table_remove (priv->fill_cache, self);
+  gsk_gpu_cache_remove (cached->cache, cached);
 
   gdk_color_finish (&self->color);
   gsk_path_unref (self->path);
@@ -67,9 +66,9 @@ gsk_gpu_cached_fill_should_collect (GskGpuCached *cached,
 }
 
 static guint
-gsk_gpu_cached_fill_hash (gconstpointer data)
+gsk_gpu_cached_fill_hash (const GskGpuCached *cached)
 {
-  const GskGpuCachedFill *self = data;
+  const GskGpuCachedFill *self = (const GskGpuCachedFill *) cached;
 
   return gsk_path_hash (self->path) ^
          (self->fill_rule) << 28 ^
@@ -80,11 +79,11 @@ gsk_gpu_cached_fill_hash (gconstpointer data)
 }
 
 static gboolean
-gsk_gpu_cached_fill_equal (gconstpointer v1,
-                           gconstpointer v2)
+gsk_gpu_cached_fill_equal (const GskGpuCached *cached1,
+                           const GskGpuCached *cached2)
 {
-  const GskGpuCachedFill *fill1 = v1;
-  const GskGpuCachedFill *fill2 = v2;
+  const GskGpuCachedFill *fill1 = (const GskGpuCachedFill *) cached1;
+  const GskGpuCachedFill *fill2 = (const GskGpuCachedFill *) cached2;
 
   return fill1->fx == fill2->fx &&
          fill1->fy == fill2->fy &&
@@ -101,7 +100,9 @@ static const GskGpuCachedClass GSK_GPU_CACHED_FILL_CLASS =
   FALSE,
   gsk_gpu_cached_print_no_stats,
   gsk_gpu_cached_fill_finalize,
-  gsk_gpu_cached_fill_should_collect
+  gsk_gpu_cached_fill_should_collect,
+  gsk_gpu_cached_fill_hash,
+  gsk_gpu_cached_fill_equal,
 };
 
 typedef struct _FillData FillData;
@@ -198,7 +199,6 @@ gsk_gpu_cached_fill_lookup (GskGpuCache           *self,
                             GdkColor              *out_color)
 {
   const GdkColor white = GDK_COLOR_SRGB (1, 1, 1, 1);
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (self);
   float sx, sy, dx, dy;
   GskGpuCachedFill *cached;
   gsize fx, fy, padding;
@@ -219,15 +219,16 @@ gsk_gpu_cached_fill_lookup (GskGpuCache           *self,
   fx = mod_subpixel (bounds->origin.x - path_bounds.origin.x, sx, subpixel_scale, &dx);
   fy = mod_subpixel (bounds->origin.y - path_bounds.origin.y, sy, subpixel_scale, &dy);
 
-  cached = g_hash_table_lookup (priv->fill_cache,
-                                &(GskGpuCachedFill) {
-                                  .path = path,
-                                  .fill_rule = fill_rule,
-                                  .sx = sx,
-                                  .sy = sy,
-                                  .fx = fx,
-                                  .fy = fy,
-                                });
+  cached = (GskGpuCachedFill *) gsk_gpu_cache_lookup (self,
+                                                      (GskGpuCached *) &(GskGpuCachedFill) {
+                                                        .parent.class = &GSK_GPU_CACHED_FILL_CLASS,
+                                                        .path = path,
+                                                        .fill_rule = fill_rule,
+                                                        .sx = sx,
+                                                        .sy = sy,
+                                                        .fx = fx,
+                                                        .fy = fy,
+                                                       });
   if (cached)
     {
       gsk_gpu_cached_use ((GskGpuCached *) cached);
@@ -275,7 +276,7 @@ gsk_gpu_cached_fill_lookup (GskGpuCache           *self,
                                                   viewport.origin.y - path_bounds.origin.y - area.y / sy);
       ((GskGpuCached *) cached)->pixels = area.width * area.height;
 
-      g_hash_table_insert (priv->fill_cache, cached, cached);
+      gsk_gpu_cache_add (self, (GskGpuCached *) cached);
       gsk_gpu_cached_use ((GskGpuCached *) cached);
     }
   else
@@ -324,19 +325,3 @@ gsk_gpu_cached_fill_lookup (GskGpuCache           *self,
   return image;
 }
 
-void
-gsk_gpu_cached_fill_init_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  priv->fill_cache = g_hash_table_new (gsk_gpu_cached_fill_hash,
-                                       gsk_gpu_cached_fill_equal);
-}
-
-void
-gsk_gpu_cached_fill_finish_cache (GskGpuCache *cache)
-{
-  GskGpuCachePrivate *priv = gsk_gpu_cache_get_private (cache);
-
-  g_hash_table_unref (priv->fill_cache);
-}

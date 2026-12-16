@@ -4,7 +4,6 @@
 
 G_BEGIN_DECLS
 
-typedef struct _GskGpuCached GskGpuCached;
 typedef struct _GskGpuCachedClass GskGpuCachedClass;
 typedef struct _GskGpuCachedAtlas GskGpuCachedAtlas;
 
@@ -21,6 +20,9 @@ struct _GskGpuCachedClass
   gboolean              (* should_collect)              (GskGpuCached           *cached,
                                                          gint64                  cache_timeout,
                                                          gint64                  timestamp);
+  guint                 (* hash)                        (const GskGpuCached     *cached);
+  gboolean              (* equal)                       (const GskGpuCached     *cached1,
+                                                         const GskGpuCached     *cached2);
 };
 
 struct _GskGpuCached
@@ -41,14 +43,6 @@ struct _GskGpuCached
 struct _GskGpuCachePrivate
 {
   GQueue atlas_queue;
-  GHashTable *glyph_cache;
-  GHashTable *fill_cache;
-  GHashTable *stroke_cache;
-  GHashTable *tile_cache;
-  GHashTable *pipeline_cache;
-
-  /* Vulkan-specific */
-  GHashTable *ycbcr_cache;
 };
 
 gpointer                gsk_gpu_cached_new                              (GskGpuCache                    *cache,
@@ -63,6 +57,10 @@ void                    gsk_gpu_cached_use                              (GskGpuC
 gboolean                gsk_gpu_cached_is_old                           (GskGpuCached                   *cached,
                                                                          gint64                          cache_timeout,
                                                                          gint64                          timestamp);
+
+guint                   gsk_gpu_cached_hash                             (const GskGpuCached             *cached);
+gboolean                gsk_gpu_cached_equal                            (const GskGpuCached             *cached1,
+                                                                         const GskGpuCached             *cached2);
 
 void                    gsk_gpu_cached_print_no_stats                   (GskGpuCache                    *cache,
                                                                          GString                        *string);

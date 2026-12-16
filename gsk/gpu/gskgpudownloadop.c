@@ -8,7 +8,7 @@
 #include "gskgpuprintprivate.h"
 #include "gskgpuutilsprivate.h"
 #ifdef GDK_RENDERING_VULKAN
-#include "gskgpucacheprivate.h"
+#include "gskgpucachedtextureprivate.h"
 #include "gskvulkanbufferprivate.h"
 #include "gskvulkanframeprivate.h"
 #include "gskvulkanimageprivate.h"
@@ -232,7 +232,7 @@ gsk_gpu_download_op_vk_command (GskGpuOp              *op,
       GskGpuCache *cache = gsk_gpu_device_get_cache (device);
       VkDevice vk_device = gsk_vulkan_device_get_vk_device (GSK_VULKAN_DEVICE (device));
 
-      gsk_gpu_cache_cache_texture_image (cache, *self->texture, self->image, NULL);
+      gsk_gpu_cached_texture_cache (cache, *self->texture, self->image, NULL);
 
       if (gsk_vulkan_device_has_feature (GSK_VULKAN_DEVICE (device), GDK_VULKAN_FEATURE_SEMAPHORE_EXPORT))
         {
