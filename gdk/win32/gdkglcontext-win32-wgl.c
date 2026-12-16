@@ -116,9 +116,9 @@ gdk_win32_gl_context_wgl_end_frame (GdkDrawContext      *draw_context,
       GDK_GL_MAX_TRACKED_BUFFERS >= 1 &&
       context->old_updated_area[0])
     {
-      guint width, height;
       int num_rectangles = cairo_region_num_rectangles (context->old_updated_area[0]);
       cairo_rectangle_int_t rectangle;
+      guint width, height;
       gdk_draw_context_get_buffer_size (draw_context, &width, &height);
 
       for (int i = 0; i < num_rectangles; i++)
@@ -144,13 +144,17 @@ gdk_win32_gl_context_wgl_end_frame (GdkDrawContext      *draw_context,
     {
       GdkWin32Display *display_win32 = GDK_WIN32_DISPLAY (gdk_gl_context_get_display (context));
       ID3D11Device *d3d11_device = gdk_win32_display_get_d3d11_device (GDK_WIN32_DISPLAY (display_win32));
+      /*ID3D12Device *d3d12_device = NULL;*/
+      /* restore later */
       ID3D12Device *d3d12_device = gdk_win32_display_get_d3d12_device (GDK_WIN32_DISPLAY (display_win32));
 
       if (display_win32->gl_signal_handle != INVALID_HANDLE_VALUE &&
           (d3d11_device != NULL || d3d12_device != NULL))
         {
           LUID gl_luid, d3d_luid;
-          HANDLE h_shared = NULL;
+          HANDLE h_shared = NULL, h_texture = NULL;
+
+          guint width, height;
 
           glGetUnsignedBytevEXT (GL_DEVICE_LUID_EXT, (GLubyte*)&gl_luid);
           if (d3d12_device != NULL)
@@ -172,9 +176,12 @@ gdk_win32_gl_context_wgl_end_frame (GdkDrawContext      *draw_context,
             }
 
           if (memcmp (&d3d_luid, &gl_luid, sizeof (LUID)) == 0)
-            gdk_win32_gl_context_frame_setup_d3d_fence (glframe,
-                                                        d3d12_device == NULL ? d3d11_device : NULL,
-                                                        d3d12_device != NULL ? d3d12_device : NULL);
+            {
+              gdk_win32_gl_context_frame_setup_d3d_fence (glframe,
+                                                          d3d12_device == NULL ? d3d11_device : NULL,
+                                                          d3d12_device != NULL ? d3d12_device : NULL);
+              gdk_draw_context_get_buffer_size (draw_context, &width, &height);
+            }
 
           if (glframe->completion_win32_items->d3d12_fence != NULL)
             hr_warn (ID3D12Device_CreateSharedHandle (d3d12_device,
@@ -183,7 +190,7 @@ gdk_win32_gl_context_wgl_end_frame (GdkDrawContext      *draw_context,
                                                       GENERIC_ALL,
                                                       NULL,
                                                       &h_shared));
-          if (glframe->completion_win32_items->d3d11_fence != NULL)
+          else if (glframe->completion_win32_items->d3d11_fence != NULL)
             hr_warn (ID3D11Fence_CreateSharedHandle (glframe->completion_win32_items->d3d11_fence,
                                                      NULL,
                                                      GENERIC_ALL,
@@ -203,13 +210,53 @@ gdk_win32_gl_context_wgl_end_frame (GdkDrawContext      *draw_context,
               if (glGetError () == GL_NO_ERROR)
                 {
                   HRESULT hr;
+                  GLuint64 alloc_size = 0;
+                  GLenum dest_layout = GL_LAYOUT_TRANSFER_SRC_EXT;
 
+                  h_texture = gdk_win32_gl_context_frame_get_texture_handle (context, glframe, width, height, &alloc_size);
                   glframe->completion_win32_items->target_value ++;
+                  glCreateMemoryObjectsEXT (1, &glframe->completion_win32_items->wgl_mem);
+                  glGenTextures (1, &glframe->completion_win32_items->wgl_tex);
+                  glGenFramebuffers (1, &glframe->completion_win32_items->wgl_fbo);
+                  if (h_texture != NULL && alloc_size != 0)
+                    {
+                      GLint dedicated = GL_TRUE;
+
+                      glMemoryObjectParameterivEXT (glframe->completion_win32_items->wgl_mem,
+                                                    GL_DEDICATED_MEMORY_OBJECT_EXT,
+                                                    &dedicated);
+                      glImportMemoryWin32HandleEXT (glframe->completion_win32_items->wgl_mem,
+                                                    alloc_size,
+                                                    GL_HANDLE_TYPE_D3D11_IMAGE_EXT,
+                                                    h_texture);
+                      glBindTexture (GL_TEXTURE_2D, glframe->completion_win32_items->wgl_tex);
+                      glTexStorageMem2DEXT (GL_TEXTURE_2D,
+                                            1,
+                                            GL_RGBA8,
+                                            width,
+                                            height,
+                                            glframe->completion_win32_items->wgl_mem,
+                                            0);
+                      glBindFramebuffer (GL_FRAMEBUFFER, glframe->completion_win32_items->wgl_fbo);
+                      glFramebufferTexture2D (GL_FRAMEBUFFER,
+                                              GL_COLOR_ATTACHMENT0,
+                                              GL_TEXTURE_2D,
+                                              glframe->completion_win32_items->wgl_tex,
+                                              0);
+                    }
+                  if (h_texture != NULL)
+                    CloseHandle (h_texture);
+
                   glSemaphoreParameterui64vEXT (glframe->completion_win32_items->wgl_semaphore,
                                                 GL_D3D12_FENCE_VALUE_EXT, 
                                                 &glframe->completion_win32_items->target_value);
 
-                  glSignalSemaphoreEXT (glframe->completion_win32_items->wgl_semaphore, 0, NULL, 0, NULL, NULL);
+                  glSignalSemaphoreEXT (glframe->completion_win32_items->wgl_semaphore,
+                                        0,
+                                        NULL,
+                                        glframe->completion_win32_items->wgl_tex != 0 ? 1 : 0,
+                                        glframe->completion_win32_items->wgl_tex != 0 ? &glframe->completion_win32_items->wgl_tex : 0,
+                                        &dest_layout);
                   glFlush ();
 
                   if (d3d12_device != NULL)

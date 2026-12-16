@@ -58,6 +58,7 @@ struct _GdkWin32GLContext
   GdkGLContext parent_instance;
 
   HWND handle;
+  IDXGISwapChain1 *swap_chain;
 };
 
 struct _GdkWin32GLContextClass
@@ -75,6 +76,9 @@ struct _GdkGLContextFrameWin32Items
 
   /* WGL-only items */
   GLuint wgl_semaphore;
+  GLuint wgl_mem;
+  GLuint wgl_tex;
+  GLuint wgl_fbo;
 };
 
 ATOM            gdk_win32_gl_context_get_class          (void);
@@ -102,9 +106,15 @@ GType     gdk_win32_gl_context_egl_get_type         (void);
 
 void      gdk_win32_gl_context_frame_egl_completion (GdkGLContextFrame *glframe);
 
-void      gdk_win32_gl_context_frame_setup_d3d_fence (GdkGLContextFrame *glframe,
-                                                      ID3D11Device      *d3d11_device,
-                                                      ID3D12Device      *d3d12_device);
+void      gdk_win32_gl_context_frame_setup_d3d_fence    (GdkGLContextFrame *glframe,
+                                                         ID3D11Device      *d3d11_device,
+                                                         ID3D12Device      *d3d12_device);
+
+HANDLE    gdk_win32_gl_context_frame_get_texture_handle (GdkGLContext      *ctx,
+                                                         GdkGLContextFrame *glframe,
+                                                         guint              width,
+                                                         guint              height,
+                                                         GLuint64          *alloc_size);
 
 #endif /* !DONT_INCLUDE_LIBEPOXY */
 
