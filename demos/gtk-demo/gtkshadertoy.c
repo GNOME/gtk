@@ -5,6 +5,11 @@
 
 #include "gtkshadertoy.h"
 
+
+struct _GtkShadertoy {
+  GtkGLArea parent;
+};
+
 const char *default_image_shader =
   "void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n"
   "    // Normalized pixel coordinates (from 0 to 1)\n"

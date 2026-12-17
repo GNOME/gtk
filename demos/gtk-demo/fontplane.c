@@ -19,6 +19,16 @@
 
 #include "fontplane.h"
 
+struct _GtkFontPlane
+{
+  GtkWidget parent_instance;
+
+  GtkAdjustment *weight_adj;
+  GtkAdjustment *width_adj;
+
+  GtkGesture *drag_gesture;
+};
+
 enum {
   PROP_0,
   PROP_WEIGHT_ADJUSTMENT,

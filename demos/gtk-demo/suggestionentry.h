@@ -6,12 +6,7 @@ G_BEGIN_DECLS
 
 
 #define MATCH_TYPE_OBJECT                 (match_object_get_type ())
-#define MATCH_OBJECT(obj)                 (G_TYPE_CHECK_INSTANCE_CAST ((obj), MATCH_TYPE_OBJECT, MatchObject))
-#define MATCH_IS_OBJECT(obj)              (G_TYPE_CHECK_INSTANCE_TYPE ((obj), MATCH_TYPE_OBJECT))
-
-typedef struct _MatchObject MatchObject;
-
-GType            match_object_get_type (void);
+G_DECLARE_FINAL_TYPE (MatchObject, match_object, MATCH, OBJECT, GObject)
 
 gpointer         match_object_get_item        (MatchObject *object);
 const char *     match_object_get_string      (MatchObject *object);
@@ -24,12 +19,7 @@ void             match_object_set_match       (MatchObject *object,
                                                guint        score);
 
 #define SUGGESTION_TYPE_ENTRY               (suggestion_entry_get_type ())
-#define SUGGESTION_ENTRY(obj)               (G_TYPE_CHECK_INSTANCE_CAST ((obj), SUGGESTION_TYPE_ENTRY, SuggestionEntry))
-#define SUGGESTION_IS_ENTRY(obj)            (G_TYPE_CHECK_INSTANCE_TYPE ((obj), SUGGESTION_TYPE_ENTRY))
-
-typedef struct _SuggestionEntry       SuggestionEntry;
-
-GType           suggestion_entry_get_type (void);
+G_DECLARE_FINAL_TYPE (SuggestionEntry, suggestion_entry, SUGGESTION, ENTRY, GtkWidget)
 
 GtkWidget*      suggestion_entry_new                (void);
 
