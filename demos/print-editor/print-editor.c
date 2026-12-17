@@ -98,7 +98,7 @@ static void
 load_file (GFile *open_filename)
 {
   char *contents;
-  GError *error;
+  GError *error = NULL;
   gsize len;
 
   error = NULL;
@@ -151,7 +151,7 @@ static void
 save_file (GFile *save_filename)
 {
   char *text = get_text ();
-  GError *error;
+  GError *error = NULL;
 
   error = NULL;
   g_file_replace_contents (save_filename,
