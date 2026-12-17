@@ -1095,12 +1095,17 @@ text_input_preedit_hint (void                                *data,
         }
       else
         {
+          unsigned int hint_flags;
+
+          hint_flags = segment->hint_flags;
+          segment->hint_flags |= (1 << hint);
+
           if (end_idx < segment->end_idx)
             {
               /* Partition at the end */
               new_segment.start_idx = end_idx;
               new_segment.end_idx = segment->end_idx;
-              new_segment.hint_flags = (1 << hint);
+              new_segment.hint_flags = hint_flags;
               segment->end_idx = end_idx;
               g_array_insert_val (context->pending_preedit.style_hints, i + 1, new_segment);
               segment = &g_array_index (context->pending_preedit.style_hints,
@@ -1113,7 +1118,7 @@ text_input_preedit_hint (void                                *data,
               /* Partition at the beginning */
               new_segment.start_idx = segment->start_idx;
               new_segment.end_idx = start_idx;
-              new_segment.hint_flags = (1 << hint);
+              new_segment.hint_flags = hint_flags;
               segment->start_idx = start_idx;
               g_array_insert_val (context->pending_preedit.style_hints, i, new_segment);
               segment = &g_array_index (context->pending_preedit.style_hints,
