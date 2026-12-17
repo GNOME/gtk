@@ -20,32 +20,9 @@
 #include <gtk/gtk.h>
 
 #define GTK_TYPE_TREE_MODEL_REF_COUNT              (gtk_tree_model_ref_count_get_type ())
-#define GTK_TREE_MODEL_REF_COUNT(obj)              (G_TYPE_CHECK_INSTANCE_CAST ((obj), GTK_TYPE_TREE_MODEL_REF_COUNT, GtkTreeModelRefCount))
-#define GTK_TREE_MODEL_REF_COUNT_CLASS(vtable)     (G_TYPE_CHECK_CLASS_CAST ((vtable), GTK_TYPE_TREE_MODEL_REF_COUNT, GtkTreeModelRefCountClass))
-#define GTK_IS_TREE_MODEL_REF_COUNT(obj)           (G_TYPE_CHECK_INSTANCE_TYPE ((obj), GTK_TYPE_TREE_MODEL_REF_COUNT))
-#define GTK_IS_TREE_MODEL_REF_COUNT_CLASS(vtable)  (G_TYPE_CHECK_CLASS_TYPE ((vtable), GTK_TYPE_TREE_MODEL_REF_COUNT))
-#define GTK_TREE_MODEL_REF_COUNT_GET_CLASS(obj)    (G_TYPE_INSTANCE_GET_CLASS ((obj), GTK_TYPE_TREE_MODEL_REF_COUNT, GtkTreeModelRefCountClass))
 
+G_DECLARE_FINAL_TYPE (GtkTreeModelRefCount, gtk_tree_model_ref_count, GTK, TREE_MODEL_REF_COUNT, GtkTreeStore)
 
-typedef struct _GtkTreeModelRefCount        GtkTreeModelRefCount;
-typedef struct _GtkTreeModelRefCountClass   GtkTreeModelRefCountClass;
-typedef struct _GtkTreeModelRefCountPrivate GtkTreeModelRefCountPrivate;
-
-struct _GtkTreeModelRefCount
-{
-  GtkTreeStore parent;
-
-  /* < private > */
-  GtkTreeModelRefCountPrivate *priv;
-};
-
-struct _GtkTreeModelRefCountClass
-{
-  GtkTreeStoreClass parent_class;
-};
-
-
-GType         gtk_tree_model_ref_count_get_type    (void);
 GtkTreeModel *gtk_tree_model_ref_count_new         (void);
 
 void          gtk_tree_model_ref_count_dump        (GtkTreeModelRefCount *ref_model);
