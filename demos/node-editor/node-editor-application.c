@@ -42,11 +42,6 @@ struct _NodeEditorApplication
   GtkApplication parent;
 };
 
-struct _NodeEditorApplicationClass
-{
-  GtkApplicationClass parent_class;
-};
-
 G_DEFINE_TYPE(NodeEditorApplication, node_editor_application, GTK_TYPE_APPLICATION);
 
 static void

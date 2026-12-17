@@ -101,11 +101,6 @@ struct _NodeEditorWindow
   int paned_position;
 };
 
-struct _NodeEditorWindowClass
-{
-  GtkApplicationWindowClass parent_class;
-};
-
 enum {
   PROP_AUTO_RELOAD = 1,
   PROP_ZOOM_LEVEL,

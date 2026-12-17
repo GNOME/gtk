@@ -23,12 +23,6 @@
 
 
 #define NODE_EDITOR_APPLICATION_TYPE (node_editor_application_get_type ())
-#define NODE_EDITOR_APPLICATION(obj) (G_TYPE_CHECK_INSTANCE_CAST ((obj), NODE_EDITOR_APPLICATION_TYPE, NodeEditorApplication))
+G_DECLARE_FINAL_TYPE (NodeEditorApplication, node_editor_application, NODE, EDITOR_APPLICATION, GtkApplication)
 
-
-typedef struct _NodeEditorApplication       NodeEditorApplication;
-typedef struct _NodeEditorApplicationClass  NodeEditorApplicationClass;
-
-
-GType           node_editor_application_get_type    (void);
 NodeEditorApplication *node_editor_application_new         (void);
