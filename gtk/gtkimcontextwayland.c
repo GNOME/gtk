@@ -1064,7 +1064,7 @@ text_input_preedit_hint (void                                *data,
   GtkIMContextPreeditSegment *segment, new_segment;
   int start_idx, end_idx;
   int first_start_idx = G_MAXINT, last_end_idx = -1;
-  unsigned int i;
+  unsigned int i = 0;
 
   g_return_if_fail (begin < G_MAXUINT16);
   g_return_if_fail (end < G_MAXUINT16);
@@ -1078,7 +1078,7 @@ text_input_preedit_hint (void                                *data,
     }
 
   /* Convert to a list of non-overlapping segments */
-  for (i = 0; i < context->pending_preedit.style_hints->len; i++)
+  while (i < context->pending_preedit.style_hints->len)
     {
       int increment = 0;
       segment = &g_array_index (context->pending_preedit.style_hints,
@@ -1131,6 +1131,7 @@ text_input_preedit_hint (void                                *data,
 
       first_start_idx = MIN (start_idx, first_start_idx);
       last_end_idx = MAX (end_idx, last_end_idx);
+      i++;
     }
 
   /* Prepend any missing segment */
