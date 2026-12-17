@@ -1022,7 +1022,7 @@ gtk_gesture_get_sequence_state (GtkGesture       *gesture,
  * Returns: %TRUE if @sequence is handled by @gesture,
  *   and the state is changed successfully
  *
- * Deprecated: 4.10. Use [method@Gtk.Gesture.set_state]
+ * Deprecated: 4.10: Use [method@Gtk.Gesture.set_state]
  */
 gboolean
 gtk_gesture_set_sequence_state (GtkGesture            *gesture,
