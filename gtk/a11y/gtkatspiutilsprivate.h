@@ -37,6 +37,9 @@ gtk_at_spi_register_object (GDBusConnection             *connection,
 AtspiRole
 gtk_atspi_role_for_context (GtkATContext *context);
 
+gboolean
+gtk_atspi_is_multi_line (GtkATContext *context);
+
 GVariant *
 gtk_at_spi_null_ref (void);
 

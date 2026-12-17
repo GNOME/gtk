@@ -440,6 +440,31 @@ gtk_accessible_role_to_atspi_role (GtkAccessibleRole role)
 }
 
 /*<private>
+ * gtk_atspi_is_multi_line:
+ * @context: a `GtkATContext`
+ *
+ * Checks whether the accessible of @context is a multi-line text
+ * region, using the "multiline" accessible property. Single-line
+ * is the default for text boxes.
+ *
+ * Returns: %TRUE if the accessible is multi-line
+ */
+gboolean
+gtk_atspi_is_multi_line (GtkATContext *context)
+{
+  if (gtk_at_context_has_accessible_property (context, GTK_ACCESSIBLE_PROPERTY_MULTI_LINE))
+    {
+      GtkAccessibleValue *value;
+
+      value = gtk_at_context_get_accessible_property (context, GTK_ACCESSIBLE_PROPERTY_MULTI_LINE);
+
+      return gtk_boolean_accessible_value_get (value);
+    }
+
+  return FALSE;
+}
+
+/*<private>
  * gtk_atspi_role_for_context:
  * @context: a `GtkATContext`
  *
@@ -460,6 +485,13 @@ gtk_atspi_role_for_context (GtkATContext *context)
     {
       if (gtk_accessible_is_password_text (accessible))
         return ATSPI_ROLE_PASSWORD_TEXT;
+
+      /* AT-SPI has separate roles for single-line input fields and
+       * multi-line text regions; the "multiline" accessible property
+       * distinguishes them, and it defaults to single-line
+       */
+      if (!gtk_atspi_is_multi_line (context))
+        return ATSPI_ROLE_ENTRY;
     }
   /* ARIA does not have a "scroll area" role */
   if (GTK_IS_SCROLLED_WINDOW (accessible))

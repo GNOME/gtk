@@ -193,14 +193,8 @@ collect_states (GtkAtSpiContext    *self,
         set_atspi_state (&states, ATSPI_STATE_MODAL);
     }
 
-  if (gtk_at_context_has_accessible_property (ctx, GTK_ACCESSIBLE_PROPERTY_MULTI_LINE))
-    {
-      value = gtk_at_context_get_accessible_property (ctx, GTK_ACCESSIBLE_PROPERTY_MULTI_LINE);
-      if (gtk_boolean_accessible_value_get (value))
-        set_atspi_state (&states, ATSPI_STATE_MULTI_LINE);
-      else
-        set_atspi_state (&states, ATSPI_STATE_SINGLE_LINE);
-    }
+  if (gtk_atspi_is_multi_line (ctx))
+    set_atspi_state (&states, ATSPI_STATE_MULTI_LINE);
   else
     set_atspi_state (&states, ATSPI_STATE_SINGLE_LINE);
 
