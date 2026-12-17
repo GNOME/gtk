@@ -1096,40 +1096,41 @@ text_input_preedit_hint (void                                *data,
       else
         {
           unsigned int hint_flags;
+          int segment_start, segment_end;
+
+          segment_start = segment->start_idx;
+          segment_end = segment->end_idx;
 
           hint_flags = segment->hint_flags;
           segment->hint_flags |= (1 << hint);
+          segment->start_idx = MAX (segment->start_idx, start_idx);
+          segment->end_idx = MIN (segment->end_idx, end_idx);
 
-          if (end_idx < segment->end_idx)
+          if (end_idx < segment_end)
             {
               /* Partition at the end */
               new_segment.start_idx = end_idx;
-              new_segment.end_idx = segment->end_idx;
+              new_segment.end_idx = segment_end;
               new_segment.hint_flags = hint_flags;
-              segment->end_idx = end_idx;
               g_array_insert_val (context->pending_preedit.style_hints, i + 1, new_segment);
-              segment = &g_array_index (context->pending_preedit.style_hints,
-                                        GtkIMContextPreeditSegment, i);
               ++increment;
             }
 
-          if (start_idx > segment->start_idx)
+          if (start_idx > segment_start)
             {
               /* Partition at the beginning */
-              new_segment.start_idx = segment->start_idx;
+              new_segment.start_idx = segment_start;
               new_segment.end_idx = start_idx;
               new_segment.hint_flags = hint_flags;
-              segment->start_idx = start_idx;
               g_array_insert_val (context->pending_preedit.style_hints, i, new_segment);
-              segment = &g_array_index (context->pending_preedit.style_hints,
-                                        GtkIMContextPreeditSegment, i);
               ++increment;
             }
-            i += increment;
+
+          i += increment;
         }
 
-      first_start_idx = MIN (segment->start_idx, first_start_idx);
-      last_end_idx = segment->end_idx;
+      first_start_idx = MIN (start_idx, first_start_idx);
+      last_end_idx = MAX (end_idx, last_end_idx);
     }
 
   /* Prepend any missing segment */
