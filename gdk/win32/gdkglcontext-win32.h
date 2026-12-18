@@ -63,6 +63,14 @@ struct _GdkWin32GLContextClass
   GdkGLContextClass parent_class;
 };
 
+struct _GdkGLContextFrameWin32Items
+{
+  ID3D11Device5 *d3d11_device;
+  ID3D11DeviceContext4 *d3d11_device_ctx;
+  ID3D11Fence *d3d11_fence;
+  unsigned __int64 target_value;
+};
+
 ATOM            gdk_win32_gl_context_get_class          (void);
 
 /* WGL */
