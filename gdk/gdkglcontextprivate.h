@@ -70,6 +70,7 @@ typedef enum {
 #define GDK_GL_MAX_TRACKED_BUFFERS 4
 
 typedef struct _GdkGLContextFrame GdkGLContextFrame;
+typedef struct _GdkGLContextFrameWin32Items GdkGLContextFrameWin32Items;
 
 struct _GdkGLContextFrame
 {
@@ -78,6 +79,7 @@ struct _GdkGLContextFrame
   GSource *completion_source;
   GLsync completion_sync;
   int completion_fd;
+  GdkGLContextFrameWin32Items *completion_win32_items;
 
 #ifdef GDK_WINDOWING_WIN32
   ID3D11Device5 *d3d11_device;
