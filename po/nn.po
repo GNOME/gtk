@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: gtk+ 3.x\n"
 "Report-Msgid-Bugs-To: https://gitlab.gnome.org/GNOME/gtk/-/issues/\n"
-"POT-Creation-Date: 2026-10-01 12:32+0000\n"
+"POT-Creation-Date: 2026-12-13 11:51+0000\n"
 "PO-Revision-Date: 2026-10-10 16:00+0200\n"
 "Last-Translator: Roy-Magne Mo <rmo@sunnmore.net>\n"
 "Language-Team: Norwegian Nynorsk <i18n-nn@lister.ping.uio.no>\n"
@@ -28,8 +28,8 @@ msgstr ""
 
 #: gdk/android/gdkandroidclipboard.c:624 gdk/macos/gdkmacospasteboard.c:161
 #: gdk/wayland/gdkclipboard-wayland.c:251 gdk/wayland/gdkdrop-wayland.c:205
-#: gdk/wayland/gdkprimary-wayland.c:352 gdk/win32/gdkdrop-win32.c:1017
-#: gdk/win32/gdkdrop-win32.c:1066 gdk/x11/gdkclipboard-x11.c:802
+#: gdk/wayland/gdkprimary-wayland.c:352 gdk/win32/gdkdrop-win32.c:1018
+#: gdk/win32/gdkdrop-win32.c:1067 gdk/x11/gdkclipboard-x11.c:802
 #: gdk/x11/gdkdrop-x11.c:237
 msgid "No compatible transfer format found"
 msgstr "Ikkje noko kompatibelt overføringsformat funne"
@@ -64,12 +64,12 @@ msgstr "cicp: Overføringsfunksjon %u ikkje støtta"
 #: gdk/gdkcolorstate.c:1099
 #, c-format
 msgid "cicp: Color primaries %u not supported"
-msgstr "cicp: Color primaries %u ikkje støtta"
+msgstr "cicp: Primærfargane %u er ikkje støtta"
 
 #: gdk/gdkcolorstate.c:1126
 #, c-format
 msgid "cicp: Matrix coefficients %u, %s not supported"
-msgstr "cicp: Matrixkoeffisientar %u, %s ikkje støtta"
+msgstr "cicp: Matrisekoeffisientar %u, %s ikkje støtta"
 
 #: gdk/gdkcontentprovider.c:106 gdk/gdkcontentproviderimpl.c:295
 #: gdk/gdkcontentproviderimpl.c:505
@@ -82,60 +82,60 @@ msgstr "Kan ikkje gje innhald som «%s»"
 msgid "Cannot provide contents as %s"
 msgstr "Kan ikkje gje innhald som %s"
 
-#: gdk/gdkdisplay.c:179 gdk/gdkglcontext.c:474
+#: gdk/gdkdisplay.c:181 gdk/gdkglcontext.c:496
 msgid "The current backend does not support OpenGL"
 msgstr "Den noverande backend støttar ikkje OpenGL"
 
-#: gdk/gdkdisplay.c:1024 gdk/gdkvulkancontext.c:1954
+#: gdk/gdkdisplay.c:1046 gdk/gdkvulkancontext.c:2369
 msgid "Vulkan support disabled via GDK_DISABLE"
 msgstr "Vulkan-støtte slått av via GDK_DISABLE"
 
-#: gdk/gdkdisplay.c:1074
+#: gdk/gdkdisplay.c:1096
 msgid "OpenGL support disabled via GDK_DISABLE"
 msgstr "OpenGL-støtte slått av via GDK_DISABLE"
 
 #
-#: gdk/gdkdisplay.c:1386
+#: gdk/gdkdisplay.c:1424
 msgid "No EGL configuration available"
 msgstr "Ingen EGL-oppsett tilgjengeleg"
 
-#: gdk/gdkdisplay.c:1394
+#: gdk/gdkdisplay.c:1432
 msgid "Failed to get EGL configurations"
 msgstr "Mislukka med å henta EGL-oppsett"
 
-#: gdk/gdkdisplay.c:1424
+#: gdk/gdkdisplay.c:1462
 msgid "No EGL configuration with required features found"
-msgstr "No EGL-oppsett med påkravde eigenskapar funne"
+msgstr "Fann ingen EGL-oppsett med påkravde eigenskapar"
 
-#: gdk/gdkdisplay.c:1431
+#: gdk/gdkdisplay.c:1469
 msgid "No perfect EGL configuration found"
 msgstr "Ingen fullstendig EGL-oppsett funne"
 
-#: gdk/gdkdisplay.c:1473
+#: gdk/gdkdisplay.c:1511
 #, c-format
 msgid "EGL implementation is missing extension %s"
 msgid_plural "EGL implementation is missing %2$d extensions: %1$s"
 msgstr[0] "EGL-implementasjonen manglar utviding %s"
 msgstr[1] "EGL-implementasjonen manglar %2$d-utvidingar: %1$s"
 
-#: gdk/gdkdisplay.c:1522
+#: gdk/gdkdisplay.c:1560
 msgid "libEGL not available in this sandbox"
 msgstr "libEGL ikkje tilgjengeleg i denne sandboxen"
 
 #
-#: gdk/gdkdisplay.c:1523
+#: gdk/gdkdisplay.c:1561
 msgid "libEGL not available"
 msgstr "libEGL ikkje tilgjengeleg"
 
-#: gdk/gdkdisplay.c:1533
+#: gdk/gdkdisplay.c:1571
 msgid "Failed to create EGL display"
 msgstr "Mislukka med å laga EGL-skjermbilet"
 
-#: gdk/gdkdisplay.c:1542
+#: gdk/gdkdisplay.c:1580
 msgid "Could not initialize EGL display"
 msgstr "Klarte ikkje starta EGL-skjermbiletet"
 
-#: gdk/gdkdisplay.c:1552
+#: gdk/gdkdisplay.c:1590
 #, c-format
 msgid "EGL version %d.%d is too old. GTK requires %d.%d"
 msgstr "EGL-versjon %d.%d er for gammal. GTK krev %d.%d"
@@ -148,24 +148,24 @@ msgstr "Dra og slepp frå andre program er ikkje støtta."
 msgid "No compatible formats to transfer contents."
 msgstr "Ingen kompatible format for overføring av innhald."
 
-#: gdk/gdkglcontext.c:434 gdk/x11/gdkglcontext-glx.c:654
+#: gdk/gdkglcontext.c:456 gdk/x11/gdkglcontext-glx.c:656
 msgid "No GL API allowed."
 msgstr "Ingen GL API tillaten."
 
-#: gdk/gdkglcontext.c:457 gdk/win32/gdkglcontext-win32-wgl.c:654
-#: gdk/win32/gdkglcontext-win32-wgl.c:777 gdk/x11/gdkglcontext-glx.c:700
+#: gdk/gdkglcontext.c:479 gdk/win32/gdkglcontext-win32-wgl.c:656
+#: gdk/win32/gdkglcontext-win32-wgl.c:779 gdk/x11/gdkglcontext-glx.c:702
 msgid "Unable to create a GL context"
 msgstr "Ute av stand til å laga ein GL-kontekst"
 
-#: gdk/gdkglcontext.c:1446
+#: gdk/gdkglcontext.c:1737
 msgid "OpenGL ES API disabled via GDK_DISABLE"
 msgstr "OpenGL ES API slått av via GDK_DISABLE"
 
-#: gdk/gdkglcontext.c:1458
+#: gdk/gdkglcontext.c:1749
 msgid "OpenGL API disabled via GDK_DISABLE"
 msgstr "OpenGL API slått av via GDK_DISABLE"
 
-#: gdk/gdkglcontext.c:1469
+#: gdk/gdkglcontext.c:1760
 #, c-format
 msgid "Application does not support %s API"
 msgstr "Programmet støttar ikkje %s API"
@@ -173,12 +173,12 @@ msgstr "Programmet støttar ikkje %s API"
 #. translators: This is about OpenGL backend names, like
 #. * "Trying to use X11 GLX, but EGL is already in use"
 #.
-#: gdk/gdkglcontext.c:2270
+#: gdk/gdkglcontext.c:2561
 #, c-format
 msgid "Trying to use %s, but %s is already in use"
 msgstr "Prøver å bruka %s, men %s er allereie i bruk"
 
-#: gdk/gdkglcontext.c:2281
+#: gdk/gdkglcontext.c:2572
 #, c-format
 msgid "Trying to use %s, but it is disabled via GDK_DISABLE"
 msgstr "Prøver å bruka %s, men det er slått av via GDK_DISABLE"
@@ -576,8 +576,8 @@ msgstr "Feil under tolking av JPEG-biletefil (%s)"
 msgid "Unsupported JPEG colorspace (%d)"
 msgstr "Støttar ikkje JPEG-fargerom (%d)"
 
-#: gdk/loaders/gdkjpeg.c:194 gdk/loaders/gdkpng.c:467 gdk/loaders/gdktiff.c:398
-#: gdk/loaders/gdktiff.c:515
+#: gdk/loaders/gdkjpeg.c:194 gdk/loaders/gdkpng.c:502 gdk/loaders/gdktiff.c:396
+#: gdk/loaders/gdktiff.c:513
 #, c-format
 msgid "Not enough memory for image size %ux%u"
 msgstr "Ikkje nok minne for biletstorleik %ux%u"
@@ -587,31 +587,36 @@ msgstr "Ikkje nok minne for biletstorleik %ux%u"
 msgid "Error reading png (%s)"
 msgstr "Feil ved lesing av png (%s)"
 
-#: gdk/loaders/gdkpng.c:390
+#: gdk/loaders/gdkpng.c:202 gdk/loaders/gdkpng.c:227
+#, c-format
+msgid "cICP matrix coefficients must be 0 but are %u"
+msgstr "cICP-matrisekoeffisientane må vere 0, men er %u"
+
+#: gdk/loaders/gdkpng.c:425
 #, c-format
 msgid "Unsupported depth %u in png image"
 msgstr "Ustøtta djupne %u i png-biletet"
 
-#: gdk/loaders/gdkpng.c:440
+#: gdk/loaders/gdkpng.c:475
 #, c-format
 msgid "Unsupported color type %u in png image"
 msgstr "Støttar ikkje fargetype %u i png-biletet"
 
-#: gdk/loaders/gdkpng.c:452
+#: gdk/loaders/gdkpng.c:487
 #, c-format
 msgid "Image stride too large for image size %ux%u"
 msgstr "Biletsteg for stort for bilettstorleik %ux%u"
 
-#: gdk/loaders/gdktiff.c:406
+#: gdk/loaders/gdktiff.c:404
 msgid "Failed to load RGB data from TIFF file"
 msgstr "Klarte ikkje lasta RGB-data frå TIFF-fila"
 
 #
-#: gdk/loaders/gdktiff.c:448
+#: gdk/loaders/gdktiff.c:446
 msgid "Could not load TIFF data"
 msgstr "Klarte ikkje lasta inn TIFF-data"
 
-#: gdk/loaders/gdktiff.c:529
+#: gdk/loaders/gdktiff.c:527
 #, c-format
 msgid "Reading data failed at row %d"
 msgstr "Lesing av data mislukkast ved rad %d"
@@ -722,63 +727,63 @@ msgid "Cannot get clipboard data. GetClipboardData() failed: 0x%lx."
 msgstr ""
 "Kan ikkje hente data frå utklippstavla. GetClipboardData() mislukkast: 0x%lx."
 
-#: gdk/win32/gdkdrop-win32.c:948
+#: gdk/win32/gdkdrop-win32.c:949
 #, c-format
 msgid "Cannot get DnD data. GlobalLock(0x%p) failed: 0x%lx."
 msgstr "Får ikkje DnD-data. GlobalLock(0x%p) feila: 0x%lx."
 
-#: gdk/win32/gdkdrop-win32.c:957
+#: gdk/win32/gdkdrop-win32.c:958
 #, c-format
 msgid "Cannot get DnD data. GlobalSize(0x%p) failed: 0x%lx."
 msgstr "Kan ikkje henta DnD-data. GlobalSize(0x%p) feila: 0x%lx."
 
-#: gdk/win32/gdkdrop-win32.c:968
+#: gdk/win32/gdkdrop-win32.c:969
 #, c-format
 msgid "Cannot get DnD data. Failed to allocate %s bytes to store the data."
 msgstr ""
 "Klarar ikkje henta DnD-data. Klarte ikkje reservere %s byte for å lagra data."
 
-#: gdk/win32/gdkdrop-win32.c:1038
+#: gdk/win32/gdkdrop-win32.c:1039
 #, c-format
 msgid "GDK surface 0x%p is not registered as a drop target"
 msgstr "GDK-overflata 0x%p er ikkje registrert som eit sleppunkt"
 
-#: gdk/win32/gdkdrop-win32.c:1046
+#: gdk/win32/gdkdrop-win32.c:1047
 #, c-format
 msgid "Target context record 0x%p has no data object"
 msgstr "Target context record 0x%p har ikkje dataobjekt"
 
-#: gdk/win32/gdkdrop-win32.c:1086
+#: gdk/win32/gdkdrop-win32.c:1087
 #, c-format
 msgid "IDataObject_GetData (0x%x) failed, returning 0x%lx"
 msgstr "IDataObject_GetData (0x%x) mislukkast, returnerer 0x%lx"
 
-#: gdk/win32/gdkdrop-win32.c:1125
+#: gdk/win32/gdkdrop-win32.c:1126
 #, c-format
 msgid "Failed to transmute DnD data W32 format 0x%x to %p (%s)"
 msgstr "Mislukka med å gjera om DnD-data W32-format 0x%x til %p (%s)"
 
 #
-#: gdk/win32/gdkglcontext-win32-wgl.c:584
+#: gdk/win32/gdkglcontext-win32-wgl.c:586
 msgid "No GL implementation is available"
 msgstr "Ingen GL-implementering er tilgjengeleg"
 
-#: gdk/win32/gdkglcontext-win32-wgl.c:668
+#: gdk/win32/gdkglcontext-win32-wgl.c:670
 #, c-format
 msgid "WGL version %d.%d is too low, need at least %d.%d"
 msgstr "WGL-versjon %d.%d er for låg, treng minst %d.%d"
 
-#: gdk/win32/gdkglcontext-win32-wgl.c:687
+#: gdk/win32/gdkglcontext-win32-wgl.c:689
 #, c-format
 msgid "GL implementation cannot share GL contexts"
 msgstr "GL-implementasjon kan ikkje deila GL-kontekstar"
 
-#: gdk/win32/gdkglcontext-win32-wgl.c:846
+#: gdk/win32/gdkglcontext-win32-wgl.c:848
 #, c-format
 msgid "Unsupported pixel format %d set on Window"
 msgstr "Ustøtta pikselformat %d sett på Window"
 
-#: gdk/win32/gdkglcontext-win32-wgl.c:855
+#: gdk/win32/gdkglcontext-win32-wgl.c:857
 msgid "No available configurations for the given pixel format"
 msgstr "Inga tilgjengelege oppsett for det gitte pikselformatet"
 
@@ -824,7 +829,7 @@ msgstr "Startar «%s»"
 #: gdk/x11/gdkapplaunchcontext-x11.c:307
 #, c-format
 msgid "Opening “%s”"
-msgstr "Opnar \"%s"
+msgstr "Opnar «%s»"
 
 #: gdk/x11/gdkapplaunchcontext-x11.c:312
 #, c-format
@@ -843,15 +848,15 @@ msgstr ""
 "Kan ikkje lagre utklippstavla. Ingen handsamar for utklippstavla er i bruk."
 
 #
-#: gdk/x11/gdkglcontext-glx.c:820
+#: gdk/x11/gdkglcontext-glx.c:822
 msgid "No GLX configurations available"
 msgstr "GLX-oppsett tilgjengeleg"
 
-#: gdk/x11/gdkglcontext-glx.c:907
+#: gdk/x11/gdkglcontext-glx.c:909
 msgid "No GLX configuration with required features found"
 msgstr "Fann ikkje noko GLX-oppsett med dei nødvendige eigenskapane"
 
-#: gdk/x11/gdkglcontext-glx.c:983
+#: gdk/x11/gdkglcontext-glx.c:985
 msgid "GLX is not supported"
 msgstr "GLX er ikkje støtta"
 
@@ -882,7 +887,7 @@ msgstr "Ugyldige format i samansett tekstkonvertering."
 msgid "Unsupported encoding “%s”"
 msgstr "Ustøtta koding «%s»"
 
-#: gsk/gpu/gskgldevice.c:215
+#: gsk/gpu/gskgldevice.c:228
 #, c-format
 msgid "OpenGL ES 3.0 is not supported by this renderer."
 msgstr "OpenGL ES 3.0 er ikkje støtta av denne renderaren."
@@ -891,7 +896,7 @@ msgstr "OpenGL ES 3.0 er ikkje støtta av denne renderaren."
 msgid "OpenGL 3.3 required"
 msgstr "treng OpenGL 3.3"
 
-#: gsk/gpu/gskvulkanrenderer.c:164
+#: gsk/gpu/gskvulkanrenderer.c:163
 msgid "Vulkan support disabled during GTK build"
 msgstr "Vulkan-støtte slått av under GTK-bygging"
 
@@ -1036,18 +1041,18 @@ msgstr "Vel Program"
 #: gtk/deprecated/gtkappchooserdialog.c:228
 #, c-format
 msgid "Opening “%s”."
-msgstr "Opening \"%s\"."
+msgstr "Opnar «%s»."
 
 #: gtk/deprecated/gtkappchooserdialog.c:229
 #, c-format
 msgid "No applications found for “%s”"
-msgstr "Ingen program funne for \"%s"
+msgstr "Fann ingen program for «%s»"
 
 #. Translators: %s is a file type description
 #: gtk/deprecated/gtkappchooserdialog.c:234
 #, c-format
 msgid "Opening “%s” files."
-msgstr "Opnar \"%s\" filer."
+msgstr "Opnar «%s»-filer."
 
 #: gtk/deprecated/gtkappchooserdialog.c:236
 #, c-format
@@ -1061,14 +1066,14 @@ msgstr "Mislukka med å starte GNOME Software"
 #
 #. Translators: Label for a search button and entry, should be translated as a verb
 #: gtk/deprecated/gtkappchooserdialog.c:477 gtk/gtkfilechooserdialog.c:477
-#: gtk/ui/gtkfilechooserwidget.ui:123
+#: gtk/ui/gtkfilechooserwidget.ui:122
 msgid "Search"
 msgstr "Søk"
 
 #: gtk/deprecated/gtkappchooserwidget.c:302
 #, c-format
 msgid "No apps found for “%s”."
-msgstr "Ingen appar funne for \"%s\"."
+msgstr "Fann ingen appar for «%s»."
 
 #
 #: gtk/deprecated/gtkappchooserwidget.c:788
@@ -1151,7 +1156,7 @@ msgid "Pick a Font"
 msgstr "Vel ein skrifttype"
 
 #: gtk/deprecated/gtkfontbutton.c:600 gtk/gtkfilechooserwidget.c:3847
-#: gtk/gtkfontdialogbutton.c:128 gtk/inspector/visual.ui:360
+#: gtk/gtkfontdialogbutton.c:128 gtk/inspector/visual.ui:359
 msgid "Font"
 msgstr "Skrifttype"
 
@@ -1161,11 +1166,11 @@ msgctxt "font"
 msgid "None"
 msgstr "Ingenting"
 
-#: gtk/deprecated/gtklockbutton.c:307 gtk/ui/gtklockbutton.ui:20
+#: gtk/deprecated/gtklockbutton.c:307 gtk/ui/gtklockbutton.ui:19
 msgid "Lock"
 msgstr "Lås"
 
-#: gtk/deprecated/gtklockbutton.c:320 gtk/ui/gtklockbutton.ui:26
+#: gtk/deprecated/gtklockbutton.c:320 gtk/ui/gtklockbutton.ui:25
 msgid "Unlock"
 msgstr "Lås opp"
 
@@ -1220,8 +1225,8 @@ msgid "%d %%"
 msgstr "%d %%"
 
 #
-#: gtk/gtkaboutdialog.c:127 gtk/ui/gtkaboutdialog.ui:173
-#: gtk/ui/gtkaboutdialog.ui:192
+#: gtk/gtkaboutdialog.c:127 gtk/ui/gtkaboutdialog.ui:172
+#: gtk/ui/gtkaboutdialog.ui:191
 msgid "License"
 msgstr "Lisens"
 
@@ -1302,7 +1307,7 @@ msgstr "BSD Nullklausulslisensen"
 msgid "Website"
 msgstr "Nettstad"
 
-#: gtk/gtkaboutdialog.c:1071 gtk/ui/gtkapplication-quartz.ui:6
+#: gtk/gtkaboutdialog.c:1071 gtk/ui/gtkapplication-quartz.ui:5
 #, c-format
 msgid "About %s"
 msgstr "Om %s"
@@ -1854,7 +1859,7 @@ msgid "terminal"
 msgstr "terminal"
 
 #: gtk/gtkalertdialog.c:666 gtk/print/gtkcustompaperunixdialog.c:322
-#: gtk/gtkmessagedialog.c:171 gtk/ui/gtkassistant.ui:40
+#: gtk/gtkmessagedialog.c:171 gtk/ui/gtkassistant.ui:39
 msgid "_Close"
 msgstr "_Lukk"
 
@@ -2306,17 +2311,17 @@ msgstr "Høg_re:"
 msgid "Paper Margins"
 msgstr "Margar for papir"
 
-#: gtk/gtkeditablelabel.c:170 gtk/ui/gtkapplication-quartz.ui:50
+#: gtk/gtkeditablelabel.c:170 gtk/ui/gtkapplication-quartz.ui:49
 msgid "_Edit"
 msgstr "_Endra"
 
 #: gtk/gtkeditablelabel.c:171 gtk/gtklabel.c:5896 gtk/gtktext.c:6387
-#: gtk/gtktextview.c:9264
+#: gtk/gtktextview.c:9286
 msgid "_Copy"
 msgstr "_Kopier"
 
-#: gtk/gtkeditablelabel.c:342 gtk/gtklabel.c:5956 gtk/gtktext.c:2867
-#: gtk/gtktextview.c:9342
+#: gtk/gtkeditablelabel.c:342 gtk/gtklabel.c:5956 gtk/gtktext.c:2865
+#: gtk/gtktextview.c:9364
 msgid "Context menu"
 msgstr "Kontekstmeny"
 
@@ -2394,9 +2399,9 @@ msgstr "Ei fil med det namnet finst allereie"
 #: gtk/gtkmessagedialog.c:184 gtk/gtkmountoperation.c:607
 #: gtk/print/gtkpagesetupunixdialog.c:285 gtk/print/gtkprintbackend.c:656
 #: gtk/print/gtkprintunixdialog.c:671 gtk/print/gtkprintunixdialog.c:828
-#: gtk/gtkwindow.c:6462 gtk/ui/gtkappchooserdialog.ui:51
-#: gtk/ui/gtkassistant.ui:52 gtk/ui/gtkcolorchooserdialog.ui:44
-#: gtk/ui/gtkfontchooserdialog.ui:29
+#: gtk/gtkwindow.c:6462 gtk/ui/gtkappchooserdialog.ui:50
+#: gtk/ui/gtkassistant.ui:51 gtk/ui/gtkcolorchooserdialog.ui:35
+#: gtk/ui/gtkfontchooserdialog.ui:28
 msgid "_Cancel"
 msgstr "_Avbryt"
 
@@ -2416,7 +2421,7 @@ msgid "The session bus is not available"
 msgstr "Økta-bussen er ikkje tilgjengeleg"
 
 #
-#: gtk/gtkfilechoosernativequartz.c:349 gtk/ui/gtkfilechooserwidget.ui:299
+#: gtk/gtkfilechoosernativequartz.c:349 gtk/ui/gtkfilechooserwidget.ui:298
 msgid "Select which types of files are shown"
 msgstr "Vel kva filtypar som skal vert viste"
 
@@ -2495,7 +2500,7 @@ msgid "If you delete an item, it will be permanently lost."
 msgstr "Dersom du slettar eit element, vil det verte permanent borte."
 
 #: gtk/gtkfilechooserwidget.c:1251 gtk/gtkfilechooserwidget.c:1850
-#: gtk/gtklabel.c:5898 gtk/gtktext.c:6395 gtk/gtktextview.c:9272
+#: gtk/gtklabel.c:5898 gtk/gtktext.c:6395 gtk/gtktextview.c:9294
 msgid "_Delete"
 msgstr "_Slett"
 
@@ -2509,7 +2514,7 @@ msgstr "Fila kunne ikkje døypast om"
 msgid "Could not select file"
 msgstr "Klarte ikkje velja fil"
 
-#: gtk/gtkfilechooserwidget.c:1761 gtk/ui/gtkfilechooserwidget.ui:66
+#: gtk/gtkfilechooserwidget.c:1761 gtk/ui/gtkfilechooserwidget.ui:65
 msgid "Grid View"
 msgstr "Rutenettvising"
 
@@ -2537,7 +2542,7 @@ msgstr "L_egg til bokmerke"
 
 #
 #: gtk/gtkfilechooserwidget.c:1846 gtk/gtkplacessidebar.c:2314
-#: gtk/gtkplacessidebar.c:3272 gtk/ui/gtkfilechooserwidget.ui:417
+#: gtk/gtkplacessidebar.c:3272 gtk/ui/gtkfilechooserwidget.ui:416
 msgid "_Rename"
 msgstr "_Gje nytt namn"
 
@@ -2565,8 +2570,8 @@ msgstr "Heim"
 
 #
 #. this is the header for the location column in the print dialog
-#: gtk/gtkfilechooserwidget.c:2226 gtk/gtkfilechooserwidget.c:7449
-#: gtk/inspector/css-node-tree.ui:76 gtk/print/ui/gtkprintunixdialog.ui:111
+#: gtk/gtkfilechooserwidget.c:2226 gtk/gtkfilechooserwidget.c:7432
+#: gtk/inspector/css-node-tree.ui:76 gtk/print/ui/gtkprintunixdialog.ui:108
 msgid "Location"
 msgstr "Plassering"
 
@@ -2590,7 +2595,7 @@ msgid "Enter location or URL"
 msgstr "Skriv inn plassering eller URL"
 
 #: gtk/gtkfilechooserwidget.c:3476 gtk/gtkfilechooserwidget.c:5808
-#: gtk/gtkfilechooserwidget.c:7471
+#: gtk/gtkfilechooserwidget.c:7454
 msgid "Modified"
 msgstr "Endra"
 
@@ -2706,33 +2711,33 @@ msgstr "Klarte ikkje senda søkjeførespurnaden"
 msgid "Accessed"
 msgstr "Brukt"
 
-#: gtk/gtkfilechooserwidget.c:7427
+#: gtk/gtkfilechooserwidget.c:7410
 msgid "_Size"
 msgstr "_Størrelse"
 
-#: gtk/gtkfilechooserwidget.c:7431
+#: gtk/gtkfilechooserwidget.c:7414
 msgid "T_ype"
 msgstr "_Skriv inn"
 
-#: gtk/gtkfilechooserwidget.c:7435
+#: gtk/gtkfilechooserwidget.c:7418
 msgid "_Time"
 msgstr "_Tid"
 
-#: gtk/gtkfilechooserwidget.c:7441 gtk/gtkplacessidebar.c:2308
-#: gtk/inspector/a11y.ui:43 gtk/inspector/actions.ui:18
-#: gtk/inspector/css-node-tree.ui:22 gtk/inspector/prop-list.ui:24
-#: gtk/ui/gtkfilechooserwidget.ui:394 gtk/print/ui/gtkprintunixdialog.ui:80
+#: gtk/gtkfilechooserwidget.c:7424 gtk/gtkplacessidebar.c:2308
+#: gtk/inspector/a11y.ui:42 gtk/inspector/actions.ui:17
+#: gtk/inspector/css-node-tree.ui:22 gtk/inspector/prop-list.ui:23
+#: gtk/ui/gtkfilechooserwidget.ui:393 gtk/print/ui/gtkprintunixdialog.ui:78
 msgid "Name"
 msgstr "Namn"
 
-#: gtk/gtkfilechooserwidget.c:7458 gtk/inspector/resource-list.ui:98
-#: gtk/ui/gtkfontchooserwidget.ui:228 gtk/ui/gtkfontchooserwidget.ui:394
-#: tools/gtk-rendernode-tool-convert.c:97
+#: gtk/gtkfilechooserwidget.c:7441 gtk/inspector/resource-list.ui:97
+#: gtk/ui/gtkfontchooserwidget.ui:226 gtk/ui/gtkfontchooserwidget.ui:392
+#: tools/filters/load-icon.c:107
 msgid "Size"
 msgstr "Storleik"
 
-#: gtk/gtkfilechooserwidget.c:7464 gtk/inspector/misc-info.ui:57
-#: gtk/inspector/prop-list.ui:35 gtk/inspector/statistics.ui:36
+#: gtk/gtkfilechooserwidget.c:7447 gtk/inspector/misc-info.ui:56
+#: gtk/inspector/prop-list.ui:34 gtk/inspector/statistics.ui:36
 msgid "Type"
 msgstr "Type"
 
@@ -2749,8 +2754,8 @@ msgstr "Vel ei fil"
 msgid "Save a File"
 msgstr "Lagre ei fil"
 
-#: gtk/gtkfiledialog.c:899 gtk/ui/gtkappchooserdialog.ui:56
-#: gtk/ui/gtkcolorchooserdialog.ui:49 gtk/ui/gtkfontchooserdialog.ui:34
+#: gtk/gtkfiledialog.c:899 gtk/ui/gtkappchooserdialog.ui:55
+#: gtk/ui/gtkcolorchooserdialog.ui:40 gtk/ui/gtkfontchooserdialog.ui:33
 msgid "_Select"
 msgstr "_Vel"
 
@@ -2823,7 +2828,7 @@ msgid "Enable"
 msgstr "Slå på"
 
 #
-#: gtk/gtkfontchooserwidget.c:2555 gtk/inspector/visual.ui:73
+#: gtk/gtkfontchooserwidget.c:2555 gtk/inspector/visual.ui:72
 msgid "Default"
 msgstr "Standard"
 
@@ -2861,7 +2866,7 @@ msgstr "Stilvariasjonar"
 msgid "Character Variations"
 msgstr "Karaktervariasjonar"
 
-#: gtk/gtkglarea.c:326
+#: gtk/gtkglarea.c:341
 msgid "OpenGL context creation failed"
 msgstr "OpenGL-kontekstoppretting mislukkast"
 
@@ -2874,15 +2879,15 @@ msgstr "Lukk"
 msgid "Close the infobar"
 msgstr "Lukk infobeltet"
 
-#: gtk/gtklabel.c:5895 gtk/gtktext.c:6383 gtk/gtktextview.c:9260
+#: gtk/gtklabel.c:5895 gtk/gtktext.c:6383 gtk/gtktextview.c:9282
 msgid "Cu_t"
 msgstr "_Klipp ut"
 
-#: gtk/gtklabel.c:5897 gtk/gtktext.c:6391 gtk/gtktextview.c:9268
+#: gtk/gtklabel.c:5897 gtk/gtktext.c:6391 gtk/gtktextview.c:9290
 msgid "_Paste"
 msgstr "_Lim inn"
 
-#: gtk/gtklabel.c:5903 gtk/gtktext.c:6404 gtk/gtktextview.c:9293
+#: gtk/gtklabel.c:5903 gtk/gtktext.c:6404 gtk/gtktextview.c:9315
 msgid "Select _All"
 msgstr "_Vel alt"
 
@@ -2957,7 +2962,7 @@ msgctxt "media controls tooltip"
 msgid "Stop"
 msgstr "Stopp"
 
-#: gtk/gtkmediacontrols.c:420 gtk/ui/gtkmediacontrols.ui:28
+#: gtk/gtkmediacontrols.c:420 gtk/ui/gtkmediacontrols.ui:27
 msgctxt "media controls tooltip"
 msgid "Play"
 msgstr "Spel"
@@ -3110,7 +3115,7 @@ msgstr "Ikkje ei gyldig fil for sideoppsett"
 msgid "Manage Custom Sizes…"
 msgstr "Handter tilpassa storleikar …"
 
-#: gtk/print/gtkpagesetupunixdialog.c:286 gtk/ui/gtkassistant.ui:98
+#: gtk/print/gtkpagesetupunixdialog.c:286 gtk/ui/gtkassistant.ui:97
 msgid "_Apply"
 msgstr "_Bruk"
 
@@ -3142,8 +3147,8 @@ msgstr ""
 
 #
 #: gtk/print/gtkpagesetupunixdialog.c:780
-#: gtk/print/ui/gtkpagesetupunixdialog.ui:5
-#: gtk/print/ui/gtkprintunixdialog.ui:783
+#: gtk/print/ui/gtkpagesetupunixdialog.ui:4
+#: gtk/print/ui/gtkprintunixdialog.ui:778
 msgid "Page Setup"
 msgstr "Sideoppsett"
 
@@ -3249,7 +3254,7 @@ msgstr "Vis andre plasseringar"
 #: gtk/gtkplacessidebar.c:1966 gtk/gtkplacessidebar.c:2985
 #, c-format
 msgid "Unable to start “%s”"
-msgstr "Unable to start \"%s"
+msgstr "Ikkje råd å starte «%s»"
 
 #. Translators: This means that unlocking an encrypted storage
 #. * device failed. %s is the name of the device.
@@ -3276,12 +3281,12 @@ msgstr "Ute av stand til å avmontere «%s»"
 #: gtk/gtkplacessidebar.c:2702
 #, c-format
 msgid "Unable to stop “%s”"
-msgstr "Ikkje råd å stoppe \"%s"
+msgstr "Ikkje råd å stoppe «%s»"
 
 #: gtk/gtkplacessidebar.c:2731
 #, c-format
 msgid "Unable to eject “%s”"
-msgstr "Kan ikkje løyse ut \"%s"
+msgstr "Kan ikkje løyse ut «%s»"
 
 #: gtk/gtkplacessidebar.c:2760 gtk/gtkplacessidebar.c:2789
 #, c-format
@@ -3291,7 +3296,7 @@ msgstr "Ute av stand til å løyse ut %s"
 #: gtk/gtkplacessidebar.c:2937
 #, c-format
 msgid "Unable to poll “%s” for media changes"
-msgstr "Ikkje råd å spørje \"%s\" etter mediaendringar"
+msgstr "Ikkje råd å spørje «%s» etter mediaendringar"
 
 #: gtk/gtkplacessidebar.c:3157 gtk/gtkplacessidebar.c:3244
 #: gtk/gtkplacesview.c:1652
@@ -3391,7 +3396,7 @@ msgid "Unable to access location"
 msgstr "Ikkje i stand til å nå plasseringa"
 
 #. Restore from Cancel to Connect
-#: gtk/gtkplacesview.c:1217 gtk/ui/gtkplacesview.ui:237
+#: gtk/gtkplacesview.c:1217 gtk/ui/gtkplacesview.ui:236
 msgid "Con_nect"
 msgstr "_Kople til"
 
@@ -3481,8 +3486,8 @@ msgstr[1] "%s / %s tilgjengeleg"
 msgid "Disconnect"
 msgstr "Kople frå"
 
-#: gtk/gtkplacesviewrow.c:471 gtk/ui/gtkplacesviewrow.ui:53
-#: gtk/ui/gtksidebarrow.ui:54
+#: gtk/gtkplacesviewrow.c:471 gtk/ui/gtkplacesviewrow.ui:52
+#: gtk/ui/gtksidebarrow.ui:53
 msgid "Unmount"
 msgstr "Frigjer"
 
@@ -4113,7 +4118,7 @@ msgstr "PDF"
 msgid "PostScript"
 msgstr "PostScript"
 
-#: gtk/print/backends/gtkprintbackendfile.c:643 gtk/inspector/window.ui:623
+#: gtk/print/backends/gtkprintbackendfile.c:643 gtk/inspector/window.ui:622
 msgid "SVG"
 msgstr "SVG"
 
@@ -4353,7 +4358,7 @@ msgstr "Topp til botn"
 msgid "Bottom to top"
 msgstr "Botn til topp"
 
-#: gtk/gtkprintdialog.c:1767
+#: gtk/gtkprintdialog.c:1769
 msgid "Failed to create the read file descriptor"
 msgstr "Mislukka med å laga lesefila deskriptor"
 
@@ -4375,7 +4380,7 @@ msgstr "Kan ikkje finne ein gjenstand med URI «%s»"
 msgid "Unable to move the item with URI “%s” to “%s”"
 msgstr "Ute av stand til å flytta elementet med URI «%s» til «%s»"
 
-#: gtk/gtkrecentmanager.c:2324
+#: gtk/gtkrecentmanager.c:2326
 #, c-format
 msgid "No registered application with name “%s” for item with URI “%s” found"
 msgstr ""
@@ -4450,7 +4455,7 @@ msgid "Search Shortcuts"
 msgstr "Søk etter snarvegar"
 
 #. Translators: This is the window title for the shortcuts window in normal mode
-#: gtk/deprecated/gtkshortcutswindow.c:944 gtk/inspector/window.ui:603
+#: gtk/deprecated/gtkshortcutswindow.c:944 gtk/inspector/window.ui:602
 msgid "Shortcuts"
 msgstr "Snarvegar"
 
@@ -4461,13 +4466,13 @@ msgid "Search Results"
 msgstr "Søkjeresultat"
 
 #
-#: gtk/deprecated/gtkshortcutswindow.c:1047 gtk/ui/gtkemojichooser.ui:353
-#: gtk/ui/gtkfilechooserwidget.ui:253
+#: gtk/deprecated/gtkshortcutswindow.c:1047 gtk/ui/gtkemojichooser.ui:92
+#: gtk/ui/gtkfilechooserwidget.ui:252
 msgid "No Results Found"
 msgstr "Ingen resultat funne"
 
-#: gtk/deprecated/gtkshortcutswindow.c:1058 gtk/ui/gtkemojichooser.ui:363
-#: gtk/ui/gtkfilechooserwidget.ui:263 gtk/ui/gtkplacesview.ui:207
+#: gtk/deprecated/gtkshortcutswindow.c:1058 gtk/ui/gtkemojichooser.ui:102
+#: gtk/ui/gtkfilechooserwidget.ui:262 gtk/ui/gtkplacesview.ui:206
 msgid "Try a different search"
 msgstr "Prøv ei anna søking"
 
@@ -4480,7 +4485,7 @@ msgstr "Sidestolpe"
 msgid "Change di_rection"
 msgstr "_Endre retning"
 
-#: gtk/gtktext.c:6414 gtk/gtktextview.c:9298
+#: gtk/gtktext.c:6414 gtk/gtktextview.c:9320
 msgid "Insert _Emoji"
 msgstr "_Sett inn Emoji"
 
@@ -4641,11 +4646,11 @@ msgctxt "Line ending name"
 msgid "Mac OS Classic"
 msgstr "Mac OS Classic"
 
-#: gtk/gtktextview.c:9280
+#: gtk/gtktextview.c:9302
 msgid "_Undo"
 msgstr "_Angre"
 
-#: gtk/gtktextview.c:9284
+#: gtk/gtktextview.c:9306
 msgid "_Redo"
 msgstr "_Klar"
 
@@ -4693,61 +4698,61 @@ msgstr "Lukk vindauga"
 msgid "Restore"
 msgstr "Gjenopprett"
 
-#: gtk/inspector/a11y.ui:17
+#: gtk/inspector/a11y.ui:16
 msgid "Role"
 msgstr "Rolle"
 
-#: gtk/inspector/a11y.ui:71
+#: gtk/inspector/a11y.ui:70
 msgid "Description"
 msgstr "Skildring"
 
-#: gtk/inspector/a11y.ui:99 gtk/inspector/misc-info.ui:296
+#: gtk/inspector/a11y.ui:98 gtk/inspector/misc-info.ui:295
 #: tools/gtk-path-tool-info.c:132
 msgid "Bounds"
 msgstr "Grenser"
 
-#: gtk/inspector/a11y.ui:125
+#: gtk/inspector/a11y.ui:124
 msgid "Object Path"
 msgstr "Objektsti"
 
-#: gtk/inspector/a11y.ui:153
+#: gtk/inspector/a11y.ui:152
 msgid "Interface"
 msgstr "Grensesnitt"
 
-#: gtk/inspector/a11y.ui:192
+#: gtk/inspector/a11y.ui:191
 msgid "Attribute"
 msgstr "Attributt"
 
-#: gtk/inspector/a11y.ui:204 gtk/inspector/css-node-tree.ui:70
-#: gtk/inspector/prop-list.ui:57 gtk/inspector/recorder.ui:225
+#: gtk/inspector/a11y.ui:203 gtk/inspector/css-node-tree.ui:70
+#: gtk/inspector/prop-list.ui:56 gtk/inspector/recorder.ui:225
 #: gtk/inspector/recorder.ui:269 gtk/inspector/strv-editor.c:73
 msgid "Value"
 msgstr "Verdi"
 
-#: gtk/inspector/action-editor.c:136
+#: gtk/inspector/action-editor.c:148
 msgid "Activate"
 msgstr "Slå på"
 
-#: gtk/inspector/action-editor.c:148
+#: gtk/inspector/action-editor.c:160
 msgid "Set State"
 msgstr "Set tilstand"
 
-#: gtk/inspector/actions.ui:30
+#: gtk/inspector/actions.ui:29
 msgid "Enabled"
 msgstr "Slått på"
 
 #
-#: gtk/inspector/actions.ui:42
+#: gtk/inspector/actions.ui:41
 msgid "Parameter Type"
 msgstr "Parameter-type"
 
 #
-#: gtk/inspector/actions.ui:53 gtk/inspector/css-node-tree.ui:41
-#: gtk/inspector/misc-info.ui:108
+#: gtk/inspector/actions.ui:52 gtk/inspector/css-node-tree.ui:41
+#: gtk/inspector/misc-info.ui:107
 msgid "State"
 msgstr "Tilstand"
 
-#: gtk/inspector/clipboard.c:213 gtk/inspector/misc-info.ui:245
+#: gtk/inspector/clipboard.c:213 gtk/inspector/misc-info.ui:244
 msgid "Show"
 msgstr "Vis"
 
@@ -4770,15 +4775,15 @@ msgctxt "clipboard"
 msgid "remote"
 msgstr "fjern"
 
-#: gtk/inspector/clipboard.ui:30
+#: gtk/inspector/clipboard.ui:29
 msgid "Drag and hold here"
 msgstr "Dra og hald her"
 
-#: gtk/inspector/clipboard.ui:71 gtk/inspector/window.ui:690
+#: gtk/inspector/clipboard.ui:70 gtk/inspector/window.ui:689
 msgid "Clipboard"
 msgstr "Utklippstavla"
 
-#: gtk/inspector/clipboard.ui:107
+#: gtk/inspector/clipboard.ui:106
 msgid "Primary"
 msgstr "Primær"
 
@@ -4893,144 +4898,144 @@ msgctxt "Vulkan device"
 msgid "None"
 msgstr "Ingenting"
 
-#: gtk/inspector/general.ui:21
+#: gtk/inspector/general.ui:20
 msgid "Copy to clipboard as gitlab markdown"
 msgstr "Kopier til utklippstavla som gitlab markdown"
 
-#: gtk/inspector/general.ui:53
+#: gtk/inspector/general.ui:52
 msgid "Operating System"
 msgstr "Operativsystem"
 
-#: gtk/inspector/general.ui:79
+#: gtk/inspector/general.ui:78
 msgid "GTK Version"
 msgstr "GTK Versjon"
 
-#: gtk/inspector/general.ui:105
+#: gtk/inspector/general.ui:104
 msgid "GDK Backend"
 msgstr "GDK-bakgrunn"
 
-#: gtk/inspector/general.ui:131
+#: gtk/inspector/general.ui:130
 msgid "GSK Renderer"
 msgstr "GSK-rendrar"
 
-#: gtk/inspector/general.ui:157
+#: gtk/inspector/general.ui:156
 msgid "Pango Fontmap"
 msgstr "Pango fontkart"
 
-#: gtk/inspector/general.ui:183
+#: gtk/inspector/general.ui:182
 msgid "Media Backend"
 msgstr "Medie-tenar"
 
-#: gtk/inspector/general.ui:209
+#: gtk/inspector/general.ui:208
 msgid "Input Method"
 msgstr "Inndata-metode"
 
-#: gtk/inspector/general.ui:235
+#: gtk/inspector/general.ui:234
 msgid "Accessibility Backend"
 msgstr "Tilgjengelegheit-tenar"
 
-#: gtk/inspector/general.ui:261
+#: gtk/inspector/general.ui:260
 msgid "Symbol Visibility"
 msgstr "Symbolsynlegheit"
 
-#: gtk/inspector/general.ui:283
+#: gtk/inspector/general.ui:282
 msgid "Not a supported build configuration"
 msgstr "Ikkje eit støtta byggoppsett"
 
 #
-#: gtk/inspector/general.ui:311
+#: gtk/inspector/general.ui:310
 msgid "Application ID"
 msgstr "Program-ID"
 
-#: gtk/inspector/general.ui:337
+#: gtk/inspector/general.ui:336
 msgid "Resource Path"
 msgstr "Ressurssti"
 
-#: gtk/inspector/general.ui:374 gtk/ui/gtkplacesview.ui:63
+#: gtk/inspector/general.ui:373 gtk/ui/gtkplacesview.ui:62
 msgid "Prefix"
 msgstr "Prefiks"
 
-#: gtk/inspector/general.ui:401
+#: gtk/inspector/general.ui:400
 msgid "Environment"
 msgstr "Miljø"
 
-#: gtk/inspector/general.ui:504
+#: gtk/inspector/general.ui:502
 msgid "Display"
 msgstr "Skjerm"
 
-#: gtk/inspector/general.ui:531
+#: gtk/inspector/general.ui:529
 msgid "RGBA Visual"
 msgstr "RGBA-visuell"
 
-#: gtk/inspector/general.ui:561
+#: gtk/inspector/general.ui:559
 msgid "Composited"
 msgstr "Samansett"
 
-#: gtk/inspector/general.ui:586
+#: gtk/inspector/general.ui:584
 msgid "Protocols"
 msgstr "Protokollar"
 
-#: gtk/inspector/general.ui:642
+#: gtk/inspector/general.ui:640
 msgid "GL Renderer"
 msgstr "GL-teiknar"
 
-#: gtk/inspector/general.ui:671
+#: gtk/inspector/general.ui:669
 msgid "GL Vendor"
 msgstr "GL-leverandør"
 
-#: gtk/inspector/general.ui:700
+#: gtk/inspector/general.ui:698
 msgid "GL Version"
 msgstr "GL-versjon"
 
-#: gtk/inspector/general.ui:727
+#: gtk/inspector/general.ui:725
 msgid "GL Backend Vendor"
 msgstr "GL Backend-leverandør"
 
-#: gtk/inspector/general.ui:754
+#: gtk/inspector/general.ui:752
 msgid "GL Backend Version"
 msgstr "GL-tenarversjon"
 
-#: gtk/inspector/general.ui:804
+#: gtk/inspector/general.ui:802
 msgid "GL Full Version"
 msgstr "GL Full versjon"
 
-#: gtk/inspector/general.ui:833
+#: gtk/inspector/general.ui:831
 msgid "GLSL Version"
 msgstr "GLSL-versjon"
 
-#: gtk/inspector/general.ui:862
+#: gtk/inspector/general.ui:860
 msgid "GL Extensions"
 msgstr "GL-utvidingar"
 
-#: gtk/inspector/general.ui:950
+#: gtk/inspector/general.ui:947
 msgid "EGL Extensions"
 msgstr "EGL-utvidingar"
 
-#: gtk/inspector/general.ui:1037
+#: gtk/inspector/general.ui:1033
 msgid "GL Features"
 msgstr "GL-funksjonar"
 
-#: gtk/inspector/general.ui:1073
+#: gtk/inspector/general.ui:1069
 msgid "Vulkan Device"
 msgstr "Vulkan-eining"
 
-#: gtk/inspector/general.ui:1100
+#: gtk/inspector/general.ui:1096
 msgid "Vulkan API Version"
 msgstr "Vulkan API-versjon"
 
-#: gtk/inspector/general.ui:1127
+#: gtk/inspector/general.ui:1123
 msgid "Vulkan Driver Version"
 msgstr "Vulkan-drivarversjon"
 
-#: gtk/inspector/general.ui:1176
+#: gtk/inspector/general.ui:1172
 msgid "Vulkan Layers"
 msgstr "Vulkan-lag"
 
-#: gtk/inspector/general.ui:1245
+#: gtk/inspector/general.ui:1240
 msgid "Vulkan Extensions"
 msgstr "Vulkan-utvidingar"
 
-#: gtk/inspector/general.ui:1332
+#: gtk/inspector/general.ui:1326
 msgid "Vulkan Features"
 msgstr "Vulkan-funksjonar"
 
@@ -5043,7 +5048,7 @@ msgid "Label"
 msgstr "Merke"
 
 #
-#: gtk/inspector/menu.ui:31 gtk/inspector/shortcuts.ui:23
+#: gtk/inspector/menu.ui:31 gtk/inspector/shortcuts.ui:22
 msgid "Action"
 msgstr "Action"
 
@@ -5076,111 +5081,111 @@ msgstr "Høgre-til-venstre (arva)"
 msgid "—"
 msgstr "—"
 
-#: gtk/inspector/misc-info.ui:31
+#: gtk/inspector/misc-info.ui:30
 msgid "Address"
 msgstr "Adresse"
 
-#: gtk/inspector/misc-info.ui:82
+#: gtk/inspector/misc-info.ui:81
 msgid "Reference Count"
 msgstr "Referansetal"
 
-#: gtk/inspector/misc-info.ui:134
+#: gtk/inspector/misc-info.ui:133
 msgid "Direction"
 msgstr "Retning"
 
-#: gtk/inspector/misc-info.ui:160
+#: gtk/inspector/misc-info.ui:159
 msgid "Buildable ID"
 msgstr "Byggbar ID"
 
-#: gtk/inspector/misc-info.ui:186
+#: gtk/inspector/misc-info.ui:185
 msgid "Mnemonic Label"
 msgstr "Mnemonic-etikett"
 
-#: gtk/inspector/misc-info.ui:211
+#: gtk/inspector/misc-info.ui:210
 msgid "Request Mode"
 msgstr "Førespurnadsmodus"
 
-#: gtk/inspector/misc-info.ui:236
+#: gtk/inspector/misc-info.ui:235
 msgid "Measure map"
 msgstr "Mål kart"
 
-#: gtk/inspector/misc-info.ui:253
+#: gtk/inspector/misc-info.ui:252
 msgid "Expand"
 msgstr "Utvid"
 
-#: gtk/inspector/misc-info.ui:321
+#: gtk/inspector/misc-info.ui:320
 msgid "Baseline"
 msgstr "Grunnlinje"
 
-#: gtk/inspector/misc-info.ui:346
+#: gtk/inspector/misc-info.ui:345
 msgid "Surface"
 msgstr "Overflate"
 
-#: gtk/inspector/misc-info.ui:365 gtk/inspector/misc-info.ui:400
-#: gtk/inspector/misc-info.ui:435 gtk/inspector/prop-editor.c:1727
-#: gtk/inspector/window.ui:501
+#: gtk/inspector/misc-info.ui:364 gtk/inspector/misc-info.ui:399
+#: gtk/inspector/misc-info.ui:434 gtk/inspector/prop-editor.c:1735
+#: gtk/inspector/window.ui:500
 msgid "Properties"
 msgstr "Eigenskapar"
 
-#: gtk/inspector/misc-info.ui:381
+#: gtk/inspector/misc-info.ui:380
 msgid "Renderer"
 msgstr "Renderar"
 
-#: gtk/inspector/misc-info.ui:416
+#: gtk/inspector/misc-info.ui:415
 msgid "Frame Clock"
 msgstr "Ramme-ur"
 
-#: gtk/inspector/misc-info.ui:451
+#: gtk/inspector/misc-info.ui:450
 msgid "Tick Callback"
 msgstr "Tick-tilbakemelding"
 
-#: gtk/inspector/misc-info.ui:481
+#: gtk/inspector/misc-info.ui:480
 msgid "Frame Count"
 msgstr "Rammetal"
 
-#: gtk/inspector/misc-info.ui:506
+#: gtk/inspector/misc-info.ui:505
 msgid "Frame Rate"
 msgstr "Bilethastigheit"
 
-#: gtk/inspector/misc-info.ui:531 gtk/inspector/visual.ui:390
+#: gtk/inspector/misc-info.ui:530 gtk/inspector/visual.ui:389
 msgid "Scale"
 msgstr "Skala"
 
 #
-#: gtk/inspector/misc-info.ui:556
+#: gtk/inspector/misc-info.ui:555
 msgid "Color state"
 msgstr "Fargestil"
 
-#: gtk/inspector/misc-info.ui:581
+#: gtk/inspector/misc-info.ui:580
 msgid "Mapped"
 msgstr "Kartlagd"
 
-#: gtk/inspector/misc-info.ui:607
+#: gtk/inspector/misc-info.ui:606
 msgid "Realized"
 msgstr "Verkeleg"
 
-#: gtk/inspector/misc-info.ui:633
+#: gtk/inspector/misc-info.ui:632
 msgid "Is Toplevel"
 msgstr "Er øvste nivå"
 
-#: gtk/inspector/misc-info.ui:659
+#: gtk/inspector/misc-info.ui:658
 msgid "Child Visible"
 msgstr "Barn synleg"
 
-#: gtk/inspector/misc-info.ui:685
+#: gtk/inspector/misc-info.ui:684
 msgid "Intrinsic Size"
 msgstr "Innanfor storleik"
 
-#: gtk/inspector/misc-info.ui:710
+#: gtk/inspector/misc-info.ui:709
 msgid "Intrinsic Aspect Ratio"
 msgstr "Innanforforhold"
 
-#: gtk/inspector/misc-info.ui:735
+#: gtk/inspector/misc-info.ui:734
 msgid "GdkPaintable Flags"
 msgstr "GdkPaintable-flagg"
 
 #
-#: gtk/inspector/prop-editor.c:832
+#: gtk/inspector/prop-editor.c:833
 #, c-format
 msgid "Pointer: %p"
 msgstr "Peikar: %p"
@@ -5188,7 +5193,7 @@ msgstr "Peikar: %p"
 #. Translators: %s is a type name, for example
 #. * GtkPropertyExpression with value \"2.5\"
 #.
-#: gtk/inspector/prop-editor.c:957
+#: gtk/inspector/prop-editor.c:958
 #, c-format
 msgid "%s with value \"%s\""
 msgstr "%s med verdien «%s»"
@@ -5196,7 +5201,7 @@ msgstr "%s med verdien «%s»"
 #. Translators: Both %s are type names, for example
 #. * GtkPropertyExpression with type GObject
 #.
-#: gtk/inspector/prop-editor.c:968
+#: gtk/inspector/prop-editor.c:969
 #, c-format
 msgid "%s with type %s"
 msgstr "%s med type %s"
@@ -5204,7 +5209,7 @@ msgstr "%s med type %s"
 #. Translators: Both %s are type names, for example
 #. * GtkObjectExpression for GtkStringObject 0x23456789
 #.
-#: gtk/inspector/prop-editor.c:981
+#: gtk/inspector/prop-editor.c:982
 #, c-format
 msgid "%s for %s %p"
 msgstr "%s for %s %p"
@@ -5212,101 +5217,101 @@ msgstr "%s for %s %p"
 #. Translators: Both %s are type names, for example
 #. * GtkPropertyExpression with value type: gchararray
 #.
-#: gtk/inspector/prop-editor.c:1011
+#: gtk/inspector/prop-editor.c:1012
 #, c-format
 msgid "%s with value type %s"
 msgstr "%s med verditype %s"
 
-#: gtk/inspector/prop-editor.c:1421
+#: gtk/inspector/prop-editor.c:1422
 #, c-format
 msgid "Uneditable property type: %s"
 msgstr "Ikkje redigerbar eigenskapstype: %s"
 
 #
-#: gtk/inspector/prop-editor.c:1579
+#: gtk/inspector/prop-editor.c:1580
 msgctxt "column number"
 msgid "None"
 msgstr "Ingenting"
 
-#: gtk/inspector/prop-editor.c:1616
+#: gtk/inspector/prop-editor.c:1617
 msgid "Attribute:"
 msgstr "Attributt:"
 
-#: gtk/inspector/prop-editor.c:1619
+#: gtk/inspector/prop-editor.c:1620
 msgid "Model"
 msgstr "Modell"
 
 #
-#: gtk/inspector/prop-editor.c:1624
+#: gtk/inspector/prop-editor.c:1625
 msgid "Column:"
 msgstr "Kolonne:"
 
 #. Translators: %s is a type name, for example
 #. * Action from 0x2345678 (GtkApplicationWindow)
 #.
-#: gtk/inspector/prop-editor.c:1723
+#: gtk/inspector/prop-editor.c:1731
 #, c-format
 msgid "Action from: %p (%s)"
 msgstr "Handling frå: %p (%s)"
 
-#: gtk/inspector/prop-editor.c:1778
+#: gtk/inspector/prop-editor.c:1786
 msgid "Reset"
 msgstr "Tilbakestill"
 
 #
-#: gtk/inspector/prop-editor.c:1786
+#: gtk/inspector/prop-editor.c:1794
 msgctxt "GtkSettings source"
 msgid "Default"
 msgstr "Standard"
 
-#: gtk/inspector/prop-editor.c:1789
+#: gtk/inspector/prop-editor.c:1797
 msgctxt "GtkSettings source"
 msgid "Theme"
 msgstr "Tema"
 
-#: gtk/inspector/prop-editor.c:1792
+#: gtk/inspector/prop-editor.c:1800
 msgctxt "GtkSettings source"
 msgid "XSettings"
 msgstr "Xinnstillingar"
 
 #
-#: gtk/inspector/prop-editor.c:1796
+#: gtk/inspector/prop-editor.c:1804
 msgctxt "GtkSettings source"
 msgid "Application"
 msgstr "Program"
 
-#: gtk/inspector/prop-editor.c:1799
+#: gtk/inspector/prop-editor.c:1807
 msgctxt "GtkSettings source"
 msgid "Unknown"
 msgstr "Ukjend"
 
 #
-#: gtk/inspector/prop-editor.c:1802
+#: gtk/inspector/prop-editor.c:1810
 msgid "Source:"
 msgstr "Kjelde:"
 
-#: gtk/inspector/prop-editor.c:1827
+#: gtk/inspector/prop-editor.c:1835
 msgid "(construct-only)"
 msgstr "(konstruer-berre)"
 
-#: gtk/inspector/prop-editor.c:1829
+#: gtk/inspector/prop-editor.c:1837
 msgid "(not writable)"
 msgstr "(ikkje skrivbar)"
 
-#: gtk/inspector/prop-list.ui:46
+#: gtk/inspector/prop-list.ui:45
 msgid "Defined At"
 msgstr "Definert ved"
 
-#: gtk/inspector/recorder.c:2250
+#: gtk/inspector/recorder.c:2278
 #, c-format
 msgid "Saving RenderNode failed"
 msgstr "Lagring av RenderNode mislukkast"
 
-#: gtk/inspector/recorder.c:2440
+#: gtk/inspector/recorder.c:2468
 msgid "Frame"
 msgstr "Ramme"
 
-#: gtk/inspector/recorder.c:2463
+#: gtk/inspector/recorder.c:2491
 msgid "<b>Start of Recording</b>"
 msgstr "<b>Start av opptak</b>"
 
@@ -5356,27 +5361,27 @@ msgid "Property"
 msgstr "Eigenskap"
 
 #
-#: gtk/inspector/resource-list.ui:75
+#: gtk/inspector/resource-list.ui:74
 msgid "Path"
 msgstr "Sti"
 
-#: gtk/inspector/resource-list.ui:87
+#: gtk/inspector/resource-list.ui:86
 msgid "Count"
 msgstr "Tal"
 
-#: gtk/inspector/resource-list.ui:137
+#: gtk/inspector/resource-list.ui:136
 msgid "Name:"
 msgstr "Namn:"
 
-#: gtk/inspector/resource-list.ui:159
+#: gtk/inspector/resource-list.ui:158
 msgid "Type:"
 msgstr "Type:"
 
-#: gtk/inspector/resource-list.ui:180 tools/gtk-image-tool-info.c:57
+#: gtk/inspector/resource-list.ui:179 tools/gtk-image-tool-info.c:57
 msgid "Size:"
 msgstr "Storleik:"
 
-#: gtk/inspector/shortcuts.ui:17
+#: gtk/inspector/shortcuts.ui:16
 msgid "Trigger"
 msgstr "Utløysar"
 
@@ -5452,84 +5457,84 @@ msgid "Show data"
 msgstr "Vis data"
 
 #
-#: gtk/inspector/type-info.ui:14
+#: gtk/inspector/type-info.ui:13
 msgid "Hierarchy"
 msgstr "Hierarki"
 
-#: gtk/inspector/type-info.ui:35
+#: gtk/inspector/type-info.ui:34
 msgid "Implements"
 msgstr "Implementerer"
 
-#: gtk/inspector/visual.c:741
+#: gtk/inspector/visual.c:743
 msgid "Set via GTK_THEME"
 msgstr "Stille via GTK_THEME"
 
-#: gtk/inspector/visual.c:927 gtk/inspector/visual.c:964
+#: gtk/inspector/visual.c:929 gtk/inspector/visual.c:966
 msgid "Set by Compositor"
 msgstr "Set til Compositor"
 
-#: gtk/inspector/visual.ui:34
+#: gtk/inspector/visual.ui:33
 msgid "GTK Theme"
 msgstr "GTK-tema"
 
-#: gtk/inspector/visual.ui:58
+#: gtk/inspector/visual.ui:57
 msgid "System Color Scheme"
 msgstr "Systemfargeoppsett"
 
-#: gtk/inspector/visual.ui:72 gtk/inspector/visual.ui:106
+#: gtk/inspector/visual.ui:71 gtk/inspector/visual.ui:105
 msgid "Unsupported"
 msgstr "Ikkje støtta"
 
-#: gtk/inspector/visual.ui:74
+#: gtk/inspector/visual.ui:73
 msgid "Dark"
 msgstr "Mørk"
 
-#: gtk/inspector/visual.ui:75
+#: gtk/inspector/visual.ui:74
 msgid "Light"
 msgstr "Lys"
 
-#: gtk/inspector/visual.ui:92
+#: gtk/inspector/visual.ui:91
 msgid "System Contrast"
 msgstr "Systemkontrast"
 
-#: gtk/inspector/visual.ui:107 gtk/inspector/visual.ui:140
+#: gtk/inspector/visual.ui:106 gtk/inspector/visual.ui:139
 msgid "No Preference"
 msgstr "Ikkje noko val"
 
-#: gtk/inspector/visual.ui:108
+#: gtk/inspector/visual.ui:107
 msgid "More"
 msgstr "Meir"
 
-#: gtk/inspector/visual.ui:109
+#: gtk/inspector/visual.ui:108
 msgid "Less"
 msgstr "Mindre"
 
-#: gtk/inspector/visual.ui:126
+#: gtk/inspector/visual.ui:125
 msgid "System Reduced Motion"
 msgstr "Systemredusert rørsle"
 
-#: gtk/inspector/visual.ui:141
+#: gtk/inspector/visual.ui:140
 msgid "Reduced"
 msgstr "Redusert"
 
-#: gtk/inspector/visual.ui:159
+#: gtk/inspector/visual.ui:158
 msgid "Cursor Theme"
 msgstr "Markørtema"
 
-#: gtk/inspector/visual.ui:184
+#: gtk/inspector/visual.ui:183
 msgid "Cursor Size"
 msgstr "Markørstorleik"
 
-#: gtk/inspector/visual.ui:220
+#: gtk/inspector/visual.ui:219
 msgid "Icon Theme"
 msgstr "Ikontema"
 
-#: gtk/inspector/visual.ui:245
+#: gtk/inspector/visual.ui:244
 msgid "Text Direction"
 msgstr "Tekstretning"
 
 #. translators: these strings must be separated by newlines
-#: gtk/inspector/visual.ui:260
+#: gtk/inspector/visual.ui:259
 msgid ""
 "Left-to-Right\n"
 "Right-to-Left"
@@ -5538,20 +5543,20 @@ msgstr ""
 "Frå høgre til venstre"
 
 #
-#: gtk/inspector/visual.ui:277
+#: gtk/inspector/visual.ui:276
 msgid "Animations"
 msgstr "Animasjonar"
 
-#: gtk/inspector/visual.ui:302
+#: gtk/inspector/visual.ui:301
 msgid "Slowdown"
 msgstr "Saktar ned"
 
-#: gtk/inspector/visual.ui:437
+#: gtk/inspector/visual.ui:436
 msgid "Rendering"
 msgstr "Oppteikning"
 
 #. translators: these strings must be separated by newlines
-#: gtk/inspector/visual.ui:452
+#: gtk/inspector/visual.ui:451
 msgctxt "Font rendering"
 msgid ""
 "Automatic\n"
@@ -5560,20 +5565,20 @@ msgstr ""
 "Automatisk\n"
 "Manuell"
 
-#: gtk/inspector/visual.ui:479
+#: gtk/inspector/visual.ui:478
 msgid "Show Framerate"
 msgstr "Vis biletefrekvens"
 
-#: gtk/inspector/visual.ui:507
+#: gtk/inspector/visual.ui:506
 msgid "Show Frame Times"
 msgstr "Vis rammetider"
 
 #
-#: gtk/inspector/visual.ui:539
+#: gtk/inspector/visual.ui:538
 msgid "Show Graphic Updates"
 msgstr "Vis grafiske oppdateringar"
 
-#: gtk/inspector/visual.ui:559
+#: gtk/inspector/visual.ui:558
 msgid ""
 "Tints all the places where the current renderer uses Cairo instead of the "
 "GPU."
@@ -5581,190 +5586,190 @@ msgstr ""
 "Fargar alle stadane der den noverande oppteiknaren brukar Cairo i staden for "
 "GPU-en."
 
-#: gtk/inspector/visual.ui:565
+#: gtk/inspector/visual.ui:564
 msgid "Show Cairo Rendering"
 msgstr "Vis Cairo-oppteiknar"
 
-#: gtk/inspector/visual.ui:590
+#: gtk/inspector/visual.ui:589
 msgid "Show Baselines"
 msgstr "Vis baselinjer"
 
-#: gtk/inspector/visual.ui:618
+#: gtk/inspector/visual.ui:617
 msgid "Show Layout Borders"
 msgstr "Vis layoutrammer"
 
-#: gtk/inspector/visual.ui:683
+#: gtk/inspector/visual.ui:682
 msgid "CSS Padding"
 msgstr "CSS-fyll"
 
-#: gtk/inspector/visual.ui:693
+#: gtk/inspector/visual.ui:692
 msgid "CSS Border"
 msgstr "CSS-ramme"
 
 #
-#: gtk/inspector/visual.ui:703
+#: gtk/inspector/visual.ui:702
 msgid "CSS Margin"
 msgstr "CSS-margin"
 
 #
-#: gtk/inspector/visual.ui:713
+#: gtk/inspector/visual.ui:712
 msgid "Widget Margin"
 msgstr "Widget-margin"
 
-#: gtk/inspector/visual.ui:748
+#: gtk/inspector/visual.ui:747
 msgid "Show Focus"
 msgstr "Vis fokus"
 
-#: gtk/inspector/visual.ui:773
+#: gtk/inspector/visual.ui:772
 msgid "Show Accessibility warnings"
 msgstr "Vis tilgjengeåtvaringar"
 
-#: gtk/inspector/visual.ui:798
+#: gtk/inspector/visual.ui:797
 msgid "Show Graphics Offload"
 msgstr "Vis grafikkavlastning"
 
-#: gtk/inspector/visual.ui:833
+#: gtk/inspector/visual.ui:832
 msgid "Show Touch UI"
 msgstr "Vis berøringsgrensesnitt"
 
-#: gtk/inspector/visual.ui:864
+#: gtk/inspector/visual.ui:863
 msgid "Inspect Inspector"
 msgstr "Inspiser Inspektør"
 
 #
-#: gtk/inspector/window.ui:27
+#: gtk/inspector/window.ui:26
 msgid "Select an Object"
 msgstr "Vel eit objekt"
 
 #
-#: gtk/inspector/window.ui:50 gtk/inspector/window.ui:131
+#: gtk/inspector/window.ui:49 gtk/inspector/window.ui:130
 msgid "Show Details"
 msgstr "Vis detaljar"
 
-#: gtk/inspector/window.ui:73
+#: gtk/inspector/window.ui:72
 msgid "Show all Objects"
 msgstr "Vis alle objekt"
 
 #
-#: gtk/inspector/window.ui:149
+#: gtk/inspector/window.ui:148
 msgid "Show all Resources"
 msgstr "Vis alle ressursar"
 
-#: gtk/inspector/window.ui:179
+#: gtk/inspector/window.ui:178
 msgid "Collect Statistics"
 msgstr "Statistikkinnsamling"
 
-#: gtk/inspector/window.ui:239
+#: gtk/inspector/window.ui:238
 msgid "Objects"
 msgstr "Gjenstandar"
 
 #
-#: gtk/inspector/window.ui:279
+#: gtk/inspector/window.ui:278
 msgid "Toggle Sidebar"
 msgstr "Slå på/av sidefelt"
 
-#: gtk/inspector/window.ui:309
+#: gtk/inspector/window.ui:308
 msgid "Refresh action state"
 msgstr "Oppdater handlingstilstand"
 
-#: gtk/inspector/window.ui:347
+#: gtk/inspector/window.ui:346
 msgid "Include debug information"
 msgstr "Ta med feilsøkingsinformasjon"
 
-#: gtk/inspector/window.ui:410
+#: gtk/inspector/window.ui:409
 msgid "Previous object"
 msgstr "Førre objekt"
 
-#: gtk/inspector/window.ui:425
+#: gtk/inspector/window.ui:424
 msgid "Child object"
 msgstr "Barnobjekt"
 
-#: gtk/inspector/window.ui:440
+#: gtk/inspector/window.ui:439
 msgid "Previous sibling"
 msgstr "Førre søsken"
 
-#: gtk/inspector/window.ui:446
+#: gtk/inspector/window.ui:445
 msgid "List Position"
 msgstr "Listeposisjon"
 
-#: gtk/inspector/window.ui:461
+#: gtk/inspector/window.ui:460
 msgid "Next sibling"
 msgstr "Neste søsken"
 
-#: gtk/inspector/window.ui:491
+#: gtk/inspector/window.ui:490
 msgid "Miscellaneous"
 msgstr "Forskjellig"
 
 #
-#: gtk/inspector/window.ui:512 gtk/print/ui/gtkprintunixdialog.ui:451
+#: gtk/inspector/window.ui:511 gtk/print/ui/gtkprintunixdialog.ui:446
 msgid "Layout"
 msgstr "Utforming"
 
-#: gtk/inspector/window.ui:523
+#: gtk/inspector/window.ui:522
 msgid "CSS Nodes"
 msgstr "CSS-nodar"
 
-#: gtk/inspector/window.ui:534
+#: gtk/inspector/window.ui:533
 msgid "Size Groups"
 msgstr "Storleiksgrupper"
 
-#: gtk/inspector/window.ui:543 gtk/inspector/window.ui:552
+#: gtk/inspector/window.ui:542 gtk/inspector/window.ui:551
 msgid "Data"
 msgstr "Data"
 
 #
-#: gtk/inspector/window.ui:562
+#: gtk/inspector/window.ui:561
 msgid "Actions"
 msgstr "Handlingar"
 
-#: gtk/inspector/window.ui:573
+#: gtk/inspector/window.ui:572
 msgid "Menu"
 msgstr "Meny"
 
-#: gtk/inspector/window.ui:582
+#: gtk/inspector/window.ui:581
 msgid "Controllers"
 msgstr "Styringar"
 
-#: gtk/inspector/window.ui:592
+#: gtk/inspector/window.ui:591
 msgid "Magnifier"
 msgstr "Forstørringsglas"
 
-#: gtk/inspector/window.ui:613
+#: gtk/inspector/window.ui:612
 msgid "Accessibility"
 msgstr "Tilgjenge"
 
-#: gtk/inspector/window.ui:648
+#: gtk/inspector/window.ui:647
 msgid "Global"
 msgstr "Global"
 
-#: gtk/inspector/window.ui:661
+#: gtk/inspector/window.ui:660
 msgid "Information"
 msgstr "Informasjon"
 
-#: gtk/inspector/window.ui:670
+#: gtk/inspector/window.ui:669
 msgid "Settings"
 msgstr "Innstillingar"
 
 #
-#: gtk/inspector/window.ui:679
+#: gtk/inspector/window.ui:678
 msgid "Resources"
 msgstr "Ressursar"
 
 #
-#: gtk/inspector/window.ui:700
+#: gtk/inspector/window.ui:699
 msgid "Statistics"
 msgstr "Statistikk"
 
-#: gtk/inspector/window.ui:711
+#: gtk/inspector/window.ui:710
 msgid "Logging"
 msgstr "Loggføring"
 
 #
-#: gtk/inspector/window.ui:726
+#: gtk/inspector/window.ui:725
 msgid "CSS"
 msgstr "CSS"
 
-#: gtk/inspector/window.ui:735
+#: gtk/inspector/window.ui:734
 msgid "Recorder"
 msgstr "Opptakar"
 
@@ -7283,414 +7288,414 @@ msgid "ROC 8k"
 msgstr "ROC 8k"
 
 #
-#: gtk/ui/gtkaboutdialog.ui:15
+#: gtk/ui/gtkaboutdialog.ui:14
 msgid "Pages"
 msgstr "Sider"
 
-#: gtk/ui/gtkaboutdialog.ui:43
+#: gtk/ui/gtkaboutdialog.ui:42
 msgid "Logo"
 msgstr "Logo"
 
-#: gtk/ui/gtkaboutdialog.ui:68
+#: gtk/ui/gtkaboutdialog.ui:67
 msgid "About"
 msgstr "Om"
 
-#: gtk/ui/gtkaboutdialog.ui:129 gtk/ui/gtkaboutdialog.ui:157
+#: gtk/ui/gtkaboutdialog.ui:128 gtk/ui/gtkaboutdialog.ui:156
 msgid "Credits"
 msgstr "Skaparar"
 
-#: gtk/ui/gtkaboutdialog.ui:221
+#: gtk/ui/gtkaboutdialog.ui:220
 msgid "System"
 msgstr "System"
 
-#: gtk/ui/gtkaboutdialog.ui:240
+#: gtk/ui/gtkaboutdialog.ui:239
 msgid "System Information"
 msgstr "Systeminformasjon"
 
-#: gtk/ui/gtkappchooserdialog.ui:4
+#: gtk/ui/gtkappchooserdialog.ui:3
 msgid "Select App"
 msgstr "Vel program"
 
-#: gtk/ui/gtkappchooserdialog.ui:66
+#: gtk/ui/gtkappchooserdialog.ui:65
 msgid "_View All Apps"
 msgstr "_Vis alle appar"
 
-#: gtk/ui/gtkappchooserdialog.ui:72
+#: gtk/ui/gtkappchooserdialog.ui:71
 msgid "_Find New Apps"
 msgstr "_Finn nye appar"
 
 #
-#: gtk/ui/gtkappchooserwidget.ui:40
+#: gtk/ui/gtkappchooserwidget.ui:39
 msgid "No applications found."
 msgstr "Ingen program funne."
 
-#: gtk/ui/gtkapplication-quartz.ui:13
+#: gtk/ui/gtkapplication-quartz.ui:12
 msgid "Preferences"
 msgstr "Innstillingar"
 
-#: gtk/ui/gtkapplication-quartz.ui:19
+#: gtk/ui/gtkapplication-quartz.ui:18
 msgid "Services"
 msgstr "Tenester"
 
-#: gtk/ui/gtkapplication-quartz.ui:25
+#: gtk/ui/gtkapplication-quartz.ui:24
 msgid "Hide %s"
 msgstr "Gøym %s"
 
-#: gtk/ui/gtkapplication-quartz.ui:30
+#: gtk/ui/gtkapplication-quartz.ui:29
 msgid "Hide Others"
 msgstr "Gøym andre"
 
-#: gtk/ui/gtkapplication-quartz.ui:35
+#: gtk/ui/gtkapplication-quartz.ui:34
 msgid "Show All"
 msgstr "Vis alt"
 
-#: gtk/ui/gtkapplication-quartz.ui:42
+#: gtk/ui/gtkapplication-quartz.ui:41
 msgid "Quit %s"
 msgstr "Avslutt %s"
 
-#: gtk/ui/gtkapplication-quartz.ui:53
+#: gtk/ui/gtkapplication-quartz.ui:52
 msgid "Undo"
 msgstr "Angre"
 
-#: gtk/ui/gtkapplication-quartz.ui:57
+#: gtk/ui/gtkapplication-quartz.ui:56
 msgid "Redo"
 msgstr "Gjer om"
 
-#: gtk/ui/gtkapplication-quartz.ui:63
+#: gtk/ui/gtkapplication-quartz.ui:62
 msgid "Cut"
 msgstr "Klipp"
 
-#: gtk/ui/gtkapplication-quartz.ui:67
+#: gtk/ui/gtkapplication-quartz.ui:66
 msgid "Copy"
 msgstr "Kopier"
 
-#: gtk/ui/gtkapplication-quartz.ui:71
+#: gtk/ui/gtkapplication-quartz.ui:70
 msgid "Paste"
 msgstr "Lim inn"
 
-#: gtk/ui/gtkapplication-quartz.ui:75
+#: gtk/ui/gtkapplication-quartz.ui:74
 msgid "Delete"
 msgstr "Slett"
 
-#: gtk/ui/gtkapplication-quartz.ui:79
+#: gtk/ui/gtkapplication-quartz.ui:78
 msgid "Select All"
 msgstr "Vel alle"
 
-#: gtk/ui/gtkapplication-quartz.ui:85
+#: gtk/ui/gtkapplication-quartz.ui:84
 msgid "_Window"
 msgstr "_Vindauge"
 
-#: gtk/ui/gtkassistant.ui:64
+#: gtk/ui/gtkassistant.ui:63
 msgid "_Finish"
 msgstr "_Fullfør"
 
-#: gtk/ui/gtkassistant.ui:75
+#: gtk/ui/gtkassistant.ui:74
 msgid "_Back"
 msgstr "_Tilbake"
 
-#: gtk/ui/gtkassistant.ui:86
+#: gtk/ui/gtkassistant.ui:85
 msgid "_Next"
 msgstr "_Neste"
 
 #
-#: gtk/ui/gtkcolorchooserdialog.ui:4
+#: gtk/ui/gtkcolorchooserdialog.ui:3
 msgid "Select a Color"
 msgstr "Vel ein farge"
 
-#: gtk/ui/gtkcoloreditor.ui:43 gtk/ui/gtkcoloreditor.ui:53
+#: gtk/ui/gtkcoloreditor.ui:42 gtk/ui/gtkcoloreditor.ui:52
 msgid "Pick a color from the screen"
 msgstr "Vel ein farge frå skjermen"
 
 #
-#: gtk/ui/gtkcoloreditor.ui:66
+#: gtk/ui/gtkcoloreditor.ui:65
 msgid "The current color"
 msgstr "Den noverande fargen"
 
-#: gtk/ui/gtkcoloreditor.ui:84
+#: gtk/ui/gtkcoloreditor.ui:83
 msgid "Hexadecimal color or color name"
 msgstr "Sekstendalsfarge eller fargenamn"
 
-#: gtk/ui/gtkcoloreditor.ui:99
+#: gtk/ui/gtkcoloreditor.ui:98
 msgid "Hue"
 msgstr "Fargetone"
 
-#: gtk/ui/gtkcoloreditor.ui:115
+#: gtk/ui/gtkcoloreditor.ui:114
 msgid "Alpha value"
 msgstr "Alpha-verdi"
 
-#: gtk/ui/gtkcoloreditor.ui:133
+#: gtk/ui/gtkcoloreditor.ui:132
 msgid "Saturation and value"
 msgstr "Metting og verdi"
 
-#: gtk/ui/gtkcoloreditor.ui:157
+#: gtk/ui/gtkcoloreditor.ui:156
 msgctxt "Color channel"
 msgid "A"
 msgstr "A"
 
-#: gtk/ui/gtkcoloreditor.ui:193
+#: gtk/ui/gtkcoloreditor.ui:192
 msgctxt "Color channel"
 msgid "H"
 msgstr "H"
 
-#: gtk/ui/gtkcoloreditor.ui:230
+#: gtk/ui/gtkcoloreditor.ui:229
 msgctxt "Color Channel"
 msgid "S"
 msgstr "S"
 
-#: gtk/ui/gtkcoloreditor.ui:239
+#: gtk/ui/gtkcoloreditor.ui:238
 msgctxt "Color Channel"
 msgid "V"
 msgstr "V"
 
 #
-#: gtk/ui/gtkdropdown.ui:26
+#: gtk/ui/gtkdropdown.ui:25
 msgid "(None)"
 msgstr "(Ingen)"
 
 #
-#: gtk/ui/gtkdropdown.ui:79
+#: gtk/ui/gtkdropdown.ui:78
 msgid "Search…"
 msgstr "Søk …"
 
-#: gtk/ui/gtkemojichooser.ui:71 gtk/ui/gtkemojichooser.ui:241
+#
+#: gtk/ui/gtkemojichooser.ui:131
+msgctxt "emoji category"
+msgid "Recent"
+msgstr "Siste"
+
+#: gtk/ui/gtkemojichooser.ui:142
 msgctxt "emoji category"
 msgid "Smileys & People"
 msgstr "Smileyar og personar"
 
-#: gtk/ui/gtkemojichooser.ui:96 gtk/ui/gtkemojichooser.ui:250
+#: gtk/ui/gtkemojichooser.ui:153
 msgctxt "emoji category"
 msgid "Body & Clothing"
 msgstr "Kropp og klede"
 
-#: gtk/ui/gtkemojichooser.ui:121 gtk/ui/gtkemojichooser.ui:259
+#: gtk/ui/gtkemojichooser.ui:164
 msgctxt "emoji category"
 msgid "Animals & Nature"
 msgstr "Dyr og natur"
 
-#: gtk/ui/gtkemojichooser.ui:135 gtk/ui/gtkemojichooser.ui:268
+#: gtk/ui/gtkemojichooser.ui:175
 msgctxt "emoji category"
 msgid "Food & Drink"
 msgstr "Mat og drikke"
 
-#: gtk/ui/gtkemojichooser.ui:149 gtk/ui/gtkemojichooser.ui:277
+#: gtk/ui/gtkemojichooser.ui:186
 msgctxt "emoji category"
 msgid "Travel & Places"
 msgstr "Reise og stadar"
 
-#: gtk/ui/gtkemojichooser.ui:163 gtk/ui/gtkemojichooser.ui:286
+#: gtk/ui/gtkemojichooser.ui:197
 msgctxt "emoji category"
 msgid "Activities"
 msgstr "Aktivitetar"
 
-#: gtk/ui/gtkemojichooser.ui:177 gtk/ui/gtkemojichooser.ui:295
+#: gtk/ui/gtkemojichooser.ui:208
 msgctxt "emoji category"
 msgid "Objects"
 msgstr "Gjenstandar"
 
-#: gtk/ui/gtkemojichooser.ui:191 gtk/ui/gtkemojichooser.ui:304
+#: gtk/ui/gtkemojichooser.ui:219
 msgctxt "emoji category"
 msgid "Symbols"
 msgstr "Symbol"
 
-#: gtk/ui/gtkemojichooser.ui:205 gtk/ui/gtkemojichooser.ui:313
+#: gtk/ui/gtkemojichooser.ui:230
 msgctxt "emoji category"
 msgid "Flags"
 msgstr "Flagg"
 
 #
-#: gtk/ui/gtkemojichooser.ui:232
-msgctxt "emoji category"
-msgid "Recent"
-msgstr "Siste"
-
-#
-#: gtk/ui/gtkfilechooserwidget.ui:71
+#: gtk/ui/gtkfilechooserwidget.ui:70
 msgid "Create Folder"
 msgstr "Lag mappe"
 
-#: gtk/ui/gtkfilechooserwidget.ui:205
+#: gtk/ui/gtkfilechooserwidget.ui:204
 msgid "Remote location — only searching the current folder"
 msgstr "Fjernplass — søkjer berre i den noverande mappa"
 
-#: gtk/ui/gtkfilechooserwidget.ui:301
+#: gtk/ui/gtkfilechooserwidget.ui:300
 msgid "Filter"
 msgstr "Filter"
 
 #
-#: gtk/ui/gtkfilechooserwidget.ui:334
+#: gtk/ui/gtkfilechooserwidget.ui:333
 msgid "Folder Name"
 msgstr "Mappnamn"
 
-#: gtk/ui/gtkfilechooserwidget.ui:358
+#: gtk/ui/gtkfilechooserwidget.ui:357
 msgid "_Create"
 msgstr "_Opprett"
 
-#: gtk/ui/gtkfontchooserdialog.ui:4
+#: gtk/ui/gtkfontchooserdialog.ui:3
 msgid "Select Font"
 msgstr "Vel font"
 
-#: gtk/ui/gtkfontchooserwidget.ui:67 gtk/ui/gtkfontchooserwidget.ui:70
+#: gtk/ui/gtkfontchooserwidget.ui:66 gtk/ui/gtkfontchooserwidget.ui:69
 msgid "Search font name"
 msgstr "Søk etter skriftnamn"
 
-#: gtk/ui/gtkfontchooserwidget.ui:77 gtk/ui/gtkfontchooserwidget.ui:80
+#: gtk/ui/gtkfontchooserwidget.ui:76 gtk/ui/gtkfontchooserwidget.ui:79
 msgid "Filters"
 msgstr "Filter"
 
-#: gtk/ui/gtkfontchooserwidget.ui:92
+#: gtk/ui/gtkfontchooserwidget.ui:91
 msgid "Filter by"
 msgstr "Filtrer etter"
 
-#: gtk/ui/gtkfontchooserwidget.ui:102
+#: gtk/ui/gtkfontchooserwidget.ui:101
 msgid "Monospace"
 msgstr "Fastbreiddeskrift"
 
-#: gtk/ui/gtkfontchooserwidget.ui:107
+#: gtk/ui/gtkfontchooserwidget.ui:106
 msgid "Language"
 msgstr "Språk"
 
-#: gtk/ui/gtkfontchooserwidget.ui:209 gtk/ui/gtkfontchooserwidget.ui:211
-#: gtk/ui/gtkfontchooserwidget.ui:361 gtk/ui/gtkfontchooserwidget.ui:365
+#: gtk/ui/gtkfontchooserwidget.ui:207 gtk/ui/gtkfontchooserwidget.ui:209
+#: gtk/ui/gtkfontchooserwidget.ui:359 gtk/ui/gtkfontchooserwidget.ui:363
 msgid "Preview Font"
 msgstr "Førehandsvis skrifttype"
 
 #
-#: gtk/ui/gtkfontchooserwidget.ui:307
+#: gtk/ui/gtkfontchooserwidget.ui:305
 msgid "No Fonts Found"
 msgstr "Ingen skrifttype funne"
 
-#: gtk/ui/gtkfontchooserwidget.ui:345
+#: gtk/ui/gtkfontchooserwidget.ui:343
 msgid "Font Name"
 msgstr "Namn på skrifttype"
 
-#: gtk/ui/gtkfontchooserwidget.ui:390
+#: gtk/ui/gtkfontchooserwidget.ui:388
 msgid "Font Variation Axes"
 msgstr "Skriftsnittvariasjonar"
 
-#: gtk/ui/gtkfontchooserwidget.ui:438
+#: gtk/ui/gtkfontchooserwidget.ui:436
 msgid "Font Features"
 msgstr "Skrifteigenskapar"
 
 #
-#: gtk/ui/gtkmediacontrols.ui:45
+#: gtk/ui/gtkmediacontrols.ui:44
 msgctxt "media controls"
 msgid "Position"
 msgstr "Plassering"
 
 #
-#: gtk/ui/gtkmediacontrols.ui:61
+#: gtk/ui/gtkmediacontrols.ui:60
 msgctxt "media controls"
 msgid "Volume"
 msgstr "Volum"
 
 #
-#: gtk/print/ui/gtkpagesetupunixdialog.ui:30
+#: gtk/print/ui/gtkpagesetupunixdialog.ui:29
 msgid "_Format for:"
 msgstr "_Format for:"
 
 #
-#: gtk/print/ui/gtkpagesetupunixdialog.ui:54
-#: gtk/print/ui/gtkprintunixdialog.ui:704
+#: gtk/print/ui/gtkpagesetupunixdialog.ui:53
+#: gtk/print/ui/gtkprintunixdialog.ui:699
 msgid "_Paper size:"
 msgstr "_Papirstorleik:"
 
 #
-#: gtk/print/ui/gtkpagesetupunixdialog.ui:89
+#: gtk/print/ui/gtkpagesetupunixdialog.ui:88
 msgid "_Orientation:"
 msgstr "_Retning:"
 
-#: gtk/print/ui/gtkpagesetupunixdialog.ui:101
-#: gtk/print/ui/gtkprintunixdialog.ui:744
+#: gtk/print/ui/gtkpagesetupunixdialog.ui:100
+#: gtk/print/ui/gtkprintunixdialog.ui:739
 msgid "Portrait"
 msgstr "Ståande"
 
-#: gtk/print/ui/gtkpagesetupunixdialog.ui:112
-#: gtk/print/ui/gtkprintunixdialog.ui:746
+#: gtk/print/ui/gtkpagesetupunixdialog.ui:111
+#: gtk/print/ui/gtkprintunixdialog.ui:741
 msgid "Reverse portrait"
 msgstr "Omvendt ståande"
 
-#: gtk/print/ui/gtkpagesetupunixdialog.ui:124
-#: gtk/print/ui/gtkprintunixdialog.ui:745
+#: gtk/print/ui/gtkpagesetupunixdialog.ui:123
+#: gtk/print/ui/gtkprintunixdialog.ui:740
 msgid "Landscape"
 msgstr "Liggjande"
 
-#: gtk/print/ui/gtkpagesetupunixdialog.ui:135
-#: gtk/print/ui/gtkprintunixdialog.ui:747
+#: gtk/print/ui/gtkpagesetupunixdialog.ui:134
+#: gtk/print/ui/gtkprintunixdialog.ui:742
 msgid "Reverse landscape"
 msgstr "Omvendt liggjande"
 
-#: gtk/ui/gtkplacesview.ui:16
+#: gtk/ui/gtkplacesview.ui:15
 msgid "Server Addresses"
 msgstr "Tenaradresser"
 
-#: gtk/ui/gtkplacesview.ui:26
+#: gtk/ui/gtkplacesview.ui:25
 msgid ""
 "Server addresses are made up of a protocol prefix and an address. Examples:"
 msgstr ""
 "Serveradresser er bygd opp av eit protokollprefiks og ei adresse. Døme:"
 
-#: gtk/ui/gtkplacesview.ui:52
+#: gtk/ui/gtkplacesview.ui:51
 msgid "Available Protocols"
 msgstr "Tilgjengelege protokollar"
 
 #. Translators: Server as any successfully connected network address
-#: gtk/ui/gtkplacesview.ui:100
+#: gtk/ui/gtkplacesview.ui:99
 msgid "No recent servers found"
 msgstr "Ingen nylege tenarar funne"
 
-#: gtk/ui/gtkplacesview.ui:123
+#: gtk/ui/gtkplacesview.ui:122
 msgid "Recent Servers"
 msgstr "Siste tenarar"
 
 #
-#: gtk/ui/gtkplacesview.ui:201
+#: gtk/ui/gtkplacesview.ui:200
 msgid "No results found"
 msgstr "Ingen resultat funne"
 
-#: gtk/ui/gtkplacesview.ui:229
+#: gtk/ui/gtkplacesview.ui:228
 msgid "Connect to _Server"
 msgstr "Kople til _tenar"
 
-#: gtk/ui/gtkplacesview.ui:252
+#: gtk/ui/gtkplacesview.ui:251
 msgid "Enter server address…"
 msgstr "Skriv inn tenaradresse …"
 
-#: gtk/ui/gtkplacesview.ui:265
+#: gtk/ui/gtkplacesview.ui:264
 msgid "Show recent servers"
 msgstr "Vis siste tenarar"
 
 #
 #. this is the header for the printer status column in the print dialog
-#: gtk/print/ui/gtkprintunixdialog.ui:142
+#: gtk/print/ui/gtkprintunixdialog.ui:138
 msgid "Status"
 msgstr "Status"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:196
+#: gtk/print/ui/gtkprintunixdialog.ui:191
 msgid "Range"
 msgstr "Område"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:214
+#: gtk/print/ui/gtkprintunixdialog.ui:209
 msgid "_All Pages"
 msgstr "_Alle sidene"
 
-#: gtk/print/ui/gtkprintunixdialog.ui:227
+#: gtk/print/ui/gtkprintunixdialog.ui:222
 msgid "C_urrent Page"
 msgstr "_Denne sida"
 
-#: gtk/print/ui/gtkprintunixdialog.ui:241
+#: gtk/print/ui/gtkprintunixdialog.ui:236
 msgid "Se_lection"
 msgstr "_Utval"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:256
+#: gtk/print/ui/gtkprintunixdialog.ui:251
 msgid "Pag_es:"
 msgstr "Sid_er:"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:260
-#: gtk/print/ui/gtkprintunixdialog.ui:273
+#: gtk/print/ui/gtkprintunixdialog.ui:255
+#: gtk/print/ui/gtkprintunixdialog.ui:268
 msgid ""
 "Specify one or more page ranges,\n"
 " e.g. 1–3, 7, 11"
@@ -7699,30 +7704,30 @@ msgstr ""
 " t.d. 1–3, 7, 11"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:299
+#: gtk/print/ui/gtkprintunixdialog.ui:294
 msgid "Copies"
 msgstr "Kopiar"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:317
+#: gtk/print/ui/gtkprintunixdialog.ui:312
 msgid "Copie_s:"
 msgstr "_Kopiar:"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:340
+#: gtk/print/ui/gtkprintunixdialog.ui:335
 msgid "C_ollate"
 msgstr "S_lå saman"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:351
+#: gtk/print/ui/gtkprintunixdialog.ui:346
 msgid "_Reverse"
 msgstr "_Omvendt"
 
-#: gtk/print/ui/gtkprintunixdialog.ui:364
+#: gtk/print/ui/gtkprintunixdialog.ui:359
 msgid "Page ordering preview"
 msgstr "Førehandsvising av sideorden"
 
-#: gtk/print/ui/gtkprintunixdialog.ui:365
+#: gtk/print/ui/gtkprintunixdialog.ui:360
 msgid ""
 "A visualization of the effect of the collate and reverse options on the page "
 "ordering"
@@ -7731,119 +7736,119 @@ msgstr ""
 "pagineringa"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:424
+#: gtk/print/ui/gtkprintunixdialog.ui:419
 msgid "General"
 msgstr "Allment"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:470
+#: gtk/print/ui/gtkprintunixdialog.ui:465
 msgid "T_wo-sided:"
 msgstr "T_osidig:"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:492
+#: gtk/print/ui/gtkprintunixdialog.ui:487
 msgid "Pages per _side:"
 msgstr "_Sider på arket:"
 
-#: gtk/print/ui/gtkprintunixdialog.ui:516
+#: gtk/print/ui/gtkprintunixdialog.ui:511
 msgid "Page or_dering:"
 msgstr "Si_desortering:"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:539
+#: gtk/print/ui/gtkprintunixdialog.ui:534
 msgid "_Only print:"
 msgstr "_Berre skriv ut:"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:555
+#: gtk/print/ui/gtkprintunixdialog.ui:550
 msgid "All sheets"
 msgstr "Alle arka"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:556
+#: gtk/print/ui/gtkprintunixdialog.ui:551
 msgid "Even sheets"
 msgstr "Partalsark"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:557
+#: gtk/print/ui/gtkprintunixdialog.ui:552
 msgid "Odd sheets"
 msgstr "Oddetalsark"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:571
+#: gtk/print/ui/gtkprintunixdialog.ui:566
 msgid "Sc_ale:"
 msgstr "Sk_aler:"
 
-#: gtk/print/ui/gtkprintunixdialog.ui:587
+#: gtk/print/ui/gtkprintunixdialog.ui:582
 msgid "Scale in percent"
 msgstr "Skaler i prosent"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:619
+#: gtk/print/ui/gtkprintunixdialog.ui:614
 msgid "Paper"
 msgstr "Papir"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:638
+#: gtk/print/ui/gtkprintunixdialog.ui:633
 msgid "Paper _type:"
 msgstr "Papir_type:"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:660
+#: gtk/print/ui/gtkprintunixdialog.ui:655
 msgid "Paper _source:"
 msgstr "Papi_rkjelde:"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:682
+#: gtk/print/ui/gtkprintunixdialog.ui:677
 msgid "Output t_ray:"
 msgstr "U_tskuff:"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:727
+#: gtk/print/ui/gtkprintunixdialog.ui:722
 msgid "Or_ientation:"
 msgstr "Or_ientering:"
 
-#: gtk/print/ui/gtkprintunixdialog.ui:770
+#: gtk/print/ui/gtkprintunixdialog.ui:765
 msgid "Page layout preview"
 msgstr "Førehandsvising av sideoppsett"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:806
+#: gtk/print/ui/gtkprintunixdialog.ui:801
 msgid "Job Details"
 msgstr "Detaljar for jobb"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:821
+#: gtk/print/ui/gtkprintunixdialog.ui:816
 msgid "Pri_ority:"
 msgstr "Pri_oritet:"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:842
+#: gtk/print/ui/gtkprintunixdialog.ui:837
 msgid "_Billing info:"
 msgstr "_Faktureringsinformasjon:"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:875
+#: gtk/print/ui/gtkprintunixdialog.ui:870
 msgid "Print Document"
 msgstr "Skriv ut dokument"
 
 #
 #. this is one of the choices for the print at option in the print dialog
-#: gtk/print/ui/gtkprintunixdialog.ui:888
+#: gtk/print/ui/gtkprintunixdialog.ui:883
 msgid "_Now"
 msgstr "_No"
 
 #
 #. this is one of the choices for the print at option in the print dialog. It also serves as the label for an entry that allows the user to enter a time.
-#: gtk/print/ui/gtkprintunixdialog.ui:902
+#: gtk/print/ui/gtkprintunixdialog.ui:897
 msgid "A_t:"
 msgstr "_Tidspunkt:"
 
 #. Ability to parse the am/pm format depends on actual locale. You can remove the am/pm values below for your locale if they are not supported.
-#: gtk/print/ui/gtkprintunixdialog.ui:904
-#: gtk/print/ui/gtkprintunixdialog.ui:906
-#: gtk/print/ui/gtkprintunixdialog.ui:922
-#: gtk/print/ui/gtkprintunixdialog.ui:924
+#: gtk/print/ui/gtkprintunixdialog.ui:899
+#: gtk/print/ui/gtkprintunixdialog.ui:901
+#: gtk/print/ui/gtkprintunixdialog.ui:917
+#: gtk/print/ui/gtkprintunixdialog.ui:919
 msgid ""
 "Specify the time of print,\n"
 " e.g. 15∶30, 2∶35 pm, 14∶15∶20, 11∶46∶30 am, 4 pm"
@@ -7853,66 +7858,66 @@ msgstr ""
 
 #
 #. this is one of the choices for the print at option in the print dialog. It means that the print job will not be printed until it explicitly gets 'released'.
-#: gtk/print/ui/gtkprintunixdialog.ui:936
+#: gtk/print/ui/gtkprintunixdialog.ui:931
 msgid "On _hold"
 msgstr "På _vent"
 
-#: gtk/print/ui/gtkprintunixdialog.ui:938
-#: gtk/print/ui/gtkprintunixdialog.ui:939
+#: gtk/print/ui/gtkprintunixdialog.ui:933
+#: gtk/print/ui/gtkprintunixdialog.ui:934
 msgid "Hold the job until it is explicitly released"
 msgstr "Hald utskriftsjobben til han vert frigjeven"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:966
+#: gtk/print/ui/gtkprintunixdialog.ui:961
 msgid "Add Cover Page"
 msgstr "Legg til omslag"
 
 #
 #. this is the label used for the option in the print dialog that controls the front cover page.
-#: gtk/print/ui/gtkprintunixdialog.ui:981
+#: gtk/print/ui/gtkprintunixdialog.ui:976
 msgid "Be_fore:"
 msgstr "_Før:"
 
 #
 #. this is the label used for the option in the print dialog that controls the back cover page.
-#: gtk/print/ui/gtkprintunixdialog.ui:1002
+#: gtk/print/ui/gtkprintunixdialog.ui:997
 msgid "_After:"
 msgstr "_Etter:"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:1031
+#: gtk/print/ui/gtkprintunixdialog.ui:1026
 msgid "Job"
 msgstr "Jobb"
 
 #
 #. This will appear as a tab label in the print dialog.
-#: gtk/print/ui/gtkprintunixdialog.ui:1061
+#: gtk/print/ui/gtkprintunixdialog.ui:1056
 msgid "Image Quality"
 msgstr "Biletkvalitet"
 
 #
 #. This will appear as a tab label in the print dialog.
-#: gtk/print/ui/gtkprintunixdialog.ui:1090
+#: gtk/print/ui/gtkprintunixdialog.ui:1085
 msgid "Color"
 msgstr "Farge"
 
 #
 #. This will appear as a tab label in the print dialog. It's a typographical term, as in "Binding and finishing"
-#: gtk/print/ui/gtkprintunixdialog.ui:1119
+#: gtk/print/ui/gtkprintunixdialog.ui:1114
 msgid "Finishing"
 msgstr "Avsluttar"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:1148
+#: gtk/print/ui/gtkprintunixdialog.ui:1143
 msgid "Advanced"
 msgstr "Avansert"
 
 #
-#: gtk/print/ui/gtkprintunixdialog.ui:1164
+#: gtk/print/ui/gtkprintunixdialog.ui:1159
 msgid "Some of the settings in the dialog conflict"
 msgstr "Nokon av innstillingane i dialogvindauget er i konflikt"
 
-#: gtk/ui/gtkvideo.ui:25
+#: gtk/ui/gtkvideo.ui:27
 msgid "Play"
 msgstr "Spel"
 
@@ -7950,12 +7955,10 @@ msgstr ""
 #: tools/gtk-builder-tool-enumerate.c:56 tools/gtk-builder-tool-preview.c:179
 #: tools/gtk-builder-tool-preview.c:180 tools/gtk-builder-tool-screenshot.c:358
 #: tools/gtk-builder-tool-simplify.c:2709 tools/gtk-builder-tool-validate.c:268
-#: tools/gtk-image-tool-compare.c:44 tools/gtk-image-tool-info.c:80
+#: tools/gtk-image-tool-compare.c:45 tools/gtk-image-tool-info.c:80
 #: tools/gtk-image-tool-play.c:338 tools/gtk-path-tool-render.c:63
-#: tools/gtk-rendernode-tool-compare.c:68
-#: tools/gtk-rendernode-tool-convert.c:98
-#: tools/gtk-rendernode-tool-extract.c:200 tools/gtk-rendernode-tool-info.c:170
-#: tools/gtk-rendernode-tool-show.c:109
+#: tools/filters/compare.c:73 tools/filters/diff.c:38
+#: tools/filters/load-icon.c:108
 msgid "FILE"
 msgstr "FIL"
 
@@ -7988,8 +7991,6 @@ msgstr "Bruk stil frå CSS-fil"
 
 #: tools/gtk-builder-tool-preview.c:187 tools/gtk-builder-tool-screenshot.c:368
 #: tools/gtk-builder-tool-validate.c:275
-#: tools/gtk-rendernode-tool-benchmark.c:109
-#: tools/gtk-rendernode-tool-render.c:318 tools/gtk-rendernode-tool-show.c:117
 #, c-format
 msgid "Could not initialize windowing system\n"
 msgstr "Klarte ikkje starte vindaugsystemet\n"
@@ -8035,14 +8036,12 @@ msgstr ""
 "Fil %s finst.\n"
 "Bruk --force for å skrive over.\n"
 
-#: tools/gtk-builder-tool-screenshot.c:330
-#: tools/gtk-rendernode-tool-render.c:251
+#: tools/gtk-builder-tool-screenshot.c:330 tools/filters/render.c:221
 #, c-format
 msgid "Output written to %s.\n"
 msgstr "Resultat skrive til %s.\n"
 
-#: tools/gtk-builder-tool-screenshot.c:334
-#: tools/gtk-rendernode-tool-render.c:255
+#: tools/gtk-builder-tool-screenshot.c:334 tools/filters/render.c:225
 #, c-format
 msgid "Failed to save %s: %s\n"
 msgstr "Klarte ikkje lagre %s: %s\n"
@@ -8060,11 +8059,10 @@ msgstr "Lagre som nodefil i staden for png"
 msgid "Overwrite existing file"
 msgstr "Skriv over fila som finst"
 
-#: tools/gtk-builder-tool-screenshot.c:361 tools/gtk-image-tool-compare.c:47
+#: tools/gtk-builder-tool-screenshot.c:361 tools/gtk-image-tool-compare.c:49
 #: tools/gtk-image-tool-convert.c:143 tools/gtk-image-tool-play.c:339
 #: tools/gtk-image-tool-relabel.c:87 tools/gtk-image-tool-show.c:120
-#: tools/gtk-rendernode-tool-benchmark.c:100
-#: tools/gtk-rendernode-tool-render.c:311
+#: tools/gtk-rendernode-tool.c:103 tools/filters/render.c:281
 msgid "FILE…"
 msgstr "FIL…"
 
@@ -8206,69 +8204,85 @@ msgstr ""
 "\n"
 
 #
-#: tools/gtk-image-tool-compare.c:44 tools/gtk-rendernode-tool-compare.c:68
+#: tools/gtk-image-tool-compare.c:45 tools/filters/compare.c:73
 msgid "Output file"
 msgstr "Resultatfil"
 
-#: tools/gtk-image-tool-compare.c:58
+#: tools/gtk-image-tool-compare.c:46
+msgid "Don't talk"
+msgstr "Ver stille"
+
+#: tools/gtk-image-tool-compare.c:47
+msgid "Tolerance to allow in comparisons"
+msgstr "Toleranse som er tillaten i samanlikningar"
+
+#: tools/gtk-image-tool-compare.c:47
+msgid "NUMBER"
+msgstr "TAL"
+
+#: tools/gtk-image-tool-compare.c:60
 msgid "Compare two images"
 msgstr "Samanlikn to bilete"
 
-#: tools/gtk-image-tool-compare.c:71 tools/gtk-image-tool-convert.c:167
+#: tools/gtk-image-tool-compare.c:73 tools/gtk-image-tool-convert.c:167
 #: tools/gtk-image-tool-info.c:102 tools/gtk-image-tool-relabel.c:110
 #: tools/gtk-image-tool-show.c:142
 #, c-format
 msgid "No image file specified\n"
-msgstr "Inga bildefil spesifisert\n"
+msgstr "Inga biletfil spesifisert\n"
 
-#: tools/gtk-image-tool-compare.c:77
+#: tools/gtk-image-tool-compare.c:79
 #, c-format
 msgid "Can only accept two image files\n"
-msgstr "Kan berre ta imot to bildefiler\n"
+msgstr "Kan berre ta imot to biletfiler\n"
 
-#: tools/gtk-image-tool-compare.c:90 tools/gtk-rendernode-tool-compare.c:123
+#: tools/gtk-image-tool-compare.c:92 tools/filters/compare.c:125
 #, c-format
 msgid "Could not save diff image to %s\n"
 msgstr "Klarte ikkje lagre diff-bilete til %s\n"
 
-#: tools/gtk-image-tool-compare.c:100 tools/gtk-rendernode-tool-compare.c:133
+#: tools/gtk-image-tool-compare.c:102 tools/filters/compare.c:135
 #, c-format
 msgid "Differences written to %s.\n"
 msgstr "Forskjellar skrive til %s.\n"
 
-#: tools/gtk-image-tool-compare.c:102 tools/gtk-rendernode-tool-compare.c:135
+#: tools/gtk-image-tool-compare.c:104 tools/filters/compare.c:137
 #, c-format
 msgid "The images are different.\n"
 msgstr "Bileta er ulike.\n"
 
-#: tools/gtk-image-tool-compare.c:105 tools/gtk-rendernode-tool-compare.c:138
+#: tools/gtk-image-tool-compare.c:107 tools/filters/compare.c:140
 #, c-format
 msgid "No differences.\n"
 msgstr "Ingen skilnadar.\n"
 
 #
-#: tools/gtk-image-tool-convert.c:140
+#: tools/gtk-image-tool-convert.c:140 tools/filters/texture.c:95
 msgid "Format to use"
 msgstr "Format som skal brukast"
 
-#: tools/gtk-image-tool-convert.c:140
+#: tools/gtk-image-tool-convert.c:140 tools/filters/texture.c:95
 msgid "FORMAT"
 msgstr "FORMAT"
 
 #: tools/gtk-image-tool-convert.c:141 tools/gtk-image-tool-relabel.c:85
+#: tools/filters/texture.c:96
 msgid "Color state to use"
-msgstr "Farge tilstand som skal brukast"
+msgstr "Fargetilstand som skal brukast"
 
 #
 #: tools/gtk-image-tool-convert.c:141 tools/gtk-image-tool-relabel.c:85
+#: tools/filters/texture.c:96
 msgid "COLORSTATE"
 msgstr "FARGESTATUS"
 
 #: tools/gtk-image-tool-convert.c:142 tools/gtk-image-tool-relabel.c:86
+#: tools/filters/texture.c:97
 msgid "Color state to use, as cicp tuple"
-msgstr "Farge tilstand som skal brukast, som cicp-tuppel"
+msgstr "Fargetilstand som skal brukast, som cicp-tuppel"
 
 #: tools/gtk-image-tool-convert.c:142 tools/gtk-image-tool-relabel.c:86
+#: tools/filters/texture.c:97
 msgid "CICP"
 msgstr "CICP"
 
@@ -8281,7 +8295,7 @@ msgstr "Gjer om biletet til eit anna format eller ein annan fargetilstand."
 msgid "Can only accept a single image file and output file\n"
 msgstr "Kan berre ta imot éi biletfil og éi utfil\n"
 
-#: tools/gtk-image-tool-convert.c:187
+#: tools/gtk-image-tool-convert.c:187 tools/filters/texture.c:133
 #, c-format
 msgid ""
 "Not a memory format: %s\n"
@@ -8292,7 +8306,7 @@ msgstr ""
 "Moglege verdiar:\n"
 "  %s\n"
 
-#: tools/gtk-image-tool-convert.c:204
+#: tools/gtk-image-tool-convert.c:204 tools/filters/texture.c:152
 #, c-format
 msgid ""
 "Not a color state: %s\n"
@@ -8304,14 +8318,16 @@ msgstr ""
 "  %s\n"
 
 #: tools/gtk-image-tool-convert.c:214 tools/gtk-image-tool-relabel.c:141
+#: tools/filters/texture.c:164
 #, c-format
 msgid "Can't specify both --color-state and --cicp\n"
 msgstr "Kan ikkje spesifisere både --color-state og --cicp\n"
 
 #: tools/gtk-image-tool-convert.c:222 tools/gtk-image-tool-relabel.c:149
+#: tools/filters/texture.c:172
 #, c-format
 msgid "Not a supported cicp tuple: %s\n"
-msgstr "Ikkje eit støtta cicp-par: %s\n"
+msgstr "Ikkje ein støtta cicp-tuppel: %s\n"
 
 #
 #: tools/gtk-image-tool-info.c:58
@@ -8342,7 +8358,7 @@ msgstr "Kan berre ta imot éi biletfil\n"
 msgid "Don't add a titlebar"
 msgstr "Ikkje legg til tittelbar"
 
-#: tools/gtk-image-tool-play.c:332 tools/gtk-rendernode-tool-convert.c:97
+#: tools/gtk-image-tool-play.c:332 tools/filters/load-icon.c:105
 msgid "SIZE"
 msgstr "STORLEIK"
 
@@ -8592,7 +8608,7 @@ msgid "The output file"
 msgstr "Utfilen"
 
 #: tools/gtk-path-tool-render.c:64 tools/gtk-path-tool-show.c:116
-#: tools/gtk-rendernode-tool-convert.c:93
+#: tools/filters/load-icon.c:100
 msgid "Foreground color"
 msgstr "Framgrunnfarge"
 
@@ -8601,10 +8617,9 @@ msgstr "Framgrunnfarge"
 #: tools/gtk-path-tool-render.c:66 tools/gtk-path-tool-render.c:67
 #: tools/gtk-path-tool-show.c:116 tools/gtk-path-tool-show.c:117
 #: tools/gtk-path-tool-show.c:118 tools/gtk-path-tool-show.c:119
-#: tools/gtk-rendernode-tool-convert.c:93
-#: tools/gtk-rendernode-tool-convert.c:94
-#: tools/gtk-rendernode-tool-convert.c:95
-#: tools/gtk-rendernode-tool-convert.c:96
+#: tools/filters/load-icon.c:100 tools/filters/load-icon.c:101
+#: tools/filters/load-icon.c:102 tools/filters/load-icon.c:103
+#: tools/filters/load-icon.c:104
 msgid "COLOR"
 msgstr "FARGE"
 
@@ -8747,8 +8762,8 @@ msgid "Path Preview"
 msgstr "Stigførehandsvising"
 
 #: tools/gtk-path-tool-show.c:131
-msgid "Line join (miter, miter-clip, round, bevel)"
-msgstr "Linjesamanføying (miter, miter-clip, round, bevel)"
+msgid "Line join (miter, round, bevel)"
+msgstr "Linjesamanføying (miter, round, bevel)"
 
 #: tools/gtk-path-tool-show.c:155
 msgid "Display the path."
@@ -8793,256 +8808,13 @@ msgstr "Klarte ikkje tolke '%s' som farge"
 msgid "Failed to parse '%s' as number"
 msgstr "Klarte ikkje tolke '%s' som tal"
 
-#: tools/gtk-rendernode-tool.c:35
-#, c-format
-msgid ""
-"Usage:\n"
-"  gtk4-rendernode-tool [COMMAND] [OPTION…] FILE\n"
-"\n"
-"Perform various tasks on GTK render nodes.\n"
-"\n"
-"Commands:\n"
-"  benchmark    Benchmark rendering of a node\n"
-"  compare      Compare nodes or images\n"
-"  convert      Convert into nodes\n"
-"  extract      Extract data urls\n"
-"  info         Provide information about the node\n"
-"  match        Match pattern in the node\n"
-"  show         Show the node\n"
-"  render       Take a screenshot of the node\n"
-"\n"
-msgstr ""
-"Bruk:\n"
-"  gtk4-rendernode-tool [COMMAND] [OPTION…] FIL\n"
-"\n"
-"Utfør ulike oppgåver på GTK-rendernodar.\n"
-"\n"
-"Kommandoar:\n"
-"  benchmark    Benchmark oppteikning av ein node\n"
-"  compare      Samanlikn nodar eller bilete\n"
-"  convert      Konverter til nodar\n"
-"  extract      Hent ut data-urlar\n"
-"  info         Gje informasjon om noden\n"
-"  match        Søk etter mønster i noden\n"
-"  show         Vis noden\n"
-"  render       Ta eit skjermbilete av noden\n"
-"\n"
+#: tools/gtk-rendernode-tool.c:102
+msgid "list all filters and exit"
+msgstr "list opp alle filter og avslutt"
 
-#: tools/gtk-rendernode-tool-benchmark.c:97
-msgid "Add renderer to benchmark"
-msgstr "Legg til oppteiknarar i ytingsmåling"
-
-#: tools/gtk-rendernode-tool-benchmark.c:97
-#: tools/gtk-rendernode-tool-compare.c:66
-#: tools/gtk-rendernode-tool-render.c:308
-msgid "RENDERER"
-msgstr "RENDERINGSMOTOR"
-
-#: tools/gtk-rendernode-tool-benchmark.c:98
-msgid "Number of runs with each renderer"
-msgstr "Talet på køyringar med kvar tenar"
-
-#: tools/gtk-rendernode-tool-benchmark.c:98
-msgid "RUNS"
-msgstr "KØYRER"
-
-#: tools/gtk-rendernode-tool-benchmark.c:99
-msgid "Don’t download result/wait for GPU to finish"
-msgstr "Ikkje last ned resultat/vent på at GPU-en vert ferdig"
-
-#: tools/gtk-rendernode-tool-benchmark.c:117
-msgid "Benchmark rendering of a .node file."
-msgstr "Benchmark-rendring av ei .node-fil."
-
-#: tools/gtk-rendernode-tool-benchmark.c:130
-#: tools/gtk-rendernode-tool-extract.c:222 tools/gtk-rendernode-tool-info.c:192
-#: tools/gtk-rendernode-tool-render.c:339 tools/gtk-rendernode-tool-show.c:138
-#, c-format
-msgid "No .node file specified\n"
-msgstr "Inga .node-fil er spesifisert\n"
-
-#: tools/gtk-rendernode-tool-benchmark.c:136
-#, c-format
-msgid "Can only benchmark a single .node file\n"
-msgstr "Kan berre måle yting for éi .node-fil\n"
-
-#: tools/gtk-rendernode-tool-compare.c:66
-#: tools/gtk-rendernode-tool-render.c:308
-msgid "Renderer to use"
-msgstr "Oppteiknar som skal brukast"
-
-#: tools/gtk-rendernode-tool-compare.c:71
-msgid "FILE1 FILE2"
-msgstr "FIL1 FIL2"
-
-#: tools/gtk-rendernode-tool-compare.c:83
-msgid "Compare .node or .png files."
-msgstr "Samanlikn .node- eller .png-filer."
-
-#: tools/gtk-rendernode-tool-compare.c:96
-#, c-format
-msgid "Must specify two files\n"
-msgstr "Må spesifisere to filer\n"
-
-#: tools/gtk-rendernode-tool-compare.c:103
-#: tools/gtk-rendernode-tool-render.c:213
-#, c-format
-msgid "Failed to create renderer: %s\n"
-msgstr "Klarte ikkje lage tenar: %s\n"
-
-#: tools/gtk-rendernode-tool-compare.c:112
-#, c-format
-msgid "Failed to load %s: %s\n"
-msgstr "Klarte ikkje laste %s: %s\n"
-
-#: tools/gtk-rendernode-tool-convert.c:92
-msgid "Recolor the node"
-msgstr "Fargelegg noden"
-
-#: tools/gtk-rendernode-tool-convert.c:94
-msgid "Success color"
-msgstr "Suksessfarge"
-
-#: tools/gtk-rendernode-tool-convert.c:95
-msgid "Warning color"
-msgstr "Varselfarge"
-
-#: tools/gtk-rendernode-tool-convert.c:96
-msgid "Error color"
-msgstr "Feilfarge"
-
-#: tools/gtk-rendernode-tool-convert.c:107
-msgid "Convert from symbolic svg to node."
-msgstr "Konverter frå symbolsk svg til node."
-
-#: tools/gtk-rendernode-tool-convert.c:177
-#, c-format
-msgid "No .svg file specified\n"
-msgstr "Inga .svg-fil er angitt\n"
-
-#: tools/gtk-rendernode-tool-convert.c:183
-#, c-format
-msgid "Can only accept a single .svg file\n"
-msgstr "Kan berre ta imot ei enkelt .svg-fil\n"
-
-#: tools/gtk-rendernode-tool-extract.c:70
-#: tools/gtk-rendernode-tool-extract.c:148
-#, c-format
-msgid "Failed to write %s\n"
-msgstr "Klarte ikkje skrive %s\n"
-
-#: tools/gtk-rendernode-tool-extract.c:198
-msgid "Directory to use"
-msgstr "Mappe som skal brukast"
-
-#: tools/gtk-rendernode-tool-extract.c:198
-msgid "DIRECTORY"
-msgstr "MAPPE"
-
-#: tools/gtk-rendernode-tool-extract.c:199
-msgid "Be verbose"
-msgstr "Ver utdjupande"
-
-#: tools/gtk-rendernode-tool-extract.c:209
-msgid "Extract data urls from the render node."
-msgstr "Hent ut data-urlar frå rendernoden."
-
-#: tools/gtk-rendernode-tool-extract.c:228 tools/gtk-rendernode-tool-info.c:198
-#, c-format
-msgid "Can only accept a single .node file\n"
-msgstr "Kan berre ta imot ei enkelt .node-fil\n"
-
-#: tools/gtk-rendernode-tool-info.c:123 tools/gtk-rendernode-tool-info.c:127
-#: tools/gtk-rendernode-tool-info.c:129
-msgid "Number of nodes:"
-msgstr "Tal på nodar:"
-
-#: tools/gtk-rendernode-tool-info.c:124 tools/gtk-rendernode-tool-info.c:134
-msgid "leaf nodes"
-msgstr "bladnodar"
-
-#: tools/gtk-rendernode-tool-info.c:129 tools/gtk-rendernode-tool-info.c:138
-msgid "unique:"
-msgstr "unik:"
-
-#: tools/gtk-rendernode-tool-info.c:143
-msgid "Depth:"
-msgstr "Djupne:"
-
-#: tools/gtk-rendernode-tool-info.c:146
-msgid "Bounds:"
-msgstr "Grenser:"
-
-#: tools/gtk-rendernode-tool-info.c:147
-msgid "Origin:"
-msgstr "Opphav:"
-
-#: tools/gtk-rendernode-tool-info.c:151 tools/gtk-rendernode-tool-info.c:157
-msgid "Opaque part:"
-msgstr "Ugjennomsiktig del:"
-
-#
-#: tools/gtk-rendernode-tool-info.c:179
-msgid "Provide information about the render node."
-msgstr "Gjev informasjon om render-noden."
-
-#: tools/gtk-rendernode-tool-render.c:173
-#, c-format
-msgid ""
-"File %s exists.\n"
-"If you want to overwrite, specify the filename.\n"
-msgstr ""
-"Fil %s finnast.\n"
-"Viss du vil skrive over, oppgjev filnamn.\n"
-
-#: tools/gtk-rendernode-tool-render.c:187
-#: tools/gtk-rendernode-tool-render.c:199
-#, c-format
-msgid "Failed to generate SVG: %s\n"
-msgstr "Klarte ikkje lage SVG: %s\n"
-
-#: tools/gtk-rendernode-tool-render.c:309
-msgid "Keep node position unchanged"
-msgstr "Hald nodestillinga uendra"
-
-#: tools/gtk-rendernode-tool-render.c:310
-msgid "Area to render"
-msgstr "Område som skal teiknast"
-
-#: tools/gtk-rendernode-tool-render.c:310
-msgid "X,Y,W,H"
-msgstr "X,Y,W,H"
-
-#: tools/gtk-rendernode-tool-render.c:326
-msgid "Render a .node file to an image."
-msgstr "Teikn ei .node-fil til eit bilete."
-
-#: tools/gtk-rendernode-tool-render.c:345
-#, c-format
-msgid "Can only render a single .node file to a single output file\n"
-msgstr "Kan berre rendre ei enkelt .node-fil til ei enkelt utfil\n"
-
-#: tools/gtk-rendernode-tool-render.c:353
-#, c-format
-msgid "Invalid rectangle given for bounds\n"
-msgstr "Ugyldig rektangel gjeve for grensene\n"
-
-#: tools/gtk-rendernode-tool-show.c:107 tools/gtk-rendernode-tool-show.c:167
-msgid "Put node into offload container"
-msgstr "Set noden inn i avlastingseininga"
-
-#: tools/gtk-rendernode-tool-show.c:108 tools/gtk-rendernode-tool-show.c:168
-msgid "Add a titlebar"
-msgstr "Legg til ein tittelbar"
-
-#: tools/gtk-rendernode-tool-show.c:125 tools/gtk-rendernode-tool-show.c:176
-msgid "Show the render node."
-msgstr "Vis fram rendernoden."
-
-#: tools/gtk-rendernode-tool-show.c:144
-#, c-format
-msgid "Can only preview a single .node file\n"
-msgstr "Kan berre førehandsvise éi .node-fil\n"
+#: tools/gtk-rendernode-tool.c:123
+msgid "Filter a node file and print the result."
+msgstr "Filtrer ei nodefil og skriv ut resultatet."
 
 #
 #. translators: invalid UTF8 in filename
@@ -9123,7 +8895,7 @@ msgstr "Klarte ikkje endra namn på %s til %s: %s\n"
 #: tools/updateiconcache.c:1601
 #, c-format
 msgid "Could not rename %s back to %s: %s.\n"
-msgstr "Klarte ikkje endra namn på %s tilbake til %s: %s\n"
+msgstr "Klarte ikkje endre namn på %s tilbake til %s: %s.\n"
 
 #: tools/updateiconcache.c:1624
 #, c-format
@@ -9190,6 +8962,358 @@ msgstr ""
 "Viss du verkeleg vil lage ein ikon-mellomlagring her, bruk --ignore-theme-"
 "index.\n"
 
+#: tools/filters/background-blur.c:52
+msgid "Show where background blur would take effect"
+msgstr "Vis kvar bakgrunnssløring ville ha verka"
+
+#: tools/filters/benchmark.c:111
+msgid "Add renderer to benchmark"
+msgstr "Legg til oppteiknarar i ytingsmåling"
+
+#: tools/filters/benchmark.c:111 tools/filters/compare.c:71
+#: tools/filters/render.c:278
+msgid "RENDERER"
+msgstr "RENDERINGSMOTOR"
+
+#: tools/filters/benchmark.c:112
+msgid "Number of runs with each renderer"
+msgstr "Talet på køyringar med kvar tenar"
+
+#: tools/filters/benchmark.c:112
+msgid "RUNS"
+msgstr "KØYRER"
+
+#: tools/filters/benchmark.c:113
+msgid "Don’t download result/wait for GPU to finish"
+msgstr "Ikkje last ned resultat/vent på at GPU-en vert ferdig"
+
+#: tools/filters/benchmark.c:122
+msgid "Benchmark rendering of a .node file."
+msgstr "Benchmark-rendring av ei .node-fil."
+
+#: tools/filters/copypaste.c:44
+msgid "Replace copy/paste nodes with copies of nodes"
+msgstr "Erstatt kopier/lim-inn-nodar med kopiar av nodane"
+
+#: tools/filters/compare.c:71 tools/filters/render.c:278
+msgid "Renderer to use"
+msgstr "Oppteiknar som skal brukast"
+
+#: tools/filters/compare.c:76
+msgid "FILE1 FILE2"
+msgstr "FIL1 FIL2"
+
+#: tools/filters/compare.c:87
+msgid "Compare rendering to .node or .png files."
+msgstr "Samanlikn rendring med .node- eller .png-filer."
+
+#: tools/filters/compare.c:100
+msgid "Must specify a filename\n"
+msgstr "Du må oppgi eit filnamn\n"
+
+#: tools/filters/compare.c:107 tools/filters/render.c:183
+#, c-format
+msgid "Failed to create renderer: %s\n"
+msgstr "Klarte ikkje lage tenar: %s\n"
+
+#: tools/filters/compare.c:115
+#, c-format
+msgid "Failed to load %s: %s\n"
+msgstr "Klarte ikkje laste %s: %s\n"
+
+#: tools/filters/cut.c:86
+msgid "Cut out a part of the node"
+msgstr "Klipp ut ein del av noden"
+
+#: tools/filters/diff.c:53
+msgid "Show where two nodes differ"
+msgstr "Vis kvar to nodar skil seg frå kvarandre"
+
+#: tools/filters/extract.c:77
+#, c-format
+msgid "Failed to write %s\n"
+msgstr "Klarte ikkje skrive %s\n"
+
+#: tools/filters/extract.c:153
+#, c-format
+msgid "Failed to write %s: %s\n"
+msgstr "Klarte ikkje skrive %s: %s\n"
+
+#: tools/filters/extract.c:206
+msgid "Directory to use"
+msgstr "Mappe som skal brukast"
+
+#: tools/filters/extract.c:206
+msgid "DIRECTORY"
+msgstr "MAPPE"
+
+#: tools/filters/extract.c:207
+msgid "Basename for extracted files"
+msgstr "Basisnamn for utpakka filer"
+
+#
+#: tools/filters/extract.c:207
+msgid "NAME"
+msgstr "NAMN"
+
+#: tools/filters/extract.c:215
+msgid "Extract textures and glyphs"
+msgstr "Hent ut teksturar og glyfar"
+
+#: tools/filters/info.c:124 tools/filters/info.c:128 tools/filters/info.c:130
+msgid "Number of nodes:"
+msgstr "Tal på nodar:"
+
+#: tools/filters/info.c:125 tools/filters/info.c:135
+msgid "leaf nodes"
+msgstr "bladnodar"
+
+#: tools/filters/info.c:130 tools/filters/info.c:139
+msgid "unique:"
+msgstr "unik:"
+
+#: tools/filters/info.c:144
+msgid "Depth:"
+msgstr "Djupne:"
+
+#: tools/filters/info.c:147
+msgid "Bounds:"
+msgstr "Grenser:"
+
+#: tools/filters/info.c:148
+msgid "Origin:"
+msgstr "Opphav:"
+
+#: tools/filters/info.c:152 tools/filters/info.c:158
+msgid "Opaque part:"
+msgstr "Ugjennomsiktig del:"
+
+#
+#: tools/filters/info.c:178
+msgid "Provide information about the render node."
+msgstr "Gjev informasjon om render-noden."
+
+#: tools/filters/load-icon.c:99
+msgid "Recolor the node"
+msgstr "Fargelegg noden"
+
+#: tools/filters/load-icon.c:101
+msgid "Success color"
+msgstr "Suksessfarge"
+
+#: tools/filters/load-icon.c:102
+msgid "Warning color"
+msgstr "Varselfarge"
+
+#: tools/filters/load-icon.c:103
+msgid "Error color"
+msgstr "Feilfarge"
+
+#: tools/filters/load-icon.c:104
+msgid "Accent color"
+msgstr "Aksentfarge"
+
+#: tools/filters/load-icon.c:105 tools/filters/load-icon.c:106
+msgid "Resize"
+msgstr "Endre storleik"
+
+#: tools/filters/load-icon.c:106 tools/filters/load-icon.c:107
+msgid "NUM"
+msgstr "TAL"
+
+#: tools/filters/load-icon.c:117
+msgid "Load icons from filenames"
+msgstr "Last inn ikon frå filnamn"
+
+#: tools/filters/load-icon.c:198 tools/filters/render.c:304
+msgid "No filename specified\n"
+msgstr "Ingen filnamn er oppgjeve\n"
+
+#: tools/filters/match.c:262
+msgid "Failed to parse node pattern\n"
+msgstr "Klarte ikkje tolke nodemønsteret\n"
+
+#: tools/filters/match.c:287
+msgid "Count the matches instead"
+msgstr "Tel treffa i staden"
+
+#: tools/filters/match.c:288
+msgid "Keep existing nodes in stack"
+msgstr "Behald dei eksisterande nodane i stabelen"
+
+#: tools/filters/match.c:289
+msgid "PATTERN"
+msgstr "MØNSTER"
+
+#: tools/filters/match.c:298
+msgid "Match patterns in the render node."
+msgstr "Finn mønster i rendernoden."
+
+#: tools/filters/match.c:311
+msgid "Can only accept a pattern\n"
+msgstr "Kan berre ta imot eitt mønster\n"
+
+#: tools/filters/merge.c:181
+msgid "Use float bounds, not integers"
+msgstr "Bruk flyttalsgrenser, ikkje heiltal"
+
+#: tools/filters/merge.c:182
+msgid "Merge nodes using a flow layout"
+msgstr "Slå saman nodar med flytoppsett"
+
+#: tools/filters/merge.c:183
+msgid "Merge nodes horizontally"
+msgstr "Slå saman nodar vassrett"
+
+#: tools/filters/merge.c:184
+msgid "Keep nodes in stack"
+msgstr "Behald nodane i stabelen"
+
+#: tools/filters/merge.c:185
+msgid "Merge nodes vertically"
+msgstr "Slå saman nodar loddrett"
+
+#: tools/filters/merge.c:194
+msgid "Merge the stack of nodes into one"
+msgstr "Slå saman stabelen med nodar til éin"
+
+#: tools/filters/opaque.c:49
+msgid "Show the opaque part"
+msgstr "Vis den ugjennomsiktige delen"
+
+#: tools/filters/render.c:155 tools/filters/render.c:168
+#, c-format
+msgid "Failed to generate SVG: %s\n"
+msgstr "Klarte ikkje lage SVG: %s\n"
+
+#: tools/filters/render.c:279
+msgid "Keep node position unchanged"
+msgstr "Hald nodestillinga uendra"
+
+#: tools/filters/render.c:280
+msgid "Area to render"
+msgstr "Område som skal teiknast"
+
+#: tools/filters/render.c:280
+msgid "X,Y,W,H"
+msgstr "X,Y,W,H"
+
+#: tools/filters/render.c:291
+msgid "Render to an image."
+msgstr "Rendre til eit bilete."
+
+#: tools/filters/render.c:312
+msgid "Invalid rectangle given for bounds\n"
+msgstr "Ugyldig rektangel gjeve for grensene\n"
+
+#: tools/filters/render.c:321
+#, c-format
+msgid "%u filenames given but only %zu nodes available\n"
+msgstr "%u filnamn er oppgjevne, men berre %zu nodar er tilgjengelege\n"
+
+#: tools/filters/show.c:109
+msgid "Put node into offload container"
+msgstr "Set noden inn i avlastingseininga"
+
+#: tools/filters/show.c:110
+msgid "Add a titlebar"
+msgstr "Legg til ein tittelbar"
+
+#: tools/filters/show.c:118
+msgid "Show the render node."
+msgstr "Vis fram rendernoden."
+
+#: tools/filters/simplify.c:215
+msgid "Simplify node tree"
+msgstr "Forenkle nodetreet"
+
+#: tools/filters/strip.c:58
+msgid "Strip debug nodes"
+msgstr "Fjern feilsøkingsnodar"
+
+#: tools/filters/texture.c:108
+msgid "Convert textures"
+msgstr "Konverter teksturar"
+
+#, c-format
+#~ msgid ""
+#~ "Usage:\n"
+#~ "  gtk4-rendernode-tool [COMMAND] [OPTION…] FILE\n"
+#~ "\n"
+#~ "Perform various tasks on GTK render nodes.\n"
+#~ "\n"
+#~ "Commands:\n"
+#~ "  benchmark    Benchmark rendering of a node\n"
+#~ "  compare      Compare nodes or images\n"
+#~ "  convert      Convert into nodes\n"
+#~ "  extract      Extract data urls\n"
+#~ "  info         Provide information about the node\n"
+#~ "  match        Match pattern in the node\n"
+#~ "  show         Show the node\n"
+#~ "  render       Take a screenshot of the node\n"
+#~ "\n"
+#~ msgstr ""
+#~ "Bruk:\n"
+#~ "  gtk4-rendernode-tool [COMMAND] [OPTION…] FIL\n"
+#~ "\n"
+#~ "Utfør ulike oppgåver på GTK-rendernodar.\n"
+#~ "\n"
+#~ "Kommandoar:\n"
+#~ "  benchmark    Benchmark oppteikning av ein node\n"
+#~ "  compare      Samanlikn nodar eller bilete\n"
+#~ "  convert      Konverter til nodar\n"
+#~ "  extract      Hent ut data-urlar\n"
+#~ "  info         Gje informasjon om noden\n"
+#~ "  match        Søk etter mønster i noden\n"
+#~ "  show         Vis noden\n"
+#~ "  render       Ta eit skjermbilete av noden\n"
+#~ "\n"
+
+#, c-format
+#~ msgid "No .node file specified\n"
+#~ msgstr "Inga .node-fil er spesifisert\n"
+
+#, c-format
+#~ msgid "Can only benchmark a single .node file\n"
+#~ msgstr "Kan berre måle yting for éi .node-fil\n"
+
+#~ msgid "Convert from symbolic svg to node."
+#~ msgstr "Konverter frå symbolsk svg til node."
+
+#, c-format
+#~ msgid "No .svg file specified\n"
+#~ msgstr "Inga .svg-fil er angitt\n"
+
+#, c-format
+#~ msgid "Can only accept a single .svg file\n"
+#~ msgstr "Kan berre ta imot ei enkelt .svg-fil\n"
+
+#~ msgid "Be verbose"
+#~ msgstr "Ver utdjupande"
+
+#, c-format
+#~ msgid "Can only accept a single .node file\n"
+#~ msgstr "Kan berre ta imot ei enkelt .node-fil\n"
+
+#, c-format
+#~ msgid ""
+#~ "File %s exists.\n"
+#~ "If you want to overwrite, specify the filename.\n"
+#~ msgstr ""
+#~ "Fil %s finnast.\n"
+#~ "Viss du vil skrive over, oppgjev filnamn.\n"
+
+#~ msgid "Render a .node file to an image."
+#~ msgstr "Teikn ei .node-fil til eit bilete."
+
+#, c-format
+#~ msgid "Can only render a single .node file to a single output file\n"
+#~ msgstr "Kan berre rendre ei enkelt .node-fil til ei enkelt utfil\n"
+
+#, c-format
+#~ msgid "Can only preview a single .node file\n"
+#~ msgstr "Kan berre førehandsvise éi .node-fil\n"
+
 #, c-format
 #~ msgid "Error parsing option --gdk-no-debug"
 #~ msgstr "Feil ved tolking av val: --gdk-no-debug"
@@ -9201,10 +9325,6 @@ msgstr ""
 #
 #~ msgid "Program name as used by the window manager"
 #~ msgstr "Programnamn som vert brukt av vindaugehandsamaren"
-
-#
-#~ msgid "NAME"
-#~ msgstr "NAMN"
 
 #
 #~ msgid "X display to use"
