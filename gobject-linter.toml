@@ -1,4 +1,4 @@
-min_glib_version = "2.84"
+min_glib_version = "2.90"
 msvc_compatible = true
 default_level = "error"
 
@@ -139,4 +139,7 @@ ignore = [
 level = "ignore"
 
 [rules.use_tgmath]
+level = "ignore"
+
+[rules.use_g_gnuc_flag_enum]
 level = "ignore"
