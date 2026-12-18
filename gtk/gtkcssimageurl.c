@@ -251,8 +251,11 @@ gtk_css_image_url_parse (GtkCssImage  *image,
           if (file)
             {
               GUri *base;
+              char *file_uri;
 
-              base = g_uri_parse (g_file_get_uri (file), G_URI_FLAGS_NONE, NULL);
+              file_uri = g_file_get_uri (file);
+              base = g_uri_parse (file_uri, G_URI_FLAGS_NONE, NULL);
+              g_free (file_uri);
               if (base)
                 {
                   uri = g_uri_parse_relative (base, url, G_URI_FLAGS_NONE, NULL);
