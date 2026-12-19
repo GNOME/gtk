@@ -123,6 +123,7 @@
  *
  * ```
  * listview[.separators][.rich-list][.navigation-sidebar][.data-table]
+ * ├── header
  * ├── row[.activatable]
  * │
  * ├── row[.activatable]
@@ -135,8 +136,9 @@
  * `.separators` style class, when [property@Gtk.ListView:show-separators]
  * property is set. Each child widget uses a single CSS node named `row`.
  * If the [property@Gtk.ListItem:activatable] property is set, the
- * corresponding row will have the `.activatable` style class. For
- * rubberband selection, a node with name `rubberband` is used.
+ * corresponding row will have the `.activatable` style class. Section
+ * headers use `header` CSS nodes. For rubberband selection,
+ * a node with name `rubberband` is used.
  *
  * The main listview node may also carry style classes to select
  * the style of [list presentation](section-list-widget.html#list-styles):
