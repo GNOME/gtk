@@ -46,7 +46,7 @@ query_tooltip (GtkWidget  *widget,
   GtkWidget *grid;
   GtkWidget *label;
   char *s, *s2;
-  const char *filter[] = { "Linear", "Nearest", "Trilinear" };
+  const char *filter[] = { "Linear", "Nearest", "Trilinear", "Bicubic" };
   int precision, l;
 
   grid = gtk_grid_new ();
