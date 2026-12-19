@@ -1,0 +1,122 @@
+<interface domain="gtk40">
+  <object class="GtkWindow" id="window">
+    <property name="title" translatable="yes">Image Scaling</property>
+    <property name="default-width">800</property>
+    <property name="default-height">800</property>
+    <property name="child">
+      <object class="GtkBox">
+        <property name="orientation">vertical</property>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">1</property>
+            <property name="child">
+              <object class="GtkViewport">
+                <property name="scroll-to-focus">0</property>
+                <property name="child">
+                  <object class="ImageView" id="image_view">
+                    <property name="texture">resource:///transparent/portland-rose.jpg</property>
+                    <property name="filter" bind-source="filter" bind-property="selected" bind-flags="sync-create"/>
+                  </object>
+                </property>
+              </object>
+            </property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox">
+            <child>
+              <object class="GtkButton">
+                <property name="tooltip-text" translatable="yes">Open File</property>
+                <property name="icon-name">document-open-symbolic</property>
+                <signal name="clicked" handler="open_file" object="image_view"/>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton">
+                <property name="tooltip-text" translatable="yes">Portland Rose</property>
+                <signal name="clicked" handler="open_portland_rose" object="image_view"/>
+                <child>
+                  <object class="GtkImage">
+                    <property name="resource">/org/gtk/Demo4/portland-rose-thumbnail.png</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton">
+                <property name="tooltip-text" translatable="yes">Large image</property>
+                <signal name="clicked" handler="open_large_image" object="image_view"/>
+                <child>
+                  <object class="GtkImage">
+                    <property name="resource">/org/gtk/Demo4/large-image-thumbnail.png</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton">
+                <property name="tooltip-text" translatable="yes">Zone plate</property>
+                <signal name="clicked" handler="open_zone_plate" object="image_view"/>
+                <child>
+                  <object class="GtkImage">
+                    <property name="resource">/org/gtk/Demo4/zone-plate-thumbnail.png</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton">
+                <property name="tooltip-text" translatable="yes">Concentric rays</property>
+                <signal name="clicked" handler="open_concentric_rays" object="image_view"/>
+                <child>
+                  <object class="GtkImage">
+                    <property name="resource">/org/gtk/Demo4/concentric-rays-thumbnail.png</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton">
+                <property name="tooltip-text" translatable="yes">Rotate</property>
+                <property name="icon-name">object-rotate-right-symbolic</property>
+                <signal name="clicked" handler="rotate" object="image_view"/>
+              </object>
+            </child>
+            <child>
+              <object class="GtkScale">
+                <property name="tooltip-text" translatable="yes">Zoom</property>
+                <property name="hexpand">1</property>
+                <property name="adjustment">
+                  <object class="GtkAdjustment" id="zoom">
+                    <property name="lower">-10</property>
+                    <property name="upper">10</property>
+                    <property name="step-increment">0.1</property>
+                    <property name="value">0</property>
+                  </object>
+                </property>
+                <marks>
+                  <mark position="top" value="0"/>
+                </marks>
+              </object>
+            </child>
+            <child>
+              <object class="GtkDropDown" id="filter">
+                <property name="tooltip-text" translatable="yes">Filter</property>
+                <property name="model">
+                  <object class="GtkStringList">
+                    <items>
+                      <item>Linear</item>
+                      <item>Nearest</item>
+                      <item>Trilinear</item>
+                      <item>Bicubic</item>
+                    </items>
+                  </object>
+                </property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </property>
+  </object>
+</interface>

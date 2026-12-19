@@ -428,6 +428,11 @@
     <file>minigraph.h</file>
     <file>minigraph.c</file>
   </gresource>
+  <gresource prefix="/image_scaling">
+    <file>imageview.c</file>
+    <file>imageview.h</file>
+    <file>image_scaling.ui</file>
+  </gresource>
   <gresource prefix="/org/gtk/Demo4">
     <file>icons/16x16/actions/application-exit.png</file>
     <file>icons/16x16/actions/document-new.png</file>

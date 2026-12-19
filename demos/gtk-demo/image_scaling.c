@@ -92,8 +92,7 @@ open_file_async (GFile     *file,
 }
 
 static void
-open_portland_rose (GtkWidget *button,
-                    GtkWidget *demo)
+open_portland_rose (GtkWidget *demo)
 {
   GFile *file;
 
@@ -103,8 +102,7 @@ open_portland_rose (GtkWidget *button,
 }
 
 static void
-open_large_image (GtkWidget *button,
-                  GtkWidget *demo)
+open_large_image (GtkWidget *demo)
 {
   GFile *file;
 
@@ -114,8 +112,7 @@ open_large_image (GtkWidget *button,
 }
 
 static void
-open_zone_plate (GtkWidget *button,
-                 GtkWidget *demo)
+open_zone_plate (GtkWidget *demo)
 {
   const gsize w = 1920;
   const gsize h = 1080;
@@ -156,8 +153,7 @@ open_zone_plate (GtkWidget *button,
 }
 
 static void
-open_concentric_rays (GtkWidget *button,
-                      GtkWidget *demo)
+open_concentric_rays (GtkWidget *demo)
 {
   const gsize w = 1920;
   const gsize h = 1080;
@@ -254,8 +250,7 @@ G_GNUC_END_IGNORE_DEPRECATIONS
 }
 
 static void
-rotate (GtkWidget *button,
-        GtkWidget *demo)
+rotate (GtkWidget *demo)
 {
   float angle;
 
@@ -312,6 +307,7 @@ cancel_load (GtkWidget *widget,
 {
   unset_wait_cursor (widget);
   g_cancellable_cancel (G_CANCELLABLE (data));
+  g_cancellable_reset (G_CANCELLABLE (data));
   return TRUE;
 }
 
@@ -320,22 +316,34 @@ do_image_scaling (GtkWidget *do_widget)
 {
   if (!window)
     {
-      GtkWidget *box;
-      GtkWidget *box2;
-      GtkWidget *sw;
-      GtkWidget *vp;
-      GtkWidget *widget;
-      GtkWidget *scale;
-      GtkWidget *dropdown;
-      GtkWidget *button;
+      GtkBuilderScope *scope;
+      GtkBuilder *builder;
+      GError *error = NULL;
       GtkEventController *controller;
+      GtkAdjustment *adjustment;
+      GtkWidget *widget;
 
-      window = gtk_window_new ();
-      gtk_window_set_title (GTK_WINDOW (window), "Image Scaling");
-      gtk_window_set_default_size (GTK_WINDOW (window), 600, 400);
-      gtk_window_set_display (GTK_WINDOW (window),
-                              gtk_widget_get_display (do_widget));
-      g_object_add_weak_pointer (G_OBJECT (window), (gpointer *)&window);
+      g_type_ensure (image_view_get_type ());
+
+      scope = gtk_builder_cscope_new ();
+      gtk_builder_cscope_add_callback (scope, open_file);
+      gtk_builder_cscope_add_callback (scope, open_portland_rose);
+      gtk_builder_cscope_add_callback (scope, open_large_image);
+      gtk_builder_cscope_add_callback (scope, open_zone_plate);
+      gtk_builder_cscope_add_callback (scope, open_concentric_rays);
+      gtk_builder_cscope_add_callback (scope, rotate);
+
+      builder = gtk_builder_new ();
+      gtk_builder_set_scope (builder, scope);
+
+      if (!gtk_builder_add_from_resource (builder, "/image_scaling/image_scaling.ui", &error))
+        {
+          g_error ("%s", error->message);
+          return NULL;
+        }
+
+      window = GTK_WIDGET (gtk_builder_get_object (builder, "window"));
+      g_object_add_weak_pointer (G_OBJECT (window), (gpointer *) &window);
 
       cancellable = g_cancellable_new ();
       g_object_set_data_full (G_OBJECT (window), "cancellable",
@@ -351,90 +359,17 @@ do_image_scaling (GtkWidget *do_widget)
                                          GTK_SHORTCUT_SCOPE_GLOBAL);
       gtk_widget_add_controller (window, controller);
 
-      box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-      gtk_window_set_child (GTK_WINDOW (window), box);
-
-      sw = gtk_scrolled_window_new ();
-      gtk_widget_set_vexpand (sw, TRUE);
-      gtk_box_append (GTK_BOX (box), sw);
-
-      widget = image_view_new ("/transparent/portland-rose.jpg");
-      vp = gtk_viewport_new (NULL, NULL);
-      gtk_viewport_set_scroll_to_focus (GTK_VIEWPORT (vp), FALSE);
-
-      gtk_viewport_set_child (GTK_VIEWPORT (vp), widget);
-      gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (sw), vp);
-
-      box2 = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-      gtk_box_append (GTK_BOX (box), box2);
-
-      button = gtk_button_new_from_icon_name ("document-open-symbolic");
-      gtk_widget_set_tooltip_text (button, "Open File");
-      g_signal_connect (button, "clicked", G_CALLBACK (open_file), widget);
-      gtk_box_append (GTK_BOX (box2), button);
-
-      button = gtk_button_new ();
-      gtk_button_set_child (GTK_BUTTON (button),
-                            gtk_image_new_from_resource ("/org/gtk/Demo4/portland-rose-thumbnail.png"));
-      gtk_widget_add_css_class (button, "image-button");
-      gtk_widget_set_tooltip_text (button, "Portland Rose");
-      g_signal_connect (button, "clicked", G_CALLBACK (open_portland_rose), widget);
-      gtk_box_append (GTK_BOX (box2), button);
-
-      button = gtk_button_new ();
-      gtk_button_set_child (GTK_BUTTON (button),
-                            gtk_image_new_from_resource ("/org/gtk/Demo4/large-image-thumbnail.png"));
-      gtk_widget_add_css_class (button, "image-button");
-      gtk_widget_set_tooltip_text (button, "Large image");
-      g_signal_connect (button, "clicked", G_CALLBACK (open_large_image), widget);
-      gtk_box_append (GTK_BOX (box2), button);
-
-      button = gtk_button_new ();
-      gtk_button_set_child (GTK_BUTTON (button),
-                            gtk_image_new_from_resource ("/org/gtk/Demo4/zone-plate-thumbnail.png"));
-      gtk_widget_add_css_class (button, "image-button");
-      gtk_widget_set_tooltip_text (button, "Zone plate");
-      g_signal_connect (button, "clicked", G_CALLBACK (open_zone_plate), widget);
-      gtk_box_append (GTK_BOX (box2), button);
-
-      button = gtk_button_new ();
-      gtk_button_set_child (GTK_BUTTON (button),
-                            gtk_image_new_from_resource ("/org/gtk/Demo4/concentric-rays-thumbnail.png"));
-      gtk_widget_add_css_class (button, "image-button");
-      gtk_widget_set_tooltip_text (button, "Concentric rays");
-      g_signal_connect (button, "clicked", G_CALLBACK (open_concentric_rays), widget);
-      gtk_box_append (GTK_BOX (box2), button);
-
-      button = gtk_button_new_from_icon_name ("object-rotate-right-symbolic");
-      gtk_widget_set_tooltip_text (button, "Rotate");
-      g_signal_connect (button, "clicked", G_CALLBACK (rotate), widget);
-      gtk_box_append (GTK_BOX (box2), button);
-
-      scale = gtk_scale_new_with_range (GTK_ORIENTATION_HORIZONTAL, -10., 10., 0.1);
-      gtk_scale_add_mark (GTK_SCALE (scale), 0., GTK_POS_TOP, NULL);
-      gtk_widget_set_tooltip_text (scale, "Zoom");
-      gtk_accessible_update_property (GTK_ACCESSIBLE (scale),
-                                      GTK_ACCESSIBLE_PROPERTY_LABEL, "Zoom",
-                                      -1);
-      gtk_range_set_value (GTK_RANGE (scale), 0.);
-      gtk_widget_set_hexpand (scale, TRUE);
-      gtk_box_append (GTK_BOX (box2), scale);
-
-      dropdown = gtk_drop_down_new (G_LIST_MODEL (gtk_string_list_new ((const char *[]){ "Linear", "Nearest", "Trilinear", "Bicubic", NULL })), NULL);
-      gtk_widget_set_tooltip_text (dropdown, "Filter");
-      gtk_accessible_update_property (GTK_ACCESSIBLE (dropdown),
-                                      GTK_ACCESSIBLE_PROPERTY_LABEL, "Filter",
-                                      -1);
-      gtk_box_append (GTK_BOX (box2), dropdown);
-
-      g_object_bind_property (dropdown, "selected", widget, "filter", G_BINDING_DEFAULT);
-
-      g_object_bind_property_full (gtk_range_get_adjustment (GTK_RANGE (scale)), "value",
+      adjustment = GTK_ADJUSTMENT (gtk_builder_get_object (builder, "zoom"));
+      widget = GTK_WIDGET (gtk_builder_get_object (builder, "image_view"));
+      g_object_bind_property_full (adjustment, "value",
                                    widget, "scale",
                                    G_BINDING_BIDIRECTIONAL,
                                    transform_to,
                                    transform_from,
                                    NULL, NULL);
+
+      g_object_unref (builder);
+      g_object_unref (scope);
     }
 
   if (!gtk_widget_get_visible (window))
