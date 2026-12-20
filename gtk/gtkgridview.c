@@ -77,10 +77,10 @@
  * ```
  * gridview
  * ├── header
- * ├── child[.activatable]
+ * ├── child[.activatable][.first][.last]
  * │
  * ├── header
- * ├── child[.activatable]
+ * ├── child[.activatable][.first][.last]
  * │
  * ┊
  * ╰── [rubberband]
@@ -91,6 +91,9 @@
  * property is set, the corresponding row will have the `.activatable` style
  * class. Section headers use CSS nodes with name `header`. For rubberband
  * selection, a subnode with name `rubberband` is used.
+ *
+ * Since 4.26, the nodes of the first and last item respectively carry the `.first`
+ * or `.last` style class. A solitary item carries both. This applies per section.
  *
  * # Accessibility
  *

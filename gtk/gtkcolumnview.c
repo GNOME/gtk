@@ -101,6 +101,9 @@
  * the style of [list presentation](section-list-widget.html#list-styles):
  * .rich-list, .navigation-sidebar or .data-table.
  *
+ * Since 4.26, the rows of the first and last item respectively carry the `.first`
+ * or `.last` style class. A solitary item carries both. This applies per section.
+ *
  * # Accessibility
  *
  * `GtkColumnView` uses the [enum@Gtk.AccessibleRole.tree_grid] role, header title

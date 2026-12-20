@@ -124,9 +124,9 @@
  * ```
  * listview[.separators][.rich-list][.navigation-sidebar][.data-table]
  * ├── header
- * ├── row[.activatable]
+ * ├── row[.activatable][.first][.last]
  * │
- * ├── row[.activatable]
+ * ├── row[.activatable][.first][.last]
  * │
  * ┊
  * ╰── [rubberband]
@@ -143,6 +143,9 @@
  * The main listview node may also carry style classes to select
  * the style of [list presentation](section-list-widget.html#list-styles):
  * .rich-list, .navigation-sidebar or .data-table.
+ *
+ * Since 4.26, the row of the first and last item of each section respectively
+ * carry `.first` and `.last` style classes. A solitary item carries both.
  *
  * # Accessibility
  *

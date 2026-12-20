@@ -1328,6 +1328,42 @@ gtk_list_tile_find_widget_before (GtkListTile *tile)
   return NULL;
 }
 
+static gboolean
+gtk_list_tile_is_empty (GtkListTile *tile)
+{
+  return tile->type == GTK_LIST_TILE_REMOVED ||
+         (tile->type == GTK_LIST_TILE_ITEM && tile->n_items == 0);
+}
+
+static void
+gtk_list_tile_update_first_last_classes (GtkListTile *tile)
+{
+  GtkListTile *other;
+  gboolean first, last;
+
+  for (other = gtk_rb_tree_node_get_previous (tile);
+       other && gtk_list_tile_is_empty (other);
+       other = gtk_rb_tree_node_get_previous (other))
+    { }
+  first = other == NULL || gtk_list_tile_is_header (other);
+
+  for (other = gtk_rb_tree_node_get_next (tile);
+       other && gtk_list_tile_is_empty (other);
+       other = gtk_rb_tree_node_get_next (other))
+    { }
+  last = other == NULL || gtk_list_tile_is_footer (other);
+
+  if (first)
+    gtk_widget_add_css_class (tile->widget, "first");
+  else
+    gtk_widget_remove_css_class (tile->widget, "first");
+
+  if (last)
+    gtk_widget_add_css_class (tile->widget, "last");
+  else
+    gtk_widget_remove_css_class (tile->widget, "last");
+}
+
 static void
 gtk_list_item_manager_ensure_items (GtkListItemManager *self,
                                     GtkListItemChange  *change,
@@ -1443,6 +1479,7 @@ gtk_list_item_manager_ensure_items (GtkListItemManager *self,
                                                  gtk_selection_model_is_selected (self->model, position + i));
                     }
                 }
+              gtk_list_tile_update_first_last_classes (tile);
               insert_after = tile->widget;
               i++;
               break;
