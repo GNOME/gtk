@@ -34,7 +34,6 @@ struct _GtkGstMediaFile
   GstPlaySignalAdapter *play_adapter;
   GdkPaintable *paintable;
   GstElement *playbin;
-  GtkGstBin *src;
 };
 
 struct _GtkGstMediaFileClass
@@ -228,8 +227,6 @@ gtk_gst_media_file_source_setup_cb (GstElement      *playbin,
 
   g_return_if_fail (GTK_IS_GST_BIN (source));
 
-  self->src = GTK_GST_BIN (g_object_ref (source));
-
   file = gtk_media_file_get_file (GTK_MEDIA_FILE (self));
   stream = gtk_media_file_get_input_stream (GTK_MEDIA_FILE (self));
 
@@ -242,7 +239,7 @@ gtk_gst_media_file_source_setup_cb (GstElement      *playbin,
 
   g_return_if_fail (stream != NULL);
 
-  gtk_gst_bin_set_stream (self->src, stream);
+  gtk_gst_bin_set_stream (GTK_GST_BIN (source), stream);
 
   g_clear_object (&stream);
 }
@@ -264,7 +261,6 @@ gtk_gst_media_file_destroy_play (GtkGstMediaFile *self)
   gst_play_stop (self->play);
   g_object_unref (self->play);
   g_object_unref (self->playbin);
-  g_object_unref (self->src);
   self->play = NULL;
 }
 
