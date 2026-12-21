@@ -200,6 +200,28 @@ test_reset_hadjustment (gconstpointer data)
   g_object_unref (view);
 }
 
+static void
+test_add_column_with_headers (void)
+{
+  GListModel *items = G_LIST_MODEL (gtk_string_list_new ((const char *[]) { "a", NULL }));
+  GtkSelectionModel *model = GTK_SELECTION_MODEL (gtk_no_selection_new (items));
+  GtkWidget *view = g_object_ref_sink (gtk_column_view_new (model));
+  GtkListItemFactory *factory = gtk_signal_list_item_factory_new ();
+  GtkColumnViewColumn *column = gtk_column_view_column_new (NULL, NULL);
+  GtkWidget *header;
+
+  /* Appending a column should not create cells in section header */
+  gtk_column_view_set_header_factory (GTK_COLUMN_VIEW (view), factory);
+  gtk_column_view_append_column (GTK_COLUMN_VIEW (view), column);
+  header = gtk_widget_get_first_child (gtk_widget_get_last_child (view));
+  g_assert_cmpstr (gtk_widget_get_css_name (header), ==, "header");
+  g_assert_null (gtk_widget_get_first_child (header));
+
+  g_object_unref (column);
+  g_object_unref (factory);
+  g_object_unref (view);
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -235,6 +257,7 @@ main (int argc, char *argv[])
   g_test_add_data_func ("/columnview/hadjustment/replace/rtl", GINT_TO_POINTER (GTK_TEXT_DIR_RTL), test_replace_hadjustment);
   g_test_add_data_func ("/columnview/hadjustment/reset/ltr", GINT_TO_POINTER (GTK_TEXT_DIR_LTR), test_reset_hadjustment);
   g_test_add_data_func ("/columnview/hadjustment/reset/rtl", GINT_TO_POINTER (GTK_TEXT_DIR_RTL), test_reset_hadjustment);
+  g_test_add_func ("/columnview/add-column-with-headers", test_add_column_with_headers);
   result = g_test_run ();
 
   gtk_style_context_remove_provider_for_display (gdk_display_get_default (), GTK_STYLE_PROVIDER (provider));

@@ -26,6 +26,7 @@
 #include "gtkcolumnviewrowwidgetprivate.h"
 #include "gtkcolumnviewtitleprivate.h"
 #include "gtklistbaseprivate.h"
+#include "gtklistitemmanagerprivate.h"
 #include "gtkmain.h"
 #include "gtkprivate.h"
 #include "gtkrbtreeprivate.h"
@@ -520,23 +521,26 @@ gtk_column_view_column_get_allocation (GtkColumnViewColumn *self,
 static void
 gtk_column_view_column_create_cells (GtkColumnViewColumn *self)
 {
-  GtkListView *list;
-  GtkWidget *row;
+  GtkListBase *list;
+  GtkListTile *tile;
 
   if (self->first_cell)
     return;
 
-  list = gtk_column_view_get_list_view (GTK_COLUMN_VIEW (self->view));
-  for (row = gtk_widget_get_first_child (GTK_WIDGET (list));
-       row != NULL;
-       row = gtk_widget_get_next_sibling (row))
+  list = GTK_LIST_BASE (gtk_column_view_get_list_view (GTK_COLUMN_VIEW (self->view)));
+  for (tile = gtk_list_item_manager_get_first (gtk_list_base_get_manager (list));
+       tile != NULL;
+       tile = gtk_rb_tree_node_get_next (tile))
     {
       GtkColumnViewRowWidget *list_item;
       GtkListItemBase *base;
       GtkWidget *cell;
 
-      list_item = GTK_COLUMN_VIEW_ROW_WIDGET (row);
-      base = GTK_LIST_ITEM_BASE (row);
+      if (tile->type != GTK_LIST_TILE_ITEM || tile->widget == NULL)
+        continue;
+
+      list_item = GTK_COLUMN_VIEW_ROW_WIDGET (tile->widget);
+      base = GTK_LIST_ITEM_BASE (tile->widget);
       cell = gtk_column_view_cell_widget_new (self, gtk_column_view_is_inert (self->view));
       gtk_column_view_row_widget_add_child (list_item, cell);
       gtk_list_item_base_update (GTK_LIST_ITEM_BASE (cell),
