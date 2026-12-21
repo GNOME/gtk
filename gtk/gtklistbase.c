@@ -1558,29 +1558,6 @@ update_autoscroll (GtkListBase *self,
     remove_autoscroll (self);
 }
 
-/*
- * gtk_list_base_size_allocate_child:
- * @self: The listbase
- * @boxes: The CSS boxes of @self to allow for proper
- *     clipping
- * @child: The child
- * @x: top left coordinate in the across direction
- * @y: top right coordinate in the along direction
- * @width: size in the across direction
- * @height: size in the along direction
- *
- * Allocates a child widget in the list coordinate system,
- * but with the coordinates already offset by the scroll
- * offset.
- **/
-static void
-gtk_list_base_size_allocate_child (GtkListBase *self,
-                                   GtkCssBoxes *boxes,
-                                   GtkWidget   *child,
-                                   int          x,
-                                   int          y,
-                                   int          width,
-                                   int          height)
 {
   GtkAllocation child_allocation;
   int self_width;
@@ -1618,6 +1595,29 @@ gtk_list_base_size_allocate_child (GtkListBase *self,
       child_allocation.height = width;
     }
 
+/*
+ * gtk_list_base_size_allocate_child:
+ * @self: The listbase
+ * @boxes: The CSS boxes of @self to allow for proper
+ *     clipping
+ * @child: The child
+ * @x: top left coordinate in the across direction
+ * @y: top right coordinate in the along direction
+ * @width: size in the across direction
+ * @height: size in the along direction
+ *
+ * Allocates a child widget in the list coordinate system,
+ * but with the coordinates already offset by the scroll
+ * offset.
+ **/
+static void
+gtk_list_base_size_allocate_child (GtkListBase *self,
+                                   GtkCssBoxes *boxes,
+                                   GtkWidget   *child,
+                                   int          x,
+                                   int          y,
+                                   int          width,
+                                   int          height)
   if (!graphene_rect_intersection (gtk_css_boxes_get_padding_rect (boxes),
                                    &GRAPHENE_RECT_INIT(
                                      child_allocation.x - GTK_LIST_BASE_CHILD_MAX_OVERDRAW,
