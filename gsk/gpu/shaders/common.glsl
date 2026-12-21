@@ -1,10 +1,6 @@
 #ifndef _COMMON_
 #define _COMMON_
 
-void            main_clip_none                  (void);
-void            main_clip_rect                  (void);
-void            main_clip_rounded               (void);
-
 #include "enums.glsl"
 
 /* Needs to be exactly like this and not use #else
