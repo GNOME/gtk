@@ -152,6 +152,17 @@ gdk_win32_gl_context_surface_resized (GdkDrawContext *draw_context)
   GDK_DRAW_CONTEXT_CLASS (gdk_win32_gl_context_parent_class)->surface_resized (draw_context);
 }
 
+static void
+teardown_completion_win32_items (GdkGLContextFrame *glframe)
+{
+  if (glframe->completion_win32_items != NULL)
+    {
+      g_win32_clear_com (&glframe->completion_win32_items->d3d11_fence);
+      g_win32_clear_com (&glframe->completion_win32_items->d3d11_device_ctx);
+      g_win32_clear_com (&glframe->completion_win32_items->d3d11_device);
+    }
+}
+
 gboolean
 gdk_win32_gl_context_frame_complete_win32_handle_cb (gint         fd,
                                                      GIOCondition condition,
@@ -163,11 +174,7 @@ gdk_win32_gl_context_frame_complete_win32_handle_cb (gint         fd,
 
   timestamp = g_source_get_time_ns (glframe->completion_source);
   glframe->completion_source = NULL;
-
-  g_win32_clear_com (&glframe->completion_win32_items->d3d11_fence);
-  g_win32_clear_com (&glframe->completion_win32_items->d3d11_device_ctx);
-  g_win32_clear_com (&glframe->completion_win32_items->d3d11_device);
-
+  teardown_completion_win32_items (glframe);
   gdk_draw_context_frame_gpu_complete (frame, timestamp);
 
   return G_SOURCE_REMOVE;
@@ -179,13 +186,7 @@ gdk_win32_gl_context_finalize_frame (GdkDrawContext      *draw_context,
 {
   GdkGLContextFrame *glframe = (GdkGLContextFrame *) frame;
 
-  if (glframe->completion_win32_items != NULL)
-    {
-      g_win32_clear_com (&glframe->completion_win32_items->d3d11_fence);
-      g_win32_clear_com (&glframe->completion_win32_items->d3d11_device_ctx);
-      g_win32_clear_com (&glframe->completion_win32_items->d3d11_device);
-    }
-
+  teardown_completion_win32_items (glframe);
   GDK_DRAW_CONTEXT_CLASS (gdk_win32_gl_context_parent_class)->finalize_frame (draw_context, frame);
 }
 
