@@ -85,6 +85,7 @@ gtk_builtin_icon_measure (GtkWidget      *widget,
   style = gtk_css_node_get_style (gtk_widget_get_css_node (widget));
 
   *minimum = *natural = gtk_css_number_value_get (style->icon->icon_size, 100);
+  *minimum_baseline = *natural_baseline = -1;
 }
 
 static void
