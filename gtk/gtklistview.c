@@ -22,11 +22,16 @@
 #include "gtklistviewprivate.h"
 
 #include "gtkbitset.h"
+#include "gtkcssboxesprivate.h"
+#include "gtkcssnodeprivate.h"
+#include "gtkcssstyleprivate.h"
 #include "gtklistbaseprivate.h"
 #include "gtklistheaderwidgetprivate.h"
 #include "gtklistitemmanagerprivate.h"
 #include "gtklistitemwidgetprivate.h"
 #include "gtkmultiselection.h"
+#include "gtkrenderbackgroundprivate.h"
+#include "gtkrenderborderprivate.h"
 #include "gtktypebuiltins.h"
 #include "gtkwidgetprivate.h"
 
@@ -124,6 +129,7 @@
  * ```
  * listview[.separators][.rich-list][.navigation-sidebar][.data-table]
  * ├── header
+ * ├── section
  * ├── row[.activatable][.first][.last]
  * │
  * ├── row[.activatable][.first][.last]
@@ -145,7 +151,8 @@
  * .rich-list, .navigation-sidebar or .data-table.
  *
  * Since 4.26, the row of the first and last item of each section respectively
- * carry `.first` and `.last` style classes. A solitary item carries both.
+ * carry `.first` and `.last` style classes. A solitary item carries both. Also,
+ * a `section` node is drawn behind the rows of every section.
  *
  * # Accessibility
  *
@@ -703,6 +710,82 @@ gtk_list_view_size_allocate (GtkWidget *widget,
 }
 
 static void
+gtk_list_view_snapshot_section (GtkListView                 *self,
+                                GtkSnapshot                 *snapshot,
+                                GtkCssStyle                 *style,
+                                const cairo_rectangle_int_t *area)
+{
+  int width = gtk_widget_get_width (GTK_WIDGET (self));
+  int height = gtk_widget_get_height (GTK_WIDGET (self));
+  GtkAllocation rect = gtk_list_base_list_area_to_widget (GTK_LIST_BASE (self), area);
+  GskRoundedRect box;
+  GtkCssBoxes boxes;
+
+  /* Clip sections well outside the visible area */
+  if (!gdk_rectangle_intersect (&rect,
+                                &(GdkRectangle) { -width, -height, 3 * width, 3 * height },
+                                &rect))
+    return;
+
+  graphene_rect_init (&box.bounds, rect.x, rect.y, rect.width, rect.height);
+  gtk_css_boxes_rect_shrink (&box, &box,
+                             style->size->margin_top,
+                             style->size->margin_right,
+                             style->size->margin_bottom,
+                             style->size->margin_left);
+  if (box.bounds.size.width <= 0 || box.bounds.size.height <= 0)
+    return;
+
+  gtk_css_boxes_init_border_box (&boxes, style,
+                                 box.bounds.origin.x,
+                                 box.bounds.origin.y,
+                                 box.bounds.size.width,
+                                 box.bounds.size.height);
+  gtk_css_style_snapshot_background (&boxes, snapshot);
+  gtk_css_style_snapshot_border (&boxes, snapshot);
+}
+
+static void
+gtk_list_view_snapshot (GtkWidget   *widget,
+                        GtkSnapshot *snapshot)
+{
+  GtkListView *self = GTK_LIST_VIEW (widget);
+  cairo_rectangle_int_t area = { 0, };
+  gboolean has_items = FALSE, has_widgets = FALSE;
+  GtkListTile *tile;
+
+  /* Draw section node behind each section */
+  for (tile = gtk_list_item_manager_get_first (self->item_manager);
+       tile != NULL;
+       tile = gtk_rb_tree_node_get_next (tile))
+    {
+      if (tile->type == GTK_LIST_TILE_ITEM && tile->n_items > 0)
+        {
+          if (!has_items)
+            area = tile->area;
+          else
+            gdk_rectangle_union (&area, &tile->area, &area);
+          has_items = TRUE;
+          has_widgets |= tile->widget != NULL;
+        }
+      else if (gtk_list_tile_is_footer (tile))
+        {
+          /* Sections without widgets are far offscreen with unknown bounds */
+          if (has_widgets)
+            {
+              gtk_list_view_snapshot_section (self, snapshot,
+                                              gtk_css_node_get_style (self->section_node),
+                                              &area);
+            }
+          has_items = FALSE;
+          has_widgets = FALSE;
+        }
+    }
+
+  GTK_WIDGET_CLASS (gtk_list_view_parent_class)->snapshot (widget, snapshot);
+}
+
+static void
 gtk_list_view_root (GtkWidget *widget)
 {
   GtkListView *self = GTK_LIST_VIEW (widget);
@@ -755,6 +838,7 @@ gtk_list_view_dispose (GObject *object)
 
   g_clear_object (&self->factory);
   g_clear_object (&self->header_factory);
+  g_clear_object (&self->section_node);
 
   G_OBJECT_CLASS (gtk_list_view_parent_class)->dispose (object);
 }
@@ -889,6 +973,7 @@ gtk_list_view_class_init (GtkListViewClass *klass)
   widget_class->unroot = gtk_list_view_unroot;
   widget_class->show = gtk_list_view_show;
   widget_class->hide = gtk_list_view_hide;
+  widget_class->snapshot = gtk_list_view_snapshot;
 
   gobject_class->dispose = gtk_list_view_dispose;
   gobject_class->get_property = gtk_list_view_get_property;
@@ -1028,6 +1113,11 @@ gtk_list_view_init (GtkListView *self)
                                         GTK_LIST_VIEW_EXTRA_ITEMS);
 
   gtk_widget_add_css_class (GTK_WIDGET (self), "view");
+
+  self->section_node = gtk_css_node_new ();
+  gtk_css_node_set_name (self->section_node, g_quark_from_static_string ("section"));
+  gtk_css_node_set_visible (self->section_node, FALSE);
+  gtk_css_node_set_parent (self->section_node, gtk_widget_get_css_node (GTK_WIDGET (self)));
 }
 
 /**
