@@ -259,6 +259,13 @@ gtk_center_layout_measure_orientation (GtkCenterLayout *self,
       else
         *natural += (n_visible_children - 1) * spacing;
     }
+
+  /* TODO: for vertical layouts, pick a baseline child (configurable, or always
+   * the center child), and propage its baseline measurements, appropriately
+   * adjusted.
+   */
+  *minimum_baseline = -1;
+  *natural_baseline = -1;
 }
 
 static void
@@ -277,7 +284,6 @@ gtk_center_layout_measure_opposite (GtkCenterLayout *self,
   GtkWidget *child[3];
   GtkRequestedSize sizes[3];
   gboolean have_baseline = FALSE;
-  gboolean align_baseline = FALSE;
   int i;
 
   child[0] = self->start_widget;
@@ -304,12 +310,10 @@ gtk_center_layout_measure_opposite (GtkCenterLayout *self,
       total_min = MAX (total_min, child_min);
       total_nat = MAX (total_nat, child_nat);
 
-      if (orientation == GTK_ORIENTATION_VERTICAL && child_min_baseline >= 0)
+      if (orientation == GTK_ORIENTATION_VERTICAL && child_min_baseline >= 0
+          && _gtk_widget_is_baseline_aligned (child[i]))
         {
           have_baseline = TRUE;
-          if (gtk_widget_get_valign (child[i]) == GTK_ALIGN_BASELINE_FILL ||
-              gtk_widget_get_valign (child[i]) == GTK_ALIGN_BASELINE_CENTER)
-            align_baseline = TRUE;
 
           below_min = MAX (below_min, child_min - child_min_baseline);
           above_min = MAX (above_min, child_min_baseline);
@@ -323,11 +327,8 @@ gtk_center_layout_measure_opposite (GtkCenterLayout *self,
       int min_baseline = -1;
       int nat_baseline = -1;
 
-      if (align_baseline)
-        {
-          total_min = MAX (total_min, above_min + below_min);
-          total_nat = MAX (total_nat, above_nat + below_nat);
-        }
+      total_min = MAX (total_min, above_min + below_min);
+      total_nat = MAX (total_nat, above_nat + below_nat);
 
       switch (self->baseline_pos)
         {
@@ -347,10 +348,13 @@ gtk_center_layout_measure_opposite (GtkCenterLayout *self,
           break;
         }
 
-      if (minimum_baseline)
-        *minimum_baseline = min_baseline;
-      if (natural_baseline)
-        *natural_baseline = nat_baseline;
+      *minimum_baseline = min_baseline;
+      *natural_baseline = nat_baseline;
+    }
+  else
+    {
+      *minimum_baseline = -1;
+      *natural_baseline = -1;
     }
 
   *minimum = total_min;
@@ -434,8 +438,7 @@ gtk_center_layout_allocate (GtkLayoutManager *layout_manager,
     }
 
   /* Determine baseline */
-  if (self->orientation == GTK_ORIENTATION_HORIZONTAL &&
-      baseline == -1)
+  if (self->orientation == GTK_ORIENTATION_HORIZONTAL && baseline == -1)
     {
       int min_above, nat_above;
       int min_below, nat_below;
@@ -447,14 +450,10 @@ gtk_center_layout_allocate (GtkLayoutManager *layout_manager,
 
       for (i = 0; i < 3; i++)
         {
-          if (child[i] &&
-              (gtk_widget_get_valign (child[i]) == GTK_ALIGN_BASELINE_FILL ||
-               gtk_widget_get_valign (child[i]) == GTK_ALIGN_BASELINE_CENTER))
+          if (child[i] && _gtk_widget_is_baseline_aligned (child[i]))
             {
               int child_min_height, child_nat_height;
               int child_min_baseline, child_nat_baseline;
-
-              child_min_baseline = child_nat_baseline = -1;
 
               gtk_widget_measure (child[i], GTK_ORIENTATION_VERTICAL,
                                   child_size[i],
@@ -474,21 +473,30 @@ gtk_center_layout_allocate (GtkLayoutManager *layout_manager,
 
       if (have_baseline)
         {
-          /* TODO: This is purely based on the minimum baseline.
-           * When things fit we should use the natural one
-           */
-          switch (self->baseline_pos)
+          if (height >= nat_above + nat_below)
             {
-            default:
-            case GTK_BASELINE_POSITION_TOP:
-              baseline = min_above;
-              break;
-            case GTK_BASELINE_POSITION_CENTER:
-              baseline = min_above + (height - (min_above + min_below)) / 2;
-              break;
-            case GTK_BASELINE_POSITION_BOTTOM:
-              baseline = height - min_below;
-              break;
+              switch (self->baseline_pos)
+                {
+                default:
+                case GTK_BASELINE_POSITION_TOP:
+                  baseline = nat_above;
+                  break;
+                case GTK_BASELINE_POSITION_CENTER:
+                  baseline = nat_above + (height - (nat_above + nat_below)) / 2;
+                  break;
+                case GTK_BASELINE_POSITION_BOTTOM:
+                  baseline = height - nat_below;
+                  break;
+                }
+            }
+          else
+            {
+              double progress;
+
+              /* Interpolate between the minimum and natural positions */
+              progress = (double) (height - min_above - min_below) /
+                (nat_above + nat_below - min_above + min_below);
+              baseline = min_above + progress * (nat_above - min_above);
             }
         }
     }
@@ -511,6 +519,7 @@ gtk_center_layout_allocate (GtkLayoutManager *layout_manager,
   for (i = 0; i < 3; i++)
     {
       GtkAllocation child_allocation;
+      int child_baseline;
 
       if (child[i] == NULL)
         continue;
@@ -521,6 +530,11 @@ gtk_center_layout_allocate (GtkLayoutManager *layout_manager,
           child_allocation.y = 0;
           child_allocation.width = child_size[i];
           child_allocation.height = height;
+
+          if (_gtk_widget_is_baseline_aligned (child[i]))
+            child_baseline = baseline;
+          else
+            child_baseline = -1;
         }
       else
         {
@@ -528,9 +542,10 @@ gtk_center_layout_allocate (GtkLayoutManager *layout_manager,
           child_allocation.y = child_pos[i];
           child_allocation.width = width;
           child_allocation.height = child_size[i];
+          child_baseline = -1;
         }
 
-      gtk_widget_size_allocate (child[i], &child_allocation, baseline);
+      gtk_widget_size_allocate (child[i], &child_allocation, child_baseline);
     }
 }
 
