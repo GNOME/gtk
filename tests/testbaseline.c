@@ -121,6 +121,7 @@ main (int    argc,
       GtkAlign aligns[] = { GTK_ALIGN_FILL, GTK_ALIGN_BASELINE_FILL};
 
       label = gtk_label_new (aligns_names[j]);
+      gtk_label_set_width_chars (GTK_LABEL (label), 10);
       gtk_box_append (GTK_BOX (hbox), label);
 
       for (i = 0; i < 3; i++) {
@@ -176,6 +177,7 @@ main (int    argc,
 	label = gtk_label_new ("Baseline:");
       else
 	label = gtk_label_new ("Normal:");
+      gtk_label_set_width_chars (GTK_LABEL (label), 12);
       gtk_box_append (GTK_BOX (hbox), label);
 
       for (i = 0; i < 3; i++)
@@ -373,8 +375,7 @@ main (int    argc,
 
           set_font_size (button, i);
 
-	  if (i != 0)
-	    gtk_widget_set_valign (button, GTK_ALIGN_BASELINE_FILL);
+	  gtk_widget_set_valign (button, GTK_ALIGN_BASELINE_FILL);
 
 	  gtk_box_append (GTK_BOX (hbox), button);
 	}
@@ -384,9 +385,12 @@ main (int    argc,
           GtkWidget *box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL,  6);
           button = gtk_button_new ();
 
-          gtk_box_append (GTK_BOX (box), gtk_label_new ("│Xyj,Ö"));
+          label = gtk_label_new ("│Xyj,Ö");
+          gtk_widget_set_valign (label, GTK_ALIGN_BASELINE_FILL);
+          gtk_box_append (GTK_BOX (box), label);
           image = gtk_image_new_from_icon_name ("face-sad");
           gtk_image_set_pixel_size (GTK_IMAGE (image), 16);
+          gtk_widget_set_valign (image, GTK_ALIGN_BASELINE_FILL);
           gtk_box_append (GTK_BOX (box), image);
           gtk_button_set_child (GTK_BUTTON (button), box);
 
