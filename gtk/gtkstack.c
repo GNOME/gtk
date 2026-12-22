@@ -160,6 +160,7 @@ typedef struct {
 
   int last_visible_widget_width;
   int last_visible_widget_height;
+  int last_visible_widget_baseline;
 
   gboolean interpolate_size;
 
@@ -1508,8 +1509,11 @@ set_visible_child (GtkStack               *stack,
       if (gtk_widget_is_visible (widget))
         {
           priv->last_visible_child = priv->visible_child;
-          priv->last_visible_widget_width = gtk_widget_get_width (widget);
-          priv->last_visible_widget_height = gtk_widget_get_height (widget);
+          G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+          priv->last_visible_widget_width = gtk_widget_get_allocated_width (widget);
+          priv->last_visible_widget_height = gtk_widget_get_allocated_height (widget);
+          priv->last_visible_widget_baseline = gtk_widget_get_allocated_baseline (widget);
+          G_GNUC_END_IGNORE_DEPRECATIONS
         }
       else
         {
@@ -2724,7 +2728,8 @@ gtk_stack_snapshot (GtkWidget   *widget,
 
 static void
 adjust_child_allocation (GtkWidget     *child,
-                         GtkAllocation *allocation)
+                         GtkAllocation *allocation,
+                         int           *baseline)
 {
   int min, width, height;
   GtkAlign align;
@@ -2766,9 +2771,17 @@ adjust_child_allocation (GtkWidget     *child,
       align = gtk_widget_get_valign (child);
 
       if (align == GTK_ALIGN_CENTER || align == GTK_ALIGN_FILL)
-        allocation->y -= (height - allocation->height) / 2;
+        {
+          allocation->y -= (height - allocation->height) / 2;
+          if (*baseline != -1)
+            *baseline += (height - allocation->height) / 2;
+        }
       else if (align == GTK_ALIGN_END)
-        allocation->y -= (height - allocation->height);
+        {
+          allocation->y -= (height - allocation->height);
+          if (*baseline != -1)
+            *baseline += (height - allocation->height);
+        }
 
       allocation->height = height;
     }
@@ -2783,28 +2796,32 @@ gtk_stack_size_allocate (GtkWidget *widget,
   GtkStack *stack = GTK_STACK (widget);
   GtkStackPrivate *priv = gtk_stack_get_instance_private (stack);
   GtkAllocation child_allocation;
+  int child_baseline;
 
   if (priv->last_visible_child)
     {
       child_allocation = (GtkAllocation) {0, 0, width, height};
+      child_baseline = baseline;
       adjust_child_allocation (priv->last_visible_child->widget,
-                               &child_allocation);
+                               &child_allocation, &child_baseline);
 
       gtk_widget_size_allocate (priv->last_visible_child->widget,
-                                &child_allocation, -1);
+                                &child_allocation, child_baseline);
     }
 
   child_allocation.x = get_bin_window_x (stack);
   child_allocation.y = get_bin_window_y (stack);
   child_allocation.width = width;
   child_allocation.height = height;
+  child_baseline = baseline;
 
   if (priv->visible_child)
     {
       adjust_child_allocation (priv->visible_child->widget,
-                               &child_allocation);
+                               &child_allocation, &child_baseline);
 
-      gtk_widget_size_allocate (priv->visible_child->widget, &child_allocation, -1);
+      gtk_widget_size_allocate (priv->visible_child->widget,
+                                &child_allocation, child_baseline);
     }
 }
 
@@ -2844,6 +2861,7 @@ gtk_stack_measure (GtkWidget      *widget,
   GtkWidget *child;
   guint idx;
   int child_min, child_nat, child_for_size;
+  int child_min_baseline, child_nat_baseline;
   int last_size, last_opposite_size;
   double t;
 
@@ -2922,10 +2940,19 @@ gtk_stack_measure (GtkWidget      *widget,
         gtk_widget_measure (child, orientation,
                             child_for_size,
                             &child_min, &child_nat,
-                            NULL, NULL);
+                            &child_min_baseline, &child_nat_baseline);
 
       *minimum = MAX (*minimum, child_min);
       *natural = MAX (*natural, child_nat);
+
+      if (priv->visible_child == child_info)
+        {
+          /* TODO: should we somehow aggregate multiple child baselines when
+           * vertically homogeneous?
+           */
+          *minimum_baseline = child_min_baseline;
+          *natural_baseline = child_nat_baseline;
+        }
   }
 
   if (priv->last_visible_child != NULL &&
@@ -2934,10 +2961,25 @@ gtk_stack_measure (GtkWidget      *widget,
     {
       *minimum = ceil (lerp (last_size, *minimum, t));
       *natural = ceil (lerp (last_size, *natural, t));
+      if (orientation == GTK_ORIENTATION_VERTICAL &&
+          priv->last_visible_widget_baseline != -1 &&
+          *minimum_baseline != -1)
+        {
+          *minimum_baseline = ceil (lerp (priv->last_visible_widget_baseline,
+                                          *minimum_baseline, t));
+          *natural_baseline = ceil (lerp (priv->last_visible_widget_baseline,
+                                          *natural_baseline, t));
+        }
+      else
+        *minimum_baseline = *natural_baseline = -1;
     }
   else if (t <= 0.0 && priv->homogeneous[orientation])
     {
       *minimum = *natural = last_size;
+      if (orientation == GTK_ORIENTATION_VERTICAL)
+        *minimum_baseline = *natural_baseline = priv->last_visible_widget_baseline;
+      else
+        *minimum_baseline = *natural_baseline = -1;
     }
 }
 
