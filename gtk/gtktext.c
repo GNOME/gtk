@@ -2610,6 +2610,8 @@ gtk_text_measure (GtkWidget      *widget,
 
       *minimum = min;
       *natural = nat;
+      *minimum_baseline = -1;
+      *natural_baseline = -1;
     }
   else
     {
@@ -2625,7 +2627,7 @@ gtk_text_measure (GtkWidget      *widget,
 
       height = MAX (height, PANGO_PIXELS (priv->ascent + priv->descent));
 
-      baseline = pango_layout_get_baseline (layout) / PANGO_SCALE;
+      baseline = PANGO_PIXELS_CEIL (pango_layout_get_baseline (layout));
 
       *minimum = *natural = height;
 
@@ -2639,10 +2641,8 @@ gtk_text_measure (GtkWidget      *widget,
           *natural = MAX (*natural, nat);
         }
 
-      if (minimum_baseline)
-        *minimum_baseline = baseline;
-      if (natural_baseline)
-        *natural_baseline = baseline;
+      *minimum_baseline = baseline;
+      *natural_baseline = baseline;
     }
 
   pango_font_metrics_unref (metrics);
@@ -2664,7 +2664,7 @@ gtk_text_size_allocate (GtkWidget *widget,
     {
       gtk_widget_size_allocate (priv->placeholder,
                                 &(GtkAllocation) { 0, 0, width, height },
-                                -1);
+                                baseline);
     }
 
   gtk_text_adjust_scroll (self);
