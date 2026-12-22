@@ -498,6 +498,15 @@ _gtk_widget_is_sensitive (GtkWidget *widget)
   return !(widget->priv->state_flags & GTK_STATE_FLAG_INSENSITIVE);
 }
 
+static inline gboolean G_GNUC_PURE
+_gtk_widget_is_baseline_aligned (GtkWidget *widget)
+{
+  GtkAlign valign = widget->priv->valign;
+
+  return valign == GTK_ALIGN_BASELINE_FILL
+    || valign == GTK_ALIGN_BASELINE_CENTER;
+}
+
 void gtk_widget_set_accessible_role (GtkWidget        *self,
                                      GtkAccessibleRole role);
 
