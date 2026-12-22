@@ -203,6 +203,7 @@ struct _GdkWin32Display
   guint hasEglSurfacelessContext : 1;
   EGLint egl_min_swap_interval;
 #endif
+  UINT64 target_value;
 
   /* HiDPI Items */
   PROCESS_DPI_AWARENESS dpi_aware_type;
