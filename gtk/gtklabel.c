@@ -1399,7 +1399,7 @@ gtk_label_get_layout_location (GtkLabel  *self,
   baseline = gtk_widget_get_baseline (widget);
   if (baseline != -1)
     {
-      int layout_baseline = pango_layout_get_baseline (self->layout) / PANGO_SCALE;
+      int layout_baseline = PANGO_PIXELS_CEIL (pango_layout_get_baseline (self->layout));
       /* yalign is 0 because we can't support yalign while baseline aligning */
       y = baseline - layout_baseline;
     }
