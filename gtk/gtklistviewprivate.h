@@ -22,6 +22,8 @@
 #include <gtk/gtklistview.h>
 #include <gtk/gtklistbaseprivate.h>
 
+#include <gtk/gtkcssnodeprivate.h>
+
 G_BEGIN_DECLS
 
 struct _GtkListView
@@ -31,6 +33,7 @@ struct _GtkListView
   GtkListItemManager *item_manager;
   GtkListItemFactory *factory;
   GtkListItemFactory *header_factory;
+  GtkCssNode *section_node;
   gboolean show_separators;
   gboolean single_click_activate;
 };

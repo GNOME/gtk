@@ -95,6 +95,8 @@ GtkListTabBehavior     gtk_list_base_get_tab_behavior           (GtkListBase    
 
 
 void                   gtk_list_base_allocate                   (GtkListBase            *self);
+GtkAllocation          gtk_list_base_list_area_to_widget        (GtkListBase            *self,
+                                                                 const cairo_rectangle_int_t *area);
 
 void                   gtk_list_base_scroll_to                  (GtkListBase            *self,
                                                                  guint                   pos,

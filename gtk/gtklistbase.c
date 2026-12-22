@@ -1558,6 +1558,26 @@ update_autoscroll (GtkListBase *self,
     remove_autoscroll (self);
 }
 
+/*
+ * gtk_list_base_scrolled_area_to_widget:
+ * @self: The listbase
+ * @x: top left coordinate in the across direction
+ * @y: top right coordinate in the along direction
+ * @width: size in the across direction
+ * @height: size in the along direction
+ *
+ * Converts an area in the list coordinate system,
+ * but with the coordinates already offset by the scroll
+ * offset, into widget coordinates.
+ *
+ * Returns: the allocation of a child occupying the area
+ **/
+static GtkAllocation
+gtk_list_base_scrolled_area_to_widget (GtkListBase *self,
+                                       int          x,
+                                       int          y,
+                                       int          width,
+                                       int          height)
 {
   GtkAllocation child_allocation;
   int self_width;
@@ -1595,6 +1615,33 @@ update_autoscroll (GtkListBase *self,
       child_allocation.height = width;
     }
 
+  return child_allocation;
+}
+
+/*
+ * gtk_list_base_list_area_to_widget:
+ * @self: The listbase
+ * @area: area in list coordinate system, e.g. the area of a tile
+ *
+ * Converts an area in the list coordinate system into widget coordinates.
+ *
+ * Returns: the allocation of a child occupying @area
+ **/
+GtkAllocation
+gtk_list_base_list_area_to_widget (GtkListBase                 *self,
+                                   const cairo_rectangle_int_t *area)
+{
+  GtkListBasePrivate *priv = gtk_list_base_get_instance_private (self);
+  GtkOrientation opposite_orientation = OPPOSITE_ORIENTATION (priv->orientation);
+  int dx, dy;
+
+  gtk_list_base_get_adjustment_values (self, opposite_orientation, &dx, NULL, NULL);
+  gtk_list_base_get_adjustment_values (self, priv->orientation, &dy, NULL, NULL);
+
+  return gtk_list_base_scrolled_area_to_widget (self, area->x - dx, area->y - dy,
+                                                area->width, area->height);
+}
+
 /*
  * gtk_list_base_size_allocate_child:
  * @self: The listbase
@@ -1618,6 +1665,10 @@ gtk_list_base_size_allocate_child (GtkListBase *self,
                                    int          y,
                                    int          width,
                                    int          height)
+{
+  GtkAllocation child_allocation = gtk_list_base_scrolled_area_to_widget (self, x, y,
+                                                                          width, height);
+
   if (!graphene_rect_intersection (gtk_css_boxes_get_padding_rect (boxes),
                                    &GRAPHENE_RECT_INIT(
                                      child_allocation.x - GTK_LIST_BASE_CHILD_MAX_OVERDRAW,

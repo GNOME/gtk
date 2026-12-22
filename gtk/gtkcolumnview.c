@@ -103,6 +103,7 @@
  *
  * Since 4.26, the rows of the first and last item respectively carry the `.first`
  * or `.last` style class. A solitary item carries both. This applies per section.
+ * Like for `GtkListView`, a `section` node is drawn behind the rows of every section.
  *
  * # Accessibility
  *
