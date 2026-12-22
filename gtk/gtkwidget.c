@@ -9934,7 +9934,10 @@ gtk_widget_set_valign (GtkWidget *widget,
     return;
 
   priv->valign = align;
-  gtk_widget_queue_allocate (widget);
+  /* Us being vs not being baseline-aligned can seriously affect the layout of
+   * the parent.  Hence, queue a resize, not an allocate.
+   */
+  gtk_widget_queue_resize (widget);
   g_object_notify_by_pspec (G_OBJECT (widget), widget_props[PROP_VALIGN]);
 }
 
