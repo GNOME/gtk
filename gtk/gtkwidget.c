@@ -3963,7 +3963,7 @@ gtk_widget_adjust_size_allocation (GtkWidget     *widget,
 
   if (priv->halign == GTK_ALIGN_FILL &&
       (priv->valign == GTK_ALIGN_FILL || priv->valign == GTK_ALIGN_BASELINE_FILL))
-    goto out;
+    return;
 
   /* Note that adjust_for_align removes any margins from the
    * allocated sizes and possibly limits them to the natural sizes
@@ -4097,11 +4097,6 @@ gtk_widget_adjust_size_allocation (GtkWidget     *widget,
                         &allocation->width,
                         -1, NULL);
     }
-
-out:
-  if (priv->valign != GTK_ALIGN_BASELINE_FILL &&
-      priv->valign != GTK_ALIGN_BASELINE_CENTER)
-    *baseline = -1;
 }
 
 static void
