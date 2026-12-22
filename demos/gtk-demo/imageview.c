@@ -139,8 +139,12 @@ image_view_snapshot (GtkWidget   *widget,
   int x, y, width, height;
   double w, h, w2, h2;
 
+  if (self->texture == NULL)
+    return;
+
   width = gtk_widget_get_width (widget);
   height = gtk_widget_get_height (widget);
+
 
   w2 = w = self->scale * gdk_texture_get_width (self->texture);
   h2 = h = self->scale * gdk_texture_get_height (self->texture);
@@ -183,8 +187,16 @@ image_view_measure (GtkWidget      *widget,
   int width, height;
   int size;
 
-  width = gdk_texture_get_width (self->texture);
-  height = gdk_texture_get_height (self->texture);
+  if (self->texture == NULL)
+    {
+      width = 0;
+      height = 0;
+    }
+  else
+    {
+      width = gdk_texture_get_width (self->texture);
+      height = gdk_texture_get_height (self->texture);
+    }
 
   if (G_APPROX_VALUE (self->angle, 90.f, FLT_EPSILON) ||
       G_APPROX_VALUE (self->angle, 270.f, FLT_EPSILON))
@@ -210,9 +222,8 @@ image_view_size_allocate (GtkWidget *widget,
 {
   ImageView *self = IMAGE_VIEW (widget);
 
-  /* Since we are not using a layout manager (who would do this
-   * for us), we need to allocate a size for our menu by calling
-   * gtk_popover_present().
+  /* Since we are not using a layout manager (who would do this for us),
+   * we need to allocate a size for our menu by calling gtk_popover_present().
    */
   gtk_popover_present (GTK_POPOVER (self->menu));
 }
@@ -226,14 +237,20 @@ image_view_set_property (GObject      *object,
                          GParamSpec   *pspec)
 {
   ImageView *self = IMAGE_VIEW (object);
+  GtkWidget *vp;
 
   switch (prop_id)
     {
     case PROP_TEXTURE:
-      g_clear_object (&self->texture);
-      self->texture = g_value_dup_object (value);
-      self->scale = 1.f;
+      g_set_object (&self->texture, g_value_get_object (value));
       self->angle = 0.f;
+      vp = gtk_widget_get_ancestor (GTK_WIDGET (self), GTK_TYPE_VIEWPORT);
+      if (self->texture && vp)
+        self->scale = CLAMP (MIN (gtk_widget_get_width (vp) / (float) gdk_texture_get_width (self->texture),
+                                  gtk_widget_get_height (vp) / (float) gdk_texture_get_height (self->texture)),
+                             1.f/1024.f, 1024.f);
+      else
+        self->scale = 1.f;
       self->filter = GSK_SCALING_FILTER_LINEAR;
       update_actions (self);
       gtk_widget_queue_resize (GTK_WIDGET (object));
