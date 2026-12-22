@@ -1832,10 +1832,6 @@ gtk_entry_size_allocate (GtkWidget *widget,
   text_alloc.width = width;
   text_alloc.height = height;
 
-  if (gtk_widget_get_valign (widget) != GTK_ALIGN_BASELINE_FILL &&
-      gtk_widget_get_valign (widget) != GTK_ALIGN_BASELINE_CENTER)
-    baseline = -1;
-
   for (i = 0; i < MAX_ICONS; i++)
     {
       EntryIconInfo *icon_info = priv->icons[i];
@@ -1889,9 +1885,6 @@ gtk_entry_size_allocate (GtkWidget *widget,
       gtk_widget_size_allocate (priv->progress_widget, &progress_alloc, -1);
     }
 
-  /* Do this here instead of gtk_entry_size_allocate() so it works
-   * inside spinbuttons, which don't chain up.
-   */
   if (gtk_widget_get_realized (widget))
     {
 G_GNUC_BEGIN_IGNORE_DEPRECATIONS
