@@ -157,9 +157,7 @@ teardown_completion_win32_items (GdkGLContextFrame *glframe)
 {
   if (glframe->completion_win32_items != NULL)
     {
-      g_win32_clear_com (&glframe->completion_win32_items->d3d11_fence);
-      g_win32_clear_com (&glframe->completion_win32_items->d3d11_device_ctx);
-      g_win32_clear_com (&glframe->completion_win32_items->d3d11_device);
+      /* no op for now */
     }
 }
 
@@ -181,28 +179,26 @@ gdk_win32_gl_context_frame_complete_win32_handle_cb (gint         fd,
 }
 
 void
-gdk_win32_gl_context_frame_setup_d3d_fence (GdkGLContextFrame *glframe,
-                                            ID3D11Device      *d3d11_device)
+gdk_win32_gl_context_setup_d3d_fence (GdkGLContext *context,
+                                      ID3D11Device *d3d11_device)
 {
   ID3D11DeviceContext *d3d11_device_ctx;
   ID3D11Device_GetImmediateContext (d3d11_device, &d3d11_device_ctx);
-
-  if (glframe->completion_win32_items == NULL)
-    glframe->completion_win32_items = g_new0 (GdkGLContextFrameWin32Items, 1);
+  GdkWin32GLContext *self = GDK_WIN32_GL_CONTEXT (context);
 
   hr_warn (ID3D11Device_QueryInterface (d3d11_device,
                                         &IID_ID3D11Device5,
-                                        (void **)&glframe->completion_win32_items->d3d11_device));
+                                        (void **)&self->d3d11_device));
   hr_warn (ID3D11DeviceContext_QueryInterface (d3d11_device_ctx,
                                                &IID_ID3D11DeviceContext4,
-                                               (void **)&glframe->completion_win32_items->d3d11_device_ctx));
+                                               (void **)&self->d3d11_device_ctx));
 
-  if (glframe->completion_win32_items->d3d11_device != NULL)
-    hr_warn (ID3D11Device5_CreateFence (glframe->completion_win32_items->d3d11_device,
+  if (self->d3d11_device != NULL)
+    hr_warn (ID3D11Device5_CreateFence (self->d3d11_device,
                                         0,
                                         D3D11_FENCE_FLAG_SHARED,
                                         &IID_ID3D11Fence,
-                                        (void **)&glframe->completion_win32_items->d3d11_fence));
+                                        (void **)&self->d3d11_fence));
 
    g_win32_clear_com (&d3d11_device_ctx);
 }
@@ -218,14 +214,29 @@ gdk_win32_gl_context_finalize_frame (GdkDrawContext      *draw_context,
 }
 
 static void
+gdk_win32_gl_context_dispose (GObject *object)
+{
+  GdkWin32GLContext *self = GDK_WIN32_GL_CONTEXT (object);
+
+  g_win32_clear_com (&self->d3d11_fence);
+  g_win32_clear_com (&self->d3d11_device_ctx);
+  g_win32_clear_com (&self->d3d11_device);
+
+  G_OBJECT_CLASS (gdk_win32_gl_context_parent_class)->dispose (object);
+}
+
+static void
 gdk_win32_gl_context_class_init (GdkWin32GLContextClass *klass)
 {
   GdkDrawContextClass *draw_context_class = GDK_DRAW_CONTEXT_CLASS (klass);
+  GObjectClass *gobject_class = G_OBJECT_CLASS (klass);
 
   draw_context_class->surface_attach = gdk_win32_gl_context_surface_attach;
   draw_context_class->surface_detach = gdk_win32_gl_context_surface_detach;
   draw_context_class->surface_resized = gdk_win32_gl_context_surface_resized;
   draw_context_class->finalize_frame = gdk_win32_gl_context_finalize_frame;
+
+  gobject_class->dispose = gdk_win32_gl_context_dispose;
 }
 
 static void

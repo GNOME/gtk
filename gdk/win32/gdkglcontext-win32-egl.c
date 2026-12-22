@@ -69,41 +69,23 @@ void
 gdk_win32_gl_context_frame_egl_completion (GdkGLContextFrame *glframe)
 {
   GdkDrawContextFrame *frame = (GdkDrawContextFrame *) glframe;
-  GdkDisplay *display = gdk_draw_context_get_display (frame->context);
-  EGLDisplay egl_display = gdk_display_get_egl_display (display);
-  GdkWin32Display *display_win32 = GDK_WIN32_DISPLAY (display);
-
-  EGLAttrib value = 0;
-  EGLAttrib d3d11_device_attrib = 0;
-  EGLDeviceEXT egl_device;
-  ID3D11Device *d3d11_device;
-  ID3D11DeviceContext *d3d11_device_ctx;
-
-  if (display_win32->gl_signal_handle == INVALID_HANDLE_VALUE)
-    return;
-
-  eglQueryDisplayAttribEXT (egl_display, EGL_DEVICE_EXT, &value);
-  egl_device = (EGLDeviceEXT)value;
-  if (!eglQueryDeviceAttribEXT(egl_device, EGL_D3D11_DEVICE_ANGLE, &d3d11_device_attrib))
-    return;
-
-  d3d11_device = (ID3D11Device *) d3d11_device_attrib;
-  gdk_win32_gl_context_frame_setup_d3d_fence (glframe, d3d11_device);
+  GdkWin32Display *display_win32 = GDK_WIN32_DISPLAY (gdk_draw_context_get_display (frame->context));
+  GdkWin32GLContext *win32_ctx = GDK_WIN32_GL_CONTEXT (frame->context);
 
   if (display_win32->gl_signal_handle != INVALID_HANDLE_VALUE &&
-      glframe->completion_win32_items->d3d11_fence != NULL)
+      win32_ctx->d3d11_fence != NULL)
     {
       glFlush ();
-      glframe->completion_win32_items->target_value ++;
-      ID3D11DeviceContext4_Signal (glframe->completion_win32_items->d3d11_device_ctx,
-                                   glframe->completion_win32_items->d3d11_fence,
-                                   glframe->completion_win32_items->target_value);
+      display_win32->target_value ++;
+      ID3D11DeviceContext4_Signal (win32_ctx->d3d11_device_ctx,
+                                   win32_ctx->d3d11_fence,
+                                   display_win32->target_value);
 
-      if (ID3D11Fence_GetCompletedValue (glframe->completion_win32_items->d3d11_fence) <
-          glframe->completion_win32_items->target_value)
+      if (ID3D11Fence_GetCompletedValue (win32_ctx->d3d11_fence) <
+          display_win32->target_value)
         {
-          if (SUCCEEDED (ID3D11Fence_SetEventOnCompletion (glframe->completion_win32_items->d3d11_fence,
-                                                           glframe->completion_win32_items->target_value,
+          if (SUCCEEDED (ID3D11Fence_SetEventOnCompletion (win32_ctx->d3d11_fence,
+                                                           display_win32->target_value,
                                                            display_win32->gl_signal_handle)))
             {
               glframe->completion_source = gdk_win32_handle_source_new (display_win32->gl_signal_handle,
@@ -118,8 +100,36 @@ gdk_win32_gl_context_frame_egl_completion (GdkGLContextFrame *glframe)
             }
         }
     }
+}
 
-   g_win32_clear_com (&d3d11_device_ctx);
+static GdkGLAPI
+gdk_win32_gl_context_egl_realize (GdkGLContext  *context,
+                                  GError       **error)
+{
+  GdkGLAPI result = GDK_GL_CONTEXT_CLASS (gdk_win32_gl_context_egl_parent_class)->realize (context, error);
+
+  if (result != 0)
+    {
+      EGLAttrib value = 0;
+      EGLAttrib d3d11_device_attrib = 0;
+      EGLDeviceEXT egl_device;
+      ID3D11Device *d3d11_device;
+      GdkWin32Display *display_win32 = GDK_WIN32_DISPLAY (gdk_gl_context_get_display (context));
+      EGLDisplay egl_display = gdk_display_get_egl_display (GDK_DISPLAY (display_win32));
+
+      if (display_win32->gl_signal_handle == INVALID_HANDLE_VALUE)
+        return result;
+
+      eglQueryDisplayAttribEXT (egl_display, EGL_DEVICE_EXT, &value);
+      egl_device = (EGLDeviceEXT)value;
+      if (!eglQueryDeviceAttribEXT(egl_device, EGL_D3D11_DEVICE_ANGLE, &d3d11_device_attrib))
+        return result;
+
+      d3d11_device = (ID3D11Device *) d3d11_device_attrib;
+      gdk_win32_gl_context_setup_d3d_fence (context, d3d11_device);
+    }
+
+  return result;
 }
 
 static void
@@ -129,6 +139,7 @@ gdk_win32_gl_context_egl_class_init (GdkWin32GLContextClass *klass)
   GdkDrawContextClass *draw_context_class = GDK_DRAW_CONTEXT_CLASS (klass);
 
   context_class->backend_type = GDK_GL_EGL;
+  context_class->realize = gdk_win32_gl_context_egl_realize;
   draw_context_class->surface_attach = gdk_win32_gl_context_egl_surface_attach;
 }
 
