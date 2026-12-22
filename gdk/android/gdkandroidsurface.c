@@ -296,6 +296,10 @@ gdk_android_surface_handle_map (GdkAndroidSurface *self)
 static gboolean
 gdk_android_surface_eventloop_idle (GdkAndroidSurfaceOnVisibilityData *data)
 {
+  GdkDrawContext *attached = gdk_surface_get_attached_context ((GdkSurface *) data->self);
+  if (GDK_IS_GL_CONTEXT (attached))
+    gdk_gl_context_set_egl_native_window ((GdkGLContext *) attached, NULL);
+
   // wait for the even loop calling this function
   pthread_barrier_wait (&data->event_loop_idle);
 
@@ -305,6 +309,9 @@ gdk_android_surface_eventloop_idle (GdkAndroidSurfaceOnVisibilityData *data)
 
   // wait for the ui thread to have updated the native window
   pthread_barrier_wait (&data->surface_update_complete);
+
+  if (visible && GDK_IS_GL_CONTEXT (attached))
+    gdk_gl_context_set_egl_native_window ((GdkGLContext *) attached, self->native);
 
   GdkSurface *surface = (GdkSurface *) self;
 
@@ -412,10 +419,6 @@ _gdk_android_surface_on_visibility_ui_thread (JNIEnv *env, jobject this,
       self->native = ANativeWindow_fromSurface (env, android_surface);
       (*env)->PopLocalFrame (env, NULL);
     }
-
-  GdkDrawContext *attached = gdk_surface_get_attached_context ((GdkSurface *)self);
-  if (GDK_IS_GL_CONTEXT (attached))
-    gdk_gl_context_set_egl_native_window ((GdkGLContext *)attached, self->native);
 
   g_mutex_unlock (&self->native_lock);
 
