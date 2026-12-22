@@ -762,6 +762,7 @@ setup_item (GtkSignalListItemFactory *factory,
   box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   label = gtk_label_new (NULL);
   gtk_label_set_xalign (GTK_LABEL (label), 0.0);
+  gtk_widget_set_valign (label, GTK_ALIGN_BASELINE_FILL);
   gtk_box_append (GTK_BOX (box), label);
   icon = g_object_new (GTK_TYPE_IMAGE,
                        "icon-name", "object-select-symbolic",

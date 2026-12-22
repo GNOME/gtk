@@ -17,6 +17,7 @@
                 <property name="accessible-role">generic</property>
                 <property name="hexpand">1</property>
                 <property name="hhomogeneous">0</property>
+                <property name="valign">baseline-fill</property>
                 <child>
                   <object class="GtkStackPage">
                     <property name="name">empty</property>
