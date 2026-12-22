@@ -1093,6 +1093,7 @@ gtk_spin_button_init (GtkSpinButton *spin_button)
   gtk_editable_set_max_width_chars (GTK_EDITABLE (spin_button->entry), 0);
   gtk_widget_set_hexpand (spin_button->entry, TRUE);
   gtk_widget_set_vexpand (spin_button->entry, TRUE);
+  gtk_widget_set_valign (spin_button->entry, GTK_ALIGN_BASELINE_FILL);
   g_signal_connect (spin_button->entry, "activate", G_CALLBACK (gtk_spin_button_activate), spin_button);
   g_signal_connect (spin_button->entry, "changed", G_CALLBACK (gtk_spin_button_changed), spin_button);
   g_signal_connect (spin_button->entry, "insert-text", G_CALLBACK (gtk_spin_button_insert_text), spin_button);
