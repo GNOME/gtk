@@ -600,6 +600,7 @@ gtk_check_button_real_set_child (GtkCheckButton *self,
     {
       gtk_widget_set_parent (priv->child, GTK_WIDGET (self));
       gtk_widget_insert_after (priv->child, GTK_WIDGET (self), priv->indicator_widget);
+      gtk_widget_set_valign (priv->child, GTK_ALIGN_BASELINE_FILL);
     }
 
   if (child_type == priv->child_type)
