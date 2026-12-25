@@ -4285,9 +4285,7 @@ msgstr "Nepodarilo sa presunúť položku s URI „%s“ do „%s“"
 #: gtk/gtkrecentmanager.c:2330
 #, c-format
 msgid "No registered application with name “%s” for item with URI “%s” found"
-msgstr ""
-"Pre položku s URI „%2$s“ nebola nájdená žiadna registrovaná aplikácia s "
-"názvom „%1$s“"
+msgstr "Nenašla sa žiadna registrovaná aplikácia s názvom „%s“ pre položku s URI „%s“"
 
 #: gtk/gtksearchentry.c:838
 msgid "Clear Entry"
@@ -4880,11 +4878,11 @@ msgstr "Rozšírenia GL"
 
 #: gtk/inspector/general.ui:911
 msgid "EGL Extensions"
-msgstr "Rozšírenia GL"
+msgstr "Rozšírenia EGL"
 
 #: gtk/inspector/general.ui:998
 msgid "GL Features"
-msgstr "Funkcionality GL"
+msgstr "Funkcie GL"
 
 # button
 #: gtk/inspector/general.ui:1034
