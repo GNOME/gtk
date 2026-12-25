@@ -474,6 +474,34 @@ test_rounded_rect_dihedral (void)
 }
 
 static void
+test_scale_affine (void)
+{
+  const struct {
+    float scale_x, scale_y;
+    float radii[4];
+  } tests[] = {
+    {  1,  1, { 1, 2, 3, 4 } },
+    { -1,  1, { 2, 1, 4, 3 } },
+    {  1, -1, { 4, 3, 2, 1 } },
+    { -1, -1, { 3, 4, 1, 2 } },
+  };
+  GskRoundedRect src;
+
+  gsk_rounded_rect_init (&src, &GRAPHENE_RECT_INIT (0, 0, 20, 20),
+                         &GRAPHENE_SIZE_INIT (1, 1), &GRAPHENE_SIZE_INIT (2, 2),
+                         &GRAPHENE_SIZE_INIT (3, 3), &GRAPHENE_SIZE_INIT (4, 4));
+
+  for (gsize i = 0; i < G_N_ELEMENTS (tests); i++)
+    {
+      GskRoundedRect dest;
+
+      gsk_rounded_rect_scale_affine (&dest, &src, tests[i].scale_x, tests[i].scale_y, 0, 0);
+      for (guint corner = 0; corner < 4; corner++)
+        g_assert_cmpfloat (dest.corner[corner].width, ==, tests[i].radii[corner]);
+    }
+}
+
+static void
 test_rect_dihedral (void)
 {
   struct {
@@ -559,6 +587,7 @@ main (int   argc,
   g_test_add_func ("/rounded-rect/to-float", test_to_float);
   g_test_add_func ("/rounded-rect/intersect-with-rect", test_intersect_with_rect);
   g_test_add_func ("/rounded-rect/intersect", test_intersect);
+  g_test_add_func ("/rounded-rect/scale-affine", test_scale_affine);
   g_test_add_func ("/rounded-rect/dihedral", test_rounded_rect_dihedral);
   g_test_add_func ("/rect/dihedral", test_rect_dihedral);
 

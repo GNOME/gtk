@@ -303,7 +303,7 @@ gsk_rounded_rect_scale_affine (GskRoundedRect       *dest,
                                float                 dx,
                                float                 dy)
 {
-  guint flip = ((scale_x < 0) ? 1 : 0) + (scale_y < 0 ? 2 : 0);
+  guint flip = (scale_x < 0 ? 1 : 0) ^ (scale_y < 0 ? 3 : 0);
 
   g_assert (dest != src);
 
