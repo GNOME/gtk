@@ -7008,7 +7008,7 @@ render_node_print (Printer       *p,
               }
             g_string_append (p->str, ";\n");
           }
-        append_snap_param (p, "border-snap", gsk_border_node_get_snap (node));
+        append_snap_param (p, "border-snap", gsk_border_node_get_border_snap (node));
 
         end_node (p);
       }

@@ -1,0 +1,6 @@
+border {
+  outline: 0 0 50 50;
+  snap: floor;
+  widths: 5;
+  border-snap: round;
+}

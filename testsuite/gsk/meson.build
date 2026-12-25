@@ -531,6 +531,7 @@ node_parser_tests = [
   'blend-unknown-mode.node',
   'blend-unknown-mode.ref.node',
   'border.node',
+  'border-snap.node',
   'box-shadow.node',
   'cicp-nesting.errors',
   'cicp-nesting.node',
