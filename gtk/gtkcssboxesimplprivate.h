@@ -408,16 +408,16 @@ gtk_css_boxes_shrink_corners (GskRoundedRect       *dest,
 
   gtk_css_boxes_shrink_border_radius (&dest->corner[GSK_CORNER_TOP_LEFT],
                                       &src->corner[GSK_CORNER_TOP_LEFT],
-                                      top, left);
+                                      left, top);
   gtk_css_boxes_shrink_border_radius (&dest->corner[GSK_CORNER_TOP_RIGHT],
                                       &src->corner[GSK_CORNER_TOP_RIGHT],
-                                      top, right);
+                                      right, top);
   gtk_css_boxes_shrink_border_radius (&dest->corner[GSK_CORNER_BOTTOM_RIGHT],
                                       &src->corner[GSK_CORNER_BOTTOM_RIGHT],
-                                      bottom, right);
+                                      right, bottom);
   gtk_css_boxes_shrink_border_radius (&dest->corner[GSK_CORNER_BOTTOM_LEFT],
                                       &src->corner[GSK_CORNER_BOTTOM_LEFT],
-                                      bottom, left);
+                                      left, bottom);
 }
 
 static inline void

@@ -1,0 +1,10 @@
+<interface>
+  <object class="GtkWindow" id="window1">
+    <property name="decorated">0</property>
+    <child>
+      <object class="GtkBox" id="box1">
+        <property name="css-name">box</property>
+      </object>
+    </child>
+  </object>
+</interface>
