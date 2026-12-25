@@ -2047,7 +2047,7 @@ gsk_gpu_node_processor_add_outset_shadow_node (GskNodeWalker    *walker,
   blur_radius = gsk_outset_shadow_node_get_blur_radius (node);
   offset = gsk_outset_shadow_node_get_offset (node);
   snap = gsk_outset_shadow_node_get_snap (node);
-  outline = *gsk_inset_shadow_node_get_outline (node);
+  outline = *gsk_outset_shadow_node_get_outline (node);
   bounds = node->bounds;
   if (!gsk_gpu_render_pass_snap_rect (self,
                                       &outline.bounds,
