@@ -1354,7 +1354,7 @@ gsk_gpu_node_processor_add_border_node (GskNodeWalker    *walker,
       snapped_widths[0] = inside.bounds.origin.y - outside.bounds.origin.y;
       snapped_widths[1] = outside.bounds.origin.x + outside.bounds.size.width -
                           inside.bounds.origin.x - inside.bounds.size.width;
-      snapped_widths[1] = outside.bounds.origin.y + outside.bounds.size.height -
+      snapped_widths[2] = outside.bounds.origin.y + outside.bounds.size.height -
                           inside.bounds.origin.y - inside.bounds.size.height;
       snapped_widths[3] = inside.bounds.origin.x - outside.bounds.origin.x;
       graphene_vec4_init_from_float (&widths, snapped_widths);

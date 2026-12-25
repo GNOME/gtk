@@ -1,0 +1,9 @@
+color {
+  bounds: 0 0 100 100;
+  color: rgb(255,255,255);
+}
+border {
+  outline: 10 10 80 80;
+  widths: 4.6 10.4 14.6 20.4;
+  border-snap: round;
+}

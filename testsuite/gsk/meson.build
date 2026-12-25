@@ -45,6 +45,7 @@ compare_render_tests = [
   'border-colorstates',
   'border-one-rounded',
   'border-opacity',
+  'border-snap-widths',
   'border-zero-width-color',
   'borders-rotated',
   'borders-scaled',
