@@ -1,0 +1,268 @@
+<interface domain="gtk40">
+  <object class="GtkWindow" id="window">
+    <property name="title" translatable="yes">Image Scaling</property>
+    <property name="default-width">800</property>
+    <property name="default-height">800</property>
+    <property name="titlebar">
+      <object class="GtkHeaderBar">
+        <child type="start">
+          <object class="GtkMenuButton">
+            <property name="tooltip-text" translatable="yes">Open File</property>
+            <property name="child">
+              <object class="GtkImage">
+                <property name="paintable">
+                  <object class="GtkIconPaintable">
+                    <property name="file">resource:///org/gtk/libgtk/icons/document-open-symbolic.svg</property>
+                  </object>
+                </property>
+              </object>
+            </property>
+            <property name="popover">
+              <object class="GtkPopover">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <child>
+                      <object class="GtkButton">
+                        <child>
+                          <object class="GtkBox">
+                            <property name="spacing">6</property>
+                            <child>
+                              <object class="GtkImage">
+                                <property name="icon-name">document-open-symbolic</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label" translatable="yes">Open File…</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <signal name="clicked" handler="open_file" object="image_view"/>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton">
+                        <child>
+                          <object class="GtkBox">
+                            <property name="spacing">6</property>
+                            <child>
+                              <object class="GtkImage">
+                                <property name="resource">/org/gtk/Demo4/portland-rose-thumbnail.png</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label" translatable="yes">Portland Rose</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <signal name="clicked" handler="open_portland_rose" object="image_view"/>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton">
+                        <child>
+                          <object class="GtkBox">
+                            <property name="spacing">6</property>
+                            <child>
+                              <object class="GtkImage">
+                                <property name="resource">/org/gtk/Demo4/tirana-rose-thumbnail.png</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label" translatable="yes">Tirana Rose</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <signal name="clicked" handler="open_tirana_rose" object="image_view"/>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton">
+                        <child>
+                          <object class="GtkBox">
+                            <property name="spacing">6</property>
+                            <child>
+                              <object class="GtkImage">
+                                <property name="resource">/org/gtk/Demo4/large-image-thumbnail.png</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label" translatable="yes">Large image</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <signal name="clicked" handler="open_large_image" object="image_view"/>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton">
+                        <child>
+                          <object class="GtkBox">
+                            <property name="spacing">6</property>
+                            <child>
+                              <object class="GtkImage">
+                                <property name="resource">/org/gtk/Demo4/zone-plate-thumbnail.png</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label" translatable="yes">Zone plate</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <signal name="clicked" handler="open_zone_plate" object="image_view"/>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton">
+                        <child>
+                          <object class="GtkBox">
+                            <property name="spacing">6</property>
+                            <child>
+                              <object class="GtkImage">
+                                <property name="resource">/org/gtk/Demo4/concentric-rays-thumbnail.png</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label" translatable="yes">Concentric rays</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <signal name="clicked" handler="open_concentric_rays" object="image_view"/>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </property>
+          </object>
+        </child>
+      </object>
+    </property>
+    <property name="child">
+      <object class="GtkBox">
+        <property name="orientation">vertical</property>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">1</property>
+            <property name="child">
+              <object class="GtkViewport">
+                <property name="scroll-to-focus">0</property>
+                <property name="child">
+                  <object class="ImageView" id="image_view">
+                    <property name="filter" bind-source="filter" bind-property="selected" bind-flags="sync-create"/>
+                  </object>
+                </property>
+              </object>
+            </property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox">
+            <property name="margin-start">10</property>
+            <property name="margin-end">10</property>
+            <property name="spacing">10</property>
+            <child>
+              <object class="GtkDropDown" id="rotation">
+                <property name="valign">center</property>
+                <property name="tooltip-text" translatable="yes">Rotation</property>
+                <property name="model">
+                  <object class="GtkStringList">
+                    <items>
+                      <item>  0°</item>
+                      <item> 90°</item>
+                      <item>180°</item>
+                      <item>270°</item>
+                    </items>
+                  </object>
+                </property>
+                <property name="factory">
+                  <object class="GtkBuilderListItemFactory">
+                    <property name="bytes"><![CDATA[
+<interface>
+  <template class="GtkListItem">
+    <property name="child">
+      <object class="GtkLabel">
+        <property name="xalign">1</property>
+        <property name="attributes">0 -1 font-features "tnum=1"</property>
+          <binding name="label">
+            <lookup name="string" type="GtkStringObject"><lookup name="item">GtkListItem</lookup></lookup>
+          </binding>
+      </object>
+    </property>
+  </template>
+</interface>
+
+                    ]]></property>
+                  </object>
+                </property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkScale">
+                <property name="tooltip-text" translatable="yes">Zoom</property>
+                <property name="hexpand">1</property>
+                <property name="adjustment">
+                  <object class="GtkAdjustment" id="zoom">
+                    <property name="lower">-10</property>
+                    <property name="upper">10</property>
+                    <property name="step-increment">0.1</property>
+                    <property name="value">0</property>
+                  </object>
+                </property>
+                <marks>
+                  <mark position="top" value="0"/>
+                  <mark position="bottom" value="0"/>
+                </marks>
+              </object>
+            </child>
+            <child>
+              <object class="GtkSpinButton">
+                <property name="valign">center</property>
+                <property name="tooltip-text" translatable="yes">Scale</property>
+                <property name="adjustment">
+                  <object class="GtkAdjustment" id="scale">
+                    <property name="lower">0.000976562</property>
+                    <property name="upper">1024</property>
+                    <property name="step-increment">0.001</property>
+                    <property name="page-increment">1</property>
+                    <property name="value">1</property>
+                  </object>
+                </property>
+                <property name="digits">4</property>
+                <property name="numeric">1</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkDropDown" id="filter">
+                <property name="valign">center</property>
+                <property name="tooltip-text" translatable="yes">Filter</property>
+                <property name="model">
+                  <object class="GtkStringList">
+                    <items>
+                      <item>Linear</item>
+                      <item>Nearest</item>
+                      <item>Trilinear</item>
+                      <item>Bicubic</item>
+                    </items>
+                  </object>
+                </property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </property>
+  </object>
+</interface>

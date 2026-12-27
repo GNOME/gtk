@@ -22,28 +22,9 @@
 G_BEGIN_DECLS
 
 #define GTK_TYPE_FISHBOWL                  (gtk_fishbowl_get_type ())
-#define GTK_FISHBOWL(obj)                  (G_TYPE_CHECK_INSTANCE_CAST ((obj), GTK_TYPE_FISHBOWL, GtkFishbowl))
-#define GTK_FISHBOWL_CLASS(klass)          (G_TYPE_CHECK_CLASS_CAST ((klass), GTK_TYPE_FISHBOWL, GtkFishbowlClass))
-#define GTK_IS_FISHBOWL(obj)               (G_TYPE_CHECK_INSTANCE_TYPE ((obj), GTK_TYPE_FISHBOWL))
-#define GTK_IS_FISHBOWL_CLASS(klass)       (G_TYPE_CHECK_CLASS_TYPE ((klass), GTK_TYPE_FISHBOWL))
-#define GTK_FISHBOWL_GET_CLASS(obj)        (G_TYPE_INSTANCE_GET_CLASS ((obj), GTK_TYPE_FISHBOWL, GtkFishbowlClass))
-
-typedef struct _GtkFishbowl              GtkFishbowl;
-typedef struct _GtkFishbowlClass         GtkFishbowlClass;
+G_DECLARE_FINAL_TYPE (GtkFishbowl, gtk_fishbowl, GTK, FISHBOWL, GtkWidget)
 
 typedef GtkWidget * (* GtkFishCreationFunc) (void);
-
-struct _GtkFishbowl
-{
-  GtkWidget parent;
-};
-
-struct _GtkFishbowlClass
-{
-  GtkWidgetClass parent_class;
-};
-
-GType      gtk_fishbowl_get_type          (void);
 
 GtkWidget* gtk_fishbowl_new               (void);
 

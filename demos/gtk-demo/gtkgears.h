@@ -13,24 +13,7 @@ enum {
 };
 
 #define GTK_TYPE_GEARS      (gtk_gears_get_type ())
-#define GTK_GEARS(inst)     (G_TYPE_CHECK_INSTANCE_CAST ((inst), \
-                             GTK_TYPE_GEARS,             \
-                             GtkGears))
-#define GTK_IS_GEARS(inst)  (G_TYPE_CHECK_INSTANCE_TYPE ((inst), \
-                             GTK_TYPE_GEARS))
-
-typedef struct _GtkGears GtkGears;
-typedef struct _GtkGearsClass GtkGearsClass;
-
-struct _GtkGears {
-  GtkGLArea parent;
-};
-
-struct _GtkGearsClass {
-  GtkGLAreaClass parent_class;
-};
-
-GType      gtk_gears_get_type      (void);
+G_DECLARE_FINAL_TYPE (GtkGears, gtk_gears, GTK, GEARS, GtkGLArea)
 
 GtkWidget *gtk_gears_new           (void);
 void       gtk_gears_set_axis      (GtkGears *gears,

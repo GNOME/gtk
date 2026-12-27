@@ -11,11 +11,6 @@ struct _MatchObject
   guint score;
 };
 
-typedef struct
-{
-  GObjectClass parent_class;
-} MatchObjectClass;
-
 enum
 {
   PROP_ITEM = 1,
@@ -259,13 +254,6 @@ struct _SuggestionEntry
 
   guint use_filter : 1;
   guint show_arrow : 1;
-};
-
-typedef struct _SuggestionEntryClass SuggestionEntryClass;
-
-struct _SuggestionEntryClass
-{
-  GtkWidgetClass parent_class;
 };
 
 enum

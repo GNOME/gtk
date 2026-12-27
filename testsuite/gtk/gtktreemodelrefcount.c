@@ -30,8 +30,10 @@ G_GNUC_BEGIN_IGNORE_DEPRECATIONS
  * the value stored in the user_data field is unique for each node.
  */
 
-struct _GtkTreeModelRefCountPrivate
+struct _GtkTreeModelRefCount
 {
+  GtkTreeStore parent;
+
   GHashTable *node_hash;
 };
 
@@ -56,7 +58,6 @@ static void      gtk_tree_model_ref_count_unref_node      (GtkTreeModel      *mo
 
 
 G_DEFINE_TYPE_WITH_CODE (GtkTreeModelRefCount, gtk_tree_model_ref_count, GTK_TYPE_TREE_STORE,
-                         G_ADD_PRIVATE (GtkTreeModelRefCount)
                          G_IMPLEMENT_INTERFACE (GTK_TYPE_TREE_MODEL,
                                                 gtk_tree_model_ref_count_tree_model_init))
 
@@ -69,11 +70,11 @@ row_removed (GtkTreeModelRefCount *ref_model,
 
   if (!gtk_tree_model_get_iter_first (GTK_TREE_MODEL (ref_model), &tree_iter))
     {
-      g_hash_table_remove_all (ref_model->priv->node_hash);
+      g_hash_table_remove_all (ref_model->node_hash);
       return;
     }
 
-  g_hash_table_iter_init (&iter, ref_model->priv->node_hash);
+  g_hash_table_iter_init (&iter, ref_model->node_hash);
 
   while (g_hash_table_iter_next (&iter, &tree_iter.user_data, NULL))
     {
@@ -85,12 +86,10 @@ row_removed (GtkTreeModelRefCount *ref_model,
 static void
 gtk_tree_model_ref_count_init (GtkTreeModelRefCount *ref_model)
 {
-  ref_model->priv = gtk_tree_model_ref_count_get_instance_private (ref_model); 
-
-  ref_model->priv->node_hash = g_hash_table_new_full (g_direct_hash,
-                                                      g_direct_equal,
-                                                      NULL,
-                                                      (GDestroyNotify)node_info_free);
+  ref_model->node_hash = g_hash_table_new_full (g_direct_hash,
+                                                g_direct_equal,
+                                                NULL,
+                                                (GDestroyNotify)node_info_free);
 
   g_signal_connect (ref_model, "row-deleted", G_CALLBACK (row_removed), NULL);
 }
@@ -113,7 +112,7 @@ gtk_tree_model_ref_count_finalize (GObject *object)
 {
   GtkTreeModelRefCount *ref_model = GTK_TREE_MODEL_REF_COUNT (object);
 
-  g_clear_pointer (&ref_model->priv->node_hash, g_hash_table_destroy);
+  g_clear_pointer (&ref_model->node_hash, g_hash_table_destroy);
 
   G_OBJECT_CLASS (gtk_tree_model_ref_count_parent_class)->finalize (object);
 }
@@ -141,12 +140,12 @@ gtk_tree_model_ref_count_ref_node (GtkTreeModel *model,
   NodeInfo *info;
   GtkTreeModelRefCount *ref_model = GTK_TREE_MODEL_REF_COUNT (model);
 
-  info = g_hash_table_lookup (ref_model->priv->node_hash, iter->user_data);
+  info = g_hash_table_lookup (ref_model->node_hash, iter->user_data);
   if (!info)
     {
       info = node_info_new ();
 
-      g_hash_table_insert (ref_model->priv->node_hash, iter->user_data, info);
+      g_hash_table_insert (ref_model->node_hash, iter->user_data, info);
     }
 
   info->ref_count++;
@@ -161,7 +160,7 @@ gtk_tree_model_ref_count_unref_node (GtkTreeModel *model,
   NodeInfo *info;
   GtkTreeModelRefCount *ref_model = GTK_TREE_MODEL_REF_COUNT (model);
 
-  info = g_hash_table_lookup (ref_model->priv->node_hash, iter->user_data);
+  info = g_hash_table_lookup (ref_model->node_hash, iter->user_data);
   g_assert_nonnull (info);
   g_assert_cmpint (info->ref_count, >, 0);
 
@@ -191,7 +190,7 @@ dump_iter (GtkTreeModelRefCount *ref_model,
   path_str = gtk_tree_path_to_string (path);
   gtk_tree_path_free (path);
 
-  info = g_hash_table_lookup (ref_model->priv->node_hash, iter->user_data);
+  info = g_hash_table_lookup (ref_model->node_hash, iter->user_data);
   if (!info)
     g_print ("%-16s ref_count=0\n", path_str);
   else
@@ -239,7 +238,7 @@ check_iter (GtkTreeModelRefCount *ref_model,
   if (may_assert)
     g_assert_true (gtk_tree_store_iter_is_valid (GTK_TREE_STORE (ref_model), iter));
 
-  info = g_hash_table_lookup (ref_model->priv->node_hash, iter->user_data);
+  info = g_hash_table_lookup (ref_model->node_hash, iter->user_data);
   if (!info)
     {
       if (expected_ref_count == 0)

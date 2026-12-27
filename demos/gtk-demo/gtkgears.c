@@ -48,6 +48,10 @@
 #define VERTICES_PER_TOOTH 34
 #define GEAR_VERTEX_STRIDE 6
 
+struct _GtkGears {
+  GtkGLArea parent;
+};
+
 static inline void
 _sincos (double x, double *_sin, double *_cos)
 {

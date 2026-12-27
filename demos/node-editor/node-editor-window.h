@@ -24,14 +24,7 @@
 #include "node-editor-application.h"
 
 #define NODE_EDITOR_WINDOW_TYPE (node_editor_window_get_type ())
-#define NODE_EDITOR_WINDOW(obj) (G_TYPE_CHECK_INSTANCE_CAST ((obj), NODE_EDITOR_WINDOW_TYPE, NodeEditorWindow))
-
-
-typedef struct _NodeEditorWindow         NodeEditorWindow;
-typedef struct _NodeEditorWindowClass    NodeEditorWindowClass;
-
-
-GType                   node_editor_window_get_type     (void);
+G_DECLARE_FINAL_TYPE (NodeEditorWindow, node_editor_window, NODE, EDITOR_WINDOW, GtkApplicationWindow)
 
 NodeEditorWindow *      node_editor_window_new          (NodeEditorApplication  *application);
 

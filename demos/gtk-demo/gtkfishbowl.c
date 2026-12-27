@@ -19,11 +19,12 @@
 
 #include "gtkfishbowl.h"
 
-typedef struct _GtkFishbowlPrivate       GtkFishbowlPrivate;
 typedef struct _GtkFishbowlChild         GtkFishbowlChild;
 
-struct _GtkFishbowlPrivate
+struct _GtkFishbowl
 {
+  GtkWidget parent;
+
   GtkFishCreationFunc creation_func;
   GHashTable *children;
   guint count;
@@ -59,16 +60,14 @@ enum {
 
 static GParamSpec *props[NUM_PROPERTIES] = { NULL, };
 
-G_DEFINE_TYPE_WITH_PRIVATE (GtkFishbowl, gtk_fishbowl, GTK_TYPE_WIDGET)
+G_DEFINE_TYPE (GtkFishbowl, gtk_fishbowl, GTK_TYPE_WIDGET)
 
 static void
 gtk_fishbowl_init (GtkFishbowl *fishbowl)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
-
-  priv->update_delay = G_USEC_PER_SEC;
-  priv->children = g_hash_table_new_full (NULL, NULL,
-                                          NULL, (GDestroyNotify) g_free);
+  fishbowl->update_delay = G_USEC_PER_SEC;
+  fishbowl->children = g_hash_table_new_full (NULL, NULL,
+                                              NULL, (GDestroyNotify) g_free);
 }
 
 /**
@@ -94,7 +93,6 @@ gtk_fishbowl_measure (GtkWidget      *widget,
                       int            *natural_baseline)
 {
   GtkFishbowl *fishbowl = GTK_FISHBOWL (widget);
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
   GHashTableIter iter;
   gpointer key, value;
   GtkFishbowlChild *child;
@@ -103,7 +101,7 @@ gtk_fishbowl_measure (GtkWidget      *widget,
   *minimum = 0;
   *natural = 0;
 
-  g_hash_table_iter_init (&iter, priv->children);
+  g_hash_table_iter_init (&iter, fishbowl->children);
   while (g_hash_table_iter_next (&iter, &key, &value))
     {
       child = value;
@@ -132,14 +130,13 @@ gtk_fishbowl_size_allocate (GtkWidget *widget,
                             int        baseline)
 {
   GtkFishbowl *fishbowl = GTK_FISHBOWL (widget);
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
   GtkFishbowlChild *child;
   GtkAllocation child_allocation;
   GtkRequisition child_requisition;
   GHashTableIter iter;
   gpointer key, value;
 
-  g_hash_table_iter_init (&iter, priv->children);
+  g_hash_table_iter_init (&iter, fishbowl->children);
   while (g_hash_table_iter_next (&iter, &key, &value))
     {
       child = value;
@@ -165,7 +162,6 @@ static void
 gtk_fishbowl_add (GtkFishbowl *fishbowl,
                   GtkWidget   *widget)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
   GtkFishbowlChild *child_info;
 
   g_return_if_fail (GTK_IS_FISHBOWL (fishbowl));
@@ -183,8 +179,8 @@ gtk_fishbowl_add (GtkFishbowl *fishbowl,
                                GTK_ACCESSIBLE_STATE_HIDDEN, TRUE,
                                -1);
 
-  g_hash_table_insert (priv->children, widget, child_info);
-  priv->count++;
+  g_hash_table_insert (fishbowl->children, widget, child_info);
+  fishbowl->count++;
   g_object_notify_by_pspec (G_OBJECT (fishbowl), props[PROP_COUNT]);
 }
 
@@ -192,13 +188,11 @@ static void
 gtk_fishbowl_remove (GtkFishbowl *fishbowl,
                      GtkWidget   *widget)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
-
-  if (g_hash_table_remove (priv->children, widget))
+  if (g_hash_table_remove (fishbowl->children, widget))
     {
       gtk_widget_unparent (widget);
 
-      priv->count--;
+      fishbowl->count--;
       g_object_notify_by_pspec (G_OBJECT (fishbowl), props[PROP_COUNT]);
     }
 }
@@ -207,9 +201,8 @@ static void
 gtk_fishbowl_finalize (GObject *object)
 {
   GtkFishbowl *fishbowl = GTK_FISHBOWL (object);
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
 
-  g_clear_pointer (&priv->children, g_hash_table_destroy);
+  g_clear_pointer (&fishbowl->children, g_hash_table_destroy);
 
   G_OBJECT_CLASS (gtk_fishbowl_parent_class)->finalize (object);
 }
@@ -348,32 +341,28 @@ gtk_fishbowl_class_init (GtkFishbowlClass *klass)
 guint
 gtk_fishbowl_get_count (GtkFishbowl *fishbowl)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
-
-  return priv->count;
+  return fishbowl->count;
 }
 
 void
 gtk_fishbowl_set_count (GtkFishbowl *fishbowl,
                         guint        count)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
-
-  if (priv->count == count)
+  if (fishbowl->count == count)
     return;
 
   g_object_freeze_notify (G_OBJECT (fishbowl));
 
-  while (priv->count > count)
+  while (fishbowl->count > count)
     {
       gtk_fishbowl_remove (fishbowl, gtk_widget_get_first_child (GTK_WIDGET (fishbowl)));
     }
 
-  while (priv->count < count)
+  while (fishbowl->count < count)
     {
       GtkWidget *new_widget;
 
-      new_widget = priv->creation_func ();
+      new_widget = fishbowl->creation_func ();
 
       gtk_fishbowl_add (fishbowl, new_widget);
     }
@@ -384,23 +373,19 @@ gtk_fishbowl_set_count (GtkFishbowl *fishbowl,
 gboolean
 gtk_fishbowl_get_benchmark (GtkFishbowl *fishbowl)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
-
-  return priv->benchmark;
+  return fishbowl->benchmark;
 }
 
 void
 gtk_fishbowl_set_benchmark (GtkFishbowl *fishbowl,
                             gboolean     benchmark)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
-
-  if (priv->benchmark == benchmark)
+  if (fishbowl->benchmark == benchmark)
     return;
 
-  priv->benchmark = benchmark;
+  fishbowl->benchmark = benchmark;
   if (!benchmark)
-    priv->last_benchmark_change = 0;
+    fishbowl->last_benchmark_change = 0;
 
   g_object_notify_by_pspec (G_OBJECT (fishbowl), props[PROP_BENCHMARK]);
 }
@@ -408,9 +393,7 @@ gtk_fishbowl_set_benchmark (GtkFishbowl *fishbowl,
 gboolean
 gtk_fishbowl_get_animating (GtkFishbowl *fishbowl)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
-
-  return priv->tick_id != 0;
+  return fishbowl->tick_id != 0;
 }
 
 static gint64
@@ -450,7 +433,6 @@ guess_refresh_interval (GdkFrameClock *frame_clock)
 static void
 gtk_fishbowl_do_update (GtkFishbowl *fishbowl)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
   GdkFrameClock *frame_clock;
   GdkFrameTimings *end;
   gint64 end_counter;
@@ -465,10 +447,10 @@ gtk_fishbowl_do_update (GtkFishbowl *fishbowl)
   if (fps <= 0.0)
     return;
 
-  priv->framerate = fps;
+  fishbowl->framerate = fps;
   g_object_notify_by_pspec (G_OBJECT (fishbowl), props[PROP_FRAMERATE]);
 
-  if (!priv->benchmark)
+  if (!fishbowl->benchmark)
     return;
 
   end_counter = gdk_frame_clock_get_frame_counter (frame_clock);
@@ -490,24 +472,24 @@ gtk_fishbowl_do_update (GtkFishbowl *fishbowl)
 
   if (fps > (expected_fps - 1))
     {
-      if (priv->last_benchmark_change > 0)
-        priv->last_benchmark_change *= 2;
+      if (fishbowl->last_benchmark_change > 0)
+        fishbowl->last_benchmark_change *= 2;
       else
-        priv->last_benchmark_change = 1;
+        fishbowl->last_benchmark_change = 1;
     }
   else if (0.95 * fps < expected_fps)
     {
-      if (priv->last_benchmark_change < 0)
-        priv->last_benchmark_change--;
+      if (fishbowl->last_benchmark_change < 0)
+        fishbowl->last_benchmark_change--;
       else
-        priv->last_benchmark_change = -1;
+        fishbowl->last_benchmark_change = -1;
     }
   else
     {
-      priv->last_benchmark_change = 0;
+      fishbowl->last_benchmark_change = 0;
     }
 
-  gtk_fishbowl_set_count (fishbowl, MAX (1, (int) priv->count + priv->last_benchmark_change));
+  gtk_fishbowl_set_count (fishbowl, MAX (1, (int) fishbowl->count + fishbowl->last_benchmark_change));
 }
 
 static gboolean
@@ -516,7 +498,6 @@ gtk_fishbowl_tick (GtkWidget     *widget,
                    gpointer       unused)
 {
   GtkFishbowl *fishbowl = GTK_FISHBOWL (widget);
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
   GtkFishbowlChild *child;
   gint64 frame_time, elapsed;
   GHashTableIter iter;
@@ -524,15 +505,15 @@ gtk_fishbowl_tick (GtkWidget     *widget,
   gboolean do_update;
 
   frame_time = gdk_frame_clock_get_frame_time (gtk_widget_get_frame_clock (widget));
-  elapsed = frame_time - priv->last_frame_time;
-  do_update = frame_time / priv->update_delay != priv->last_frame_time / priv->update_delay;
-  priv->last_frame_time = frame_time;
+  elapsed = frame_time - fishbowl->last_frame_time;
+  do_update = frame_time / fishbowl->update_delay != fishbowl->last_frame_time / fishbowl->update_delay;
+  fishbowl->last_frame_time = frame_time;
 
   /* last frame was 0, so we're just starting to animate */
   if (elapsed == frame_time)
     return G_SOURCE_CONTINUE;
 
-  g_hash_table_iter_init (&iter, priv->children);
+  g_hash_table_iter_init (&iter, fishbowl->children);
   while (g_hash_table_iter_next (&iter, &key, &value))
     {
       child = value;
@@ -575,24 +556,22 @@ void
 gtk_fishbowl_set_animating (GtkFishbowl *fishbowl,
                             gboolean     animating)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
-
   if (gtk_fishbowl_get_animating (fishbowl) == animating)
     return;
 
   if (animating)
     {
-      priv->tick_id = gtk_widget_add_tick_callback (GTK_WIDGET (fishbowl),
+      fishbowl->tick_id = gtk_widget_add_tick_callback (GTK_WIDGET (fishbowl),
                                                     gtk_fishbowl_tick,
                                                     NULL,
                                                     NULL);
     }
   else
     {
-      priv->last_frame_time = 0;
-      gtk_widget_remove_tick_callback (GTK_WIDGET (fishbowl), priv->tick_id);
-      priv->tick_id = 0;
-      priv->framerate = 0;
+      fishbowl->last_frame_time = 0;
+      gtk_widget_remove_tick_callback (GTK_WIDGET (fishbowl), fishbowl->tick_id);
+      fishbowl->tick_id = 0;
+      fishbowl->framerate = 0;
       g_object_notify_by_pspec (G_OBJECT (fishbowl), props[PROP_FRAMERATE]);
     }
 
@@ -602,29 +581,23 @@ gtk_fishbowl_set_animating (GtkFishbowl *fishbowl,
 double
 gtk_fishbowl_get_framerate (GtkFishbowl *fishbowl)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
-
-  return priv->framerate;
+  return fishbowl->framerate;
 }
 
 gint64
 gtk_fishbowl_get_update_delay (GtkFishbowl *fishbowl)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
-
-  return priv->update_delay;
+  return fishbowl->update_delay;
 }
 
 void
 gtk_fishbowl_set_update_delay (GtkFishbowl *fishbowl,
                                gint64       update_delay)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
-
-  if (priv->update_delay == update_delay)
+  if (fishbowl->update_delay == update_delay)
     return;
 
-  priv->update_delay = update_delay;
+  fishbowl->update_delay = update_delay;
 
   g_object_notify_by_pspec (G_OBJECT (fishbowl), props[PROP_UPDATE_DELAY]);
 }
@@ -633,14 +606,12 @@ void
 gtk_fishbowl_set_creation_func (GtkFishbowl         *fishbowl,
                                 GtkFishCreationFunc  creation_func)
 {
-  GtkFishbowlPrivate *priv = gtk_fishbowl_get_instance_private (fishbowl);
-
   g_object_freeze_notify (G_OBJECT (fishbowl));
 
   gtk_fishbowl_set_count (fishbowl, 0);
-  priv->last_benchmark_change = 0;
+  fishbowl->last_benchmark_change = 0;
 
-  priv->creation_func = creation_func;
+  fishbowl->creation_func = creation_func;
 
   gtk_fishbowl_set_count (fishbowl, 1);
 

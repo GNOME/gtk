@@ -93,8 +93,6 @@ static const char * formats[N_FORMATS] =
 #endif
 };
 
-static GObjectClass *backend_parent_class;
-
 static void                 file_printer_get_settings_from_options (GtkPrinter              *printer,
 								    GtkPrinterOptionSet     *options,
 								    GtkPrintSettings        *settings);
@@ -143,11 +141,18 @@ gtk_print_backend_file_new (void)
 }
 
 static void
+gtk_print_backend_file_finalize (GObject *object)
+{
+  G_OBJECT_CLASS (gtk_print_backend_file_parent_class)->finalize (object);
+}
+
+static void
 gtk_print_backend_file_class_init (GtkPrintBackendFileClass *class)
 {
+  GObjectClass *object_class = G_OBJECT_CLASS (class);
   GtkPrintBackendClass *backend_class = GTK_PRINT_BACKEND_CLASS (class);
 
-  backend_parent_class = g_type_class_peek_parent (class);
+  object_class->finalize = gtk_print_backend_file_finalize;
 
   backend_class->print_stream = gtk_print_backend_file_print_stream;
   backend_class->printer_create_cairo_surface = file_printer_create_cairo_surface;

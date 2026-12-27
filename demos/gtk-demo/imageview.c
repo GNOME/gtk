@@ -34,82 +34,6 @@ struct _ImageViewClass
 
 G_DEFINE_TYPE (ImageView, image_view, GTK_TYPE_WIDGET)
 
-static gboolean
-query_tooltip (GtkWidget  *widget,
-               int         x,
-               int         y,
-               gboolean    keyboard_mode,
-               GtkTooltip *tooltip,
-               gpointer    data)
-{
-  ImageView *self = IMAGE_VIEW (widget);
-  GtkWidget *grid;
-  GtkWidget *label;
-  char *s, *s2;
-  const char *filter[] = { "Linear", "Nearest", "Trilinear" };
-  int precision, l;
-
-  grid = gtk_grid_new ();
-  gtk_grid_set_column_spacing (GTK_GRID (grid), 12);
-  gtk_grid_set_row_spacing (GTK_GRID (grid), 6);
-  label = gtk_label_new ("Texture");
-  gtk_label_set_xalign (GTK_LABEL (label), 0);
-  gtk_grid_attach (GTK_GRID (grid), label, 0, 0, 1, 1);
-  s = g_strdup_printf ("%d\342\200\206\303\227\342\200\206%d",
-                       gdk_texture_get_width (self->texture),
-                       gdk_texture_get_height (self->texture));
-  label = gtk_label_new (s);
-  g_free (s);
-  gtk_label_set_xalign (GTK_LABEL (label), 1);
-  gtk_grid_attach (GTK_GRID (grid), label, 1, 0, 1, 1);
-
-  label = gtk_label_new ("Rotation");
-  gtk_label_set_xalign (GTK_LABEL (label), 0);
-  gtk_grid_attach (GTK_GRID (grid), label, 0, 1, 1, 1);
-  s = g_strdup_printf ("%.1f", self->angle);
-  if (g_str_has_suffix (s, ".0"))
-    s[strlen (s) - 2] = '\0';
-  s2 = g_strconcat (s, "\302\260", NULL);
-  label = gtk_label_new (s2);
-  g_free (s2);
-  g_free (s);
-  gtk_label_set_xalign (GTK_LABEL (label), 1);
-  gtk_grid_attach (GTK_GRID (grid), label, 1, 1, 1, 1);
-
-  label = gtk_label_new ("Scale");
-  gtk_label_set_xalign (GTK_LABEL (label), 0);
-  gtk_grid_attach (GTK_GRID (grid), label, 0, 2, 1, 1);
-
-  precision = 1;
-  s = NULL;
-  do {
-    g_free (s);
-    s = g_strdup_printf ("%.*f", precision, self->scale);
-    l = strlen (s) - 1;
-    while (s[l] == '0')
-      l--;
-    if (s[l] == '.')
-      s[l] = '\0';
-    precision++;
-  } while (strcmp (s, "0") == 0);
-
-  label = gtk_label_new (s);
-  g_free (s);
-  gtk_label_set_xalign (GTK_LABEL (label), 1);
-  gtk_grid_attach (GTK_GRID (grid), label, 1, 2, 1, 1);
-
-  label = gtk_label_new ("Filter");
-  gtk_label_set_xalign (GTK_LABEL (label), 0);
-  gtk_grid_attach (GTK_GRID (grid), label, 0, 3, 1, 1);
-  label = gtk_label_new (filter[self->filter]);
-  gtk_label_set_xalign (GTK_LABEL (label), 1);
-  gtk_grid_attach (GTK_GRID (grid), label, 1, 3, 1, 1);
-
-  gtk_tooltip_set_custom (tooltip, grid);
-
-  return TRUE;
-}
-
 static void
 image_view_init (ImageView *self)
 {
@@ -139,8 +63,12 @@ image_view_snapshot (GtkWidget   *widget,
   int x, y, width, height;
   double w, h, w2, h2;
 
+  if (self->texture == NULL)
+    return;
+
   width = gtk_widget_get_width (widget);
   height = gtk_widget_get_height (widget);
+
 
   w2 = w = self->scale * gdk_texture_get_width (self->texture);
   h2 = h = self->scale * gdk_texture_get_height (self->texture);
@@ -183,8 +111,16 @@ image_view_measure (GtkWidget      *widget,
   int width, height;
   int size;
 
-  width = gdk_texture_get_width (self->texture);
-  height = gdk_texture_get_height (self->texture);
+  if (self->texture == NULL)
+    {
+      width = 0;
+      height = 0;
+    }
+  else
+    {
+      width = gdk_texture_get_width (self->texture);
+      height = gdk_texture_get_height (self->texture);
+    }
 
   if (G_APPROX_VALUE (self->angle, 90.f, FLT_EPSILON) ||
       G_APPROX_VALUE (self->angle, 270.f, FLT_EPSILON))
@@ -210,9 +146,8 @@ image_view_size_allocate (GtkWidget *widget,
 {
   ImageView *self = IMAGE_VIEW (widget);
 
-  /* Since we are not using a layout manager (who would do this
-   * for us), we need to allocate a size for our menu by calling
-   * gtk_popover_present().
+  /* Since we are not using a layout manager (who would do this for us),
+   * we need to allocate a size for our menu by calling gtk_popover_present().
    */
   gtk_popover_present (GTK_POPOVER (self->menu));
 }
@@ -226,14 +161,20 @@ image_view_set_property (GObject      *object,
                          GParamSpec   *pspec)
 {
   ImageView *self = IMAGE_VIEW (object);
+  GtkWidget *vp;
 
   switch (prop_id)
     {
     case PROP_TEXTURE:
-      g_clear_object (&self->texture);
-      self->texture = g_value_dup_object (value);
-      self->scale = 1.f;
+      g_set_object (&self->texture, g_value_get_object (value));
       self->angle = 0.f;
+      vp = gtk_widget_get_ancestor (GTK_WIDGET (self), GTK_TYPE_VIEWPORT);
+      if (self->texture && vp)
+        self->scale = CLAMP (MIN (gtk_widget_get_width (vp) / (float) gdk_texture_get_width (self->texture),
+                                  gtk_widget_get_height (vp) / (float) gdk_texture_get_height (self->texture)),
+                             1.f/1024.f, 1024.f);
+      else
+        self->scale = 1.f;
       self->filter = GSK_SCALING_FILTER_LINEAR;
       update_actions (self);
       gtk_widget_queue_resize (GTK_WIDGET (object));
@@ -436,7 +377,6 @@ image_view_class_init (ImageViewClass *class)
   gtk_widget_class_bind_template_callback (widget_class, scale_begin_cb);
   gtk_widget_class_bind_template_callback (widget_class, angle_changed_cb);
   gtk_widget_class_bind_template_callback (widget_class, rotate_begin_cb);
-  gtk_widget_class_bind_template_callback (widget_class, query_tooltip);
 
   gtk_widget_class_set_accessible_role (widget_class, GTK_ACCESSIBLE_ROLE_IMG);
 }

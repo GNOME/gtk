@@ -152,8 +152,8 @@ do_image_filtering (GtkWidget *do_widget)
 
   if (!window)
     {
-      GtkBuilder *builder;
       GtkBuilderScope *scope;
+      GtkBuilder *builder;
       GError *error = NULL;
 
       g_type_ensure (gtk_filter_paintable_get_type ());
@@ -175,6 +175,7 @@ do_image_filtering (GtkWidget *do_widget)
       g_object_add_weak_pointer (G_OBJECT (window), (gpointer *)&window);
 
       g_object_unref (builder);
+      g_object_unref (scope);
     }
 
   if (!gtk_widget_get_visible (window))

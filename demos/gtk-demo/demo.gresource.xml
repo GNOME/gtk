@@ -428,6 +428,12 @@
     <file>minigraph.h</file>
     <file>minigraph.c</file>
   </gresource>
+  <gresource prefix="/image_scaling">
+    <file>imageview.c</file>
+    <file>imageview.h</file>
+    <file>image_scaling.ui</file>
+    <file>tirana-rose.jpg</file>
+  </gresource>
   <gresource prefix="/org/gtk/Demo4">
     <file>icons/16x16/actions/application-exit.png</file>
     <file>icons/16x16/actions/document-new.png</file>
@@ -449,6 +455,7 @@
     <file>icons/scalable/status/battery-level-10-charging-symbolic.svg</file>
     <file alias="icons/scalable/apps/org.gtk.Demo4.svg">data/scalable/apps/org.gtk.Demo4.svg</file>
     <file>portland-rose-thumbnail.png</file>
+    <file>tirana-rose-thumbnail.png</file>
     <file>large-image-thumbnail.png</file>
     <file>zone-plate-thumbnail.png</file>
     <file>concentric-rays-thumbnail.png</file>
