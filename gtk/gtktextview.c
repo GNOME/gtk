@@ -294,6 +294,8 @@ struct _GtkTextViewPrivate
   float cursor_alpha;
 
   guint scroll_timeout;
+  guint selection_scroll_tick;
+  gint64 selection_scroll_frame_time;
 
   guint incremental_validate_idle;  /* Idle to revalidate offscreen portions, runs after redraw */
 
@@ -639,6 +641,7 @@ static void gtk_text_view_set_virtual_cursor_pos (GtkTextView       *text_view,
 static void gtk_text_view_do_popup               (GtkTextView       *text_view,
 						  GdkEvent          *event);
 
+static void stop_selection_scroll                (GtkTextView   *text_view);
 static void cancel_pending_scroll                (GtkTextView   *text_view);
 static void gtk_text_view_queue_scroll           (GtkTextView   *text_view,
                                                   GtkTextMark   *mark,
@@ -4072,6 +4075,7 @@ gtk_text_view_dispose (GObject *object)
   gtk_text_view_set_buffer (text_view, NULL);
   gtk_text_view_destroy_layout (text_view);
 
+  stop_selection_scroll (text_view);
   g_clear_handle_id (&text_view->priv->scroll_timeout, g_source_remove);
 
   g_clear_handle_id (&priv->im_spot_idle, g_source_remove);
@@ -7689,12 +7693,107 @@ drag_gesture_get_text_surface_coords (GtkGestureDrag *gesture,
   return TRUE;
 }
 
+static int
+selection_scroll_direction (int y,
+                            int height)
+{
+  int edge = MIN (8, height / 2);
+
+  if (height <= 0)
+    return 0;
+  else if (y < edge)
+    return -1;
+  else if (y >= height - edge)
+    return 1;
+  else
+    return 0;
+}
+
+static gboolean
+selection_scroll_tick (GtkWidget     *widget,
+                       GdkFrameClock *clock,
+                       gpointer       data)
+{
+  GtkTextView *text_view = GTK_TEXT_VIEW (widget);
+  GtkTextViewPrivate *priv = text_view->priv;
+  GtkGestureDrag *gesture = GTK_GESTURE_DRAG (priv->drag_gesture);
+  GtkAdjustment *adjustment = priv->vadjustment;
+  GtkTextBuffer *buffer = get_buffer (text_view);
+  int height = SCREEN_HEIGHT (text_view);
+  int start_x, start_y, x, y;
+  int direction;
+  gint64 frame_time, elapsed;
+  double value, pixels_per_second;
+  GtkTextIter iter;
+
+  if (!drag_gesture_get_text_surface_coords (gesture, text_view, &start_x, &start_y, &x, &y))
+    {
+      priv->selection_scroll_tick = 0;
+      return G_SOURCE_REMOVE;
+    }
+
+  direction = selection_scroll_direction (y, height);
+  if (direction == 0)
+    {
+      priv->selection_scroll_tick = 0;
+      return G_SOURCE_REMOVE;
+    }
+
+  frame_time = gdk_frame_clock_get_frame_time (clock);
+  elapsed = CLAMP (frame_time - priv->selection_scroll_frame_time, 0, 33000);
+  priv->selection_scroll_frame_time = frame_time;
+
+  pixels_per_second = gtk_adjustment_get_page_size (adjustment) * 0.75;
+  value = gtk_adjustment_get_value (adjustment);
+  value += direction * pixels_per_second * elapsed / G_USEC_PER_SEC;
+  gtk_adjustment_set_value (adjustment, value);
+
+  y = CLAMP (y, 0, height - 1);
+  gtk_text_layout_get_iter_at_pixel (priv->layout, &iter, x + priv->xoffset, y + priv->yoffset);
+  gtk_text_buffer_move_mark (buffer, gtk_text_buffer_get_insert (buffer), &iter);
+
+  return G_SOURCE_CONTINUE;
+}
+
+static void
+start_selection_scroll (GtkTextView *text_view)
+{
+  GtkTextViewPrivate *priv = text_view->priv;
+  GtkWidget *widget = GTK_WIDGET (text_view);
+  GdkFrameClock *clock;
+
+  if (priv->selection_scroll_tick != 0)
+    return;
+
+  g_clear_handle_id (&priv->scroll_timeout, g_source_remove);
+  cancel_pending_scroll (text_view);
+
+  clock = gtk_widget_get_frame_clock (widget);
+  priv->selection_scroll_frame_time = gdk_frame_clock_get_frame_time (clock);
+  priv->selection_scroll_tick = gtk_widget_add_tick_callback (widget,
+                                                              selection_scroll_tick,
+                                                              NULL, NULL);
+}
+
+static void
+stop_selection_scroll (GtkTextView *text_view)
+{
+  GtkTextViewPrivate *priv = text_view->priv;
+
+  if (priv->selection_scroll_tick == 0)
+    return;
+
+  gtk_widget_remove_tick_callback (GTK_WIDGET (text_view), priv->selection_scroll_tick);
+  priv->selection_scroll_tick = 0;
+}
+
 static void
 gtk_text_view_drag_gesture_update (GtkGestureDrag *gesture,
                                    double          offset_x,
                                    double          offset_y,
                                    GtkTextView    *text_view)
 {
+  GtkTextViewPrivate *priv = text_view->priv;
   int start_x, start_y, x, y;
   GdkEventSequence *sequence;
   GdkEvent *event;
@@ -7703,6 +7802,7 @@ gtk_text_view_drag_gesture_update (GtkGestureDrag *gesture,
   GtkTextIter orig_start, orig_end;
   GtkTextIter start, end;
   GtkTextBuffer *buffer;
+  gboolean edge_scroll;
 
   data = g_object_get_qdata (G_OBJECT (gesture), quark_text_selection_data);
   sequence = gtk_gesture_single_get_current_sequence (GTK_GESTURE_SINGLE (gesture));
@@ -7762,10 +7862,14 @@ gtk_text_view_drag_gesture_update (GtkGestureDrag *gesture,
   gtk_text_buffer_get_iter_at_mark (buffer, &orig_start, data->orig_start);
   gtk_text_buffer_get_iter_at_mark (buffer, &orig_end, data->orig_end);
 
+  edge_scroll = data->granularity == SELECT_CHARACTERS &&
+                selection_scroll_direction (y, SCREEN_HEIGHT (text_view)) != 0;
+
   /* Text selection */
   if (data->granularity == SELECT_CHARACTERS)
     {
-      move_mark_to_pointer_and_scroll (text_view, "insert");
+      if (!edge_scroll)
+        move_mark_to_pointer_and_scroll (text_view, "insert");
       gtk_text_buffer_get_selection_bounds (buffer, &start, &end);
     }
   else
@@ -7790,16 +7894,17 @@ gtk_text_view_drag_gesture_update (GtkGestureDrag *gesture,
       gtk_text_iter_compare (&orig_end, &end) != 0)
     gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
 
-  /* If we had to scroll offscreen, insert a timeout to do so
-   * again. Note that in the timeout, even if the mouse doesn't
-   * move, due to this scroll xoffset/yoffset will have changed
-   * and we'll need to scroll again.
-   */
-  if (text_view->priv->scroll_timeout != 0) /* reset on every motion event */
-    g_source_remove (text_view->priv->scroll_timeout);
-
-  text_view->priv->scroll_timeout = g_timeout_add (50, selection_scan_timeout, text_view);
-  gdk_source_set_static_name_by_id (text_view->priv->scroll_timeout, "[gtk] selection_scan_timeout");
+  if (edge_scroll)
+    start_selection_scroll (text_view);
+  else
+    {
+      stop_selection_scroll (text_view);
+      if (priv->scroll_timeout == 0)
+        {
+          priv->scroll_timeout = g_timeout_add (50, selection_scan_timeout, text_view);
+          gdk_source_set_static_name_by_id (priv->scroll_timeout, "[gtk] selection_scan_timeout");
+        }
+    }
 
   gtk_text_view_selection_bubble_popup_unset (text_view);
 
@@ -7832,6 +7937,7 @@ gtk_text_view_drag_gesture_end (GtkGestureDrag *gesture,
   g_object_set_qdata (G_OBJECT (gesture), quark_text_selection_data, NULL);
   gtk_text_view_unobscure_mouse_cursor (text_view, timestamp);
 
+  stop_selection_scroll (text_view);
   g_clear_handle_id (&priv->scroll_timeout, g_source_remove);
 
   if (priv->magnifier_popover)
@@ -7953,6 +8059,7 @@ gtk_text_view_end_selection_drag (GtkTextView *text_view)
   if (!gtk_gesture_is_active (priv->drag_gesture))
     return FALSE;
 
+  stop_selection_scroll (text_view);
   g_clear_handle_id (&priv->scroll_timeout, g_source_remove);
 
   if (priv->magnifier_popover)
