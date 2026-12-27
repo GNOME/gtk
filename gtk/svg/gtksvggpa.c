@@ -880,6 +880,9 @@ create_transitions (SvgElement    *shape,
                     GpaEasing      easing,
                     double         origin)
 {
+  if (duration <= 0)
+    return;
+
   switch (type)
     {
     case GPA_TRANSITION_NONE:
@@ -1226,10 +1229,7 @@ create_animations (SvgElement   *shape,
     return;
 
   if (duration <= 0)
-    {
-      g_warning ("SVG: not creating zero-duration animations");
-      return;
-    }
+    return;
 
   array = g_array_new (FALSE, FALSE, sizeof (Frame));
   offset = g_array_new (FALSE, FALSE, sizeof (Frame));

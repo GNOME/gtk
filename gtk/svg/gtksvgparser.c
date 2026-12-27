@@ -1720,6 +1720,10 @@ parse_shape_gpa_attrs (SvgElement           *shape,
       if (!parse_duration (transition_duration_attr, FALSE, &transition_duration))
         gtk_svg_invalid_attribute (data->svg, context, attr_names, "gpa:transition-duration", NULL);
     }
+  else if (transition_type != GPA_TRANSITION_NONE)
+    {
+      gtk_svg_missing_attribute (data->svg, context, "gpa:transition-duration");
+    }
 
   transition_delay = 0;
   if (transition_delay_attr)
@@ -1766,6 +1770,11 @@ parse_shape_gpa_attrs (SvgElement           *shape,
       if (!parse_duration (animation_duration_attr, FALSE, &animation_duration))
         gtk_svg_invalid_attribute (data->svg, context, attr_names, "gpa:animation-duration", NULL);
     }
+  else if (animation_direction != GPA_ANIMATION_NONE)
+    {
+      gtk_svg_missing_attribute (data->svg, context, "gpa:animation-duration");
+    }
+
 
   animation_repeat = REPEAT_FOREVER;
   if (animation_repeat_attr)
