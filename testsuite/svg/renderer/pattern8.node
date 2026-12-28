@@ -32,7 +32,7 @@ rounded-clip {
 }
 stroke {
   child: color {
-    bounds: 21 21 258 158;
+    bounds: 24 24 252 152;
     color: rgb(0,0,0);
   }
   path: "M 275 100 O 275 175, 150 175, 0.70710676908493042\

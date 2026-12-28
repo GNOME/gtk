@@ -621,6 +621,15 @@ test_angles (void)
   g_assert_true (gsk_path_get_flags (path) == (GSK_PATH_FLAT | GSK_PATH_CLOSED));
   gsk_path_unref (path);
 
+  /* a sharp corner after a conic */
+  builder = gsk_path_builder_new ();
+  gsk_path_builder_move_to (builder, 100, 100);
+  gsk_path_builder_conic_to (builder, 200, 100, 200, 200, 0.5);
+  gsk_path_builder_line_to (builder, 300, 110);
+  path = gsk_path_builder_free_to_path (builder);
+  g_assert_true (gsk_path_get_flags (path) == 0);
+  gsk_path_unref (path);
+
   for (unsigned int i = 0; i < 360; i++)
     {
       GskTransform *t = gsk_transform_rotate (NULL, i);
