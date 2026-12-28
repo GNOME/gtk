@@ -1,0 +1,16 @@
+/* Each side of a corner's inner curve is smaller by the width of the border there. */
+box {
+  background-color: blue;
+  background-clip: padding-box;
+  border: solid transparent;
+  border-width: 5px 10px 15px 20px;
+  border-radius: 30px;
+  min-width: 100px;
+  min-height: 80px;
+}
+
+#reference box {
+  border-width: 0;
+  border-radius: 10px 20px 20px 10px / 25px 25px 15px 15px;
+  margin: 5px 10px 15px 20px;
+}
