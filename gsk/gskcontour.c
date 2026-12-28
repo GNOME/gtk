@@ -2726,7 +2726,7 @@ gsk_rounded_rect_contour_equal (const GskContour       *contour1,
   const GskRoundedRectContour *c2 = (const GskRoundedRectContour *) contour2;
 
   return c1->rect.bounds.origin.x + offset->x == c2->rect.bounds.origin.x
-      && c1->rect.bounds.origin.y + offset->x == c2->rect.bounds.origin.y
+      && c1->rect.bounds.origin.y + offset->y == c2->rect.bounds.origin.y
       && gsk_size_equal (&c1->rect.bounds.size, &c2->rect.bounds.size)
       && gsk_size_equal (&c1->rect.corner[0], &c2->rect.corner[0])
       && gsk_size_equal (&c1->rect.corner[1], &c2->rect.corner[1])

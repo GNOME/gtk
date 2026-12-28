@@ -686,6 +686,27 @@ test_conic_translatable (void)
   gsk_path_unref (other);
 }
 
+static void
+test_rounded_rect_translatable (void)
+{
+  GskPath *paths[2];
+
+  for (int i = 0; i < 2; i++)
+    {
+      GskPathBuilder *builder = gsk_path_builder_new ();
+      GskRoundedRect rect;
+
+      gsk_rounded_rect_init_from_rect (&rect, &GRAPHENE_RECT_INIT (10 * i, 20 * i, 100, 100), 10);
+      gsk_path_builder_add_rounded_rect (builder, &rect);
+      paths[i] = gsk_path_builder_free_to_path (builder);
+    }
+
+  g_assert_true (gsk_path_translatable (paths[0], paths[1]));
+
+  gsk_path_unref (paths[0]);
+  gsk_path_unref (paths[1]);
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -701,6 +722,7 @@ main (int argc, char *argv[])
 
   g_test_add_func ("/path/conic/bounds", test_conic_bounds);
   g_test_add_func ("/path/conic/translatable", test_conic_translatable);
+  g_test_add_func ("/path/rounded-rect/translatable", test_rounded_rect_translatable);
 
   return g_test_run ();
 }
