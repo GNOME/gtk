@@ -2731,7 +2731,8 @@ gsk_rounded_rect_contour_equal (const GskContour       *contour1,
       && gsk_size_equal (&c1->rect.corner[0], &c2->rect.corner[0])
       && gsk_size_equal (&c1->rect.corner[1], &c2->rect.corner[1])
       && gsk_size_equal (&c1->rect.corner[2], &c2->rect.corner[2])
-      && gsk_size_equal (&c1->rect.corner[3], &c2->rect.corner[3]);
+      && gsk_size_equal (&c1->rect.corner[3], &c2->rect.corner[3])
+      && c1->ccw == c2->ccw;
 }
 
 static const GskContourClass GSK_ROUNDED_RECT_CONTOUR_CLASS =
