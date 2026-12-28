@@ -1462,8 +1462,34 @@ gsk_standard_contour_init (GskContour             *contour,
     }
 
   gsk_bounding_box_init (&self->bounds,  &self->points[0].pt, &self->points[0].pt);
-  for (gsize i = 1; i < self->n_points; i ++)
-    gsk_bounding_box_expand (&self->bounds, &self->points[i].pt);
+  for (gsize i = 1; i < self->n_ops; i++)
+    {
+      const graphene_point_t *pts = gsk_pathop_points (self->ops[i]);
+
+      switch (gsk_pathop_op (self->ops[i]))
+        {
+        case GSK_PATH_CUBIC:
+          gsk_bounding_box_expand (&self->bounds, &pts[3]);
+          G_GNUC_FALLTHROUGH;
+        case GSK_PATH_QUAD:
+          gsk_bounding_box_expand (&self->bounds, &pts[2]);
+          G_GNUC_FALLTHROUGH;
+        case GSK_PATH_LINE:
+        case GSK_PATH_CLOSE:
+          gsk_bounding_box_expand (&self->bounds, &pts[1]);
+          break;
+
+        case GSK_PATH_CONIC:
+          /* pts[2] is the weight */
+          gsk_bounding_box_expand (&self->bounds, &pts[1]);
+          gsk_bounding_box_expand (&self->bounds, &pts[3]);
+          break;
+
+        case GSK_PATH_MOVE:
+        default:
+          g_assert_not_reached ();
+        }
+    }
 
   self->contour.hash ^= gsk_bounding_box_hash_size (&self->bounds);
   self->contour.hash ^= GPOINTER_TO_UINT (self->contour.klass);

@@ -646,6 +646,20 @@ test_angles (void)
     }
 }
 
+static void
+test_conic_bounds (void)
+{
+  GskPath *path;
+  graphene_rect_t bounds;
+
+  path = gsk_path_parse ("M 100 100 O 200 100 200 200 0.5 Z");
+
+  g_assert_true (gsk_path_get_bounds (path, &bounds));
+  g_assert_true (graphene_rect_equal (&bounds, &GRAPHENE_RECT_INIT (100, 100, 100, 100)));
+
+  gsk_path_unref (path);
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -658,6 +672,8 @@ main (int argc, char *argv[])
   g_test_add_func ("/path/angles", test_angles);
 
   add_classify_tests ();
+
+  g_test_add_func ("/path/conic/bounds", test_conic_bounds);
 
   return g_test_run ();
 }
