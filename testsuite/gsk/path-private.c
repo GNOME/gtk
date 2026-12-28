@@ -660,6 +660,23 @@ test_conic_bounds (void)
   gsk_path_unref (path);
 }
 
+static void
+test_conic_translatable (void)
+{
+  GskPath *path, *moved, *other;
+
+  path = gsk_path_parse ("M 100 100 O 200 100 200 200 0.5 Z");
+  moved = gsk_path_parse ("M 300 110 O 400 110 400 210 0.5 Z");
+  other = gsk_path_parse ("M 300 110 O 400 110 400 210 0.6 Z");
+
+  g_assert_true (gsk_path_translatable (path, moved));
+  g_assert_false (gsk_path_translatable (path, other));
+
+  gsk_path_unref (path);
+  gsk_path_unref (moved);
+  gsk_path_unref (other);
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -674,6 +691,7 @@ main (int argc, char *argv[])
   add_classify_tests ();
 
   g_test_add_func ("/path/conic/bounds", test_conic_bounds);
+  g_test_add_func ("/path/conic/translatable", test_conic_translatable);
 
   return g_test_run ();
 }

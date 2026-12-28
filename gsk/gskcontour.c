@@ -1374,14 +1374,7 @@ gsk_standard_contour_equal (const GskContour       *contour1,
 
   for (gsize i = 0; i < std1->n_ops; i++)
     {
-      if (gsk_pathop_op (std1->ops[i]) != gsk_pathop_op (std2->ops[i]))
-        return FALSE;
-    }
-
-  for (gsize i = 0; i < std1->n_points; i++)
-    {
-      if (std1->points[i].pt.x + offset->x != std2->points[i].pt.x ||
-          std1->points[i].pt.y + offset->y != std2->points[i].pt.y)
+      if (!gsk_pathop_equal (std1->ops[i], std2->ops[i], offset))
         return FALSE;
     }
 

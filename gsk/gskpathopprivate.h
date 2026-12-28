@@ -81,6 +81,11 @@ gboolean                gsk_pathop_foreach                      (gskpathop      
                                                                  GskPathForeachFunc      func,
                                                                  gpointer                user_data);
 
+static inline
+gboolean                gsk_pathop_equal                        (gskpathop               op1,
+                                                                 gskpathop               op2,
+                                                                 const graphene_point_t *offset);
+
 /* included inline so tests can use them */
 static inline
 void                    gsk_path_builder_pathop_to              (GskPathBuilder         *builder,
@@ -156,6 +161,63 @@ gsk_pathop_foreach (gskpathop          pop,
       g_assert_not_reached ();
       return TRUE;
     }
+}
+
+/* Checks if op2 is op1 moved by offset. Except for moves, the start is
+ * not compared, because the previous op ends there.
+ */
+static inline gboolean
+gsk_pathop_equal (gskpathop               op1,
+                  gskpathop               op2,
+                  const graphene_point_t *offset)
+{
+  const graphene_point_t *pts1 = gsk_pathop_points (op1);
+  const graphene_point_t *pts2 = gsk_pathop_points (op2);
+  gsize n_pts;
+
+  if (gsk_pathop_op (op1) != gsk_pathop_op (op2))
+    return FALSE;
+
+  switch (gsk_pathop_op (op1))
+    {
+    case GSK_PATH_MOVE:
+      return pts1[0].x + offset->x == pts2[0].x &&
+             pts1[0].y + offset->y == pts2[0].y;
+
+    case GSK_PATH_CLOSE:
+    case GSK_PATH_LINE:
+      n_pts = 2;
+      break;
+
+    case GSK_PATH_QUAD:
+      n_pts = 3;
+      break;
+
+    case GSK_PATH_CUBIC:
+      n_pts = 4;
+      break;
+
+    case GSK_PATH_CONIC:
+      /* The weight doesn't move */
+      return pts1[1].x + offset->x == pts2[1].x &&
+             pts1[1].y + offset->y == pts2[1].y &&
+             pts1[2].x == pts2[2].x &&
+             pts1[3].x + offset->x == pts2[3].x &&
+             pts1[3].y + offset->y == pts2[3].y;
+
+    default:
+      g_assert_not_reached ();
+      return FALSE;
+    }
+
+  for (gsize i = 1; i < n_pts; i++)
+    {
+      if (pts1[i].x + offset->x != pts2[i].x ||
+          pts1[i].y + offset->y != pts2[i].y)
+        return FALSE;
+    }
+
+  return TRUE;
 }
 
 static inline void
