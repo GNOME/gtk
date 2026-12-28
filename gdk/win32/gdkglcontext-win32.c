@@ -152,8 +152,8 @@ gdk_win32_gl_context_surface_resized (GdkDrawContext *draw_context)
   GDK_DRAW_CONTEXT_CLASS (gdk_win32_gl_context_parent_class)->surface_resized (draw_context);
 }
 
-static void
-teardown_completion_win32_items (GdkGLContextFrame *glframe)
+void
+gdk_win32_gl_context_frame_teardown_wgl_sync_items (GdkGLContextFrame *glframe)
 {
   if (glframe->completion_win32_items != NULL)
     {
@@ -172,7 +172,7 @@ gdk_win32_gl_context_frame_complete_win32_handle_cb (gint         fd,
 
   timestamp = g_source_get_time_ns (glframe->completion_source);
   glframe->completion_source = NULL;
-  teardown_completion_win32_items (glframe);
+  gdk_win32_gl_context_frame_teardown_wgl_sync_items (glframe);
   gdk_draw_context_frame_gpu_complete (frame, timestamp);
 
   return G_SOURCE_REMOVE;
@@ -249,7 +249,7 @@ gdk_win32_gl_context_finalize_frame (GdkDrawContext      *draw_context,
 {
   GdkGLContextFrame *glframe = (GdkGLContextFrame *) frame;
 
-  teardown_completion_win32_items (glframe);
+  gdk_win32_gl_context_frame_teardown_wgl_sync_items (glframe);
   GDK_DRAW_CONTEXT_CLASS (gdk_win32_gl_context_parent_class)->finalize_frame (draw_context, frame);
 }
 

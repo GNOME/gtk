@@ -111,6 +111,8 @@ void      gdk_win32_gl_context_setup_d3d_fence      (GdkGLContext *context,
 gboolean  gdk_win32_gl_context_check_device_luid    (GdkGLContext *context);
 HANDLE    gdk_win32_gl_context_get_d3d_fence_handle (GdkGLContext *context);
 
+void      gdk_win32_gl_context_frame_teardown_wgl_sync_items (GdkGLContextFrame *glframe);
+
 #endif /* !DONT_INCLUDE_LIBEPOXY */
 
 HGLRC     gdk_win32_private_wglGetCurrentContext (void);
