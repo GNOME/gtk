@@ -556,7 +556,7 @@ test_angles (void)
   builder = gsk_path_builder_new ();
   gsk_path_builder_add_rounded_rect (builder, &GSK_ROUNDED_RECT_INIT (0, 0, 10, 10));
   path = gsk_path_builder_free_to_path (builder);
-  g_assert_true (gsk_path_get_flags (path) == (GSK_PATH_CLOSED | GSK_PATH_OBTUSE));
+  g_assert_true (gsk_path_get_flags (path) == (GSK_PATH_CLOSED | GSK_PATH_OBTUSE | GSK_PATH_FLAT));
   gsk_path_unref (path);
 
   builder = gsk_path_builder_new ();
