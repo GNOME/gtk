@@ -17,3 +17,41 @@ fill {
   }
   fill-rule: even-odd;
 }
+/* test rounded-rect syntax with exponents */
+fill {
+  path: {
+    rounded-rect {
+      outline: 0 0 100 100 / 1 2 3 4 / 2 3 4 5 / 2 3 2 3;
+    }
+    rounded-rect {
+      outline: 10 10 100 100 / 10 / 12 / 4;
+    }
+    rounded-rect {
+      outline: 10 10 100 100 / 10 // 4;
+    }
+    rounded-rect {
+      outline: 10 10 100 100 /// 4;
+    }
+    rounded-rect {
+      outline: 10 10 100 100 / 10 // 0;
+    }
+    rounded-rect {
+      outline: 10 10 100 100 / 10 // infinity;
+    }
+    rounded-rect {
+      outline: 10 10 100 100 / 10 // inf;
+    }
+    rounded-rect {
+      outline: 10 10 100 100 / 10 // 2 3 -2;
+    }
+    rounded-rect {
+      outline: 10 10 100 100 / 10 / 12 /;
+    }
+    rounded-rect {
+      outline: 10 10 100 100 / 10 / 12 / -infinity;
+    }
+    rounded-rect {
+      outline: 10 10 100 100 / 10 //;
+    }
+  }
+}

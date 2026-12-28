@@ -159,6 +159,33 @@ according to the CSS "four sides" scheme.
 
 If there are no widths or heights specified, they default to 0.
 
+GTK also supports generalized rounded rectangles with superellipse arcs.
+
+The wikipedia article about [superellipses](https://en.wikipedia.org/wiki/Superellipse)
+explains these shapes and has helpful illustrations. The well-known
+[squircle](https://en.wikipedia.org/wiki/Squircle) is an example of
+a superellipse that has an exponent of 4.
+
+If the exponent is 2, then a superellipse is just a regular ellipse, and a
+generalized rounded rectangle with an exponent of 2 is just a regular rounded rectangle.
+
+    gen-rounded-rect: <rect> [ "/" <number>{0,4} [ "/" <number>{0,4} [ "/" <non-negative-number-or-infinity>{1,4} ] ] ]
+
+The first two sets of numbers specify widths and height in the same way
+as rounded rects, the last set of numbers specifies superellipse exponents
+for the corners. Exponents can be non-negative numbers or `infinity` (or `inf`).
+
+If there are less than 4 exponents specified, they are completed
+according to the CSS "four sides" scheme.
+
+If there are no exponents specified, they default to 2.
+
+The special cases with uniform corners look like this:
+
+    0 0 100 100 / 10 / 20 / 4
+    0 0 100 100 / 10 // 4
+    0 0 100 100 /// 4
+
 # Paths
 
 The syntax for paths is as follows:
@@ -183,9 +210,9 @@ The following properties can be set for rect contours:
 
 The following properties can be set for rounded-rect contours:
 
-| property    | syntax           | default                | printed     |
-| ----------- | ---------------- | ---------------------- | ----------- |
-| outline     | `<rounded-rect>` | 0 0 50 50              | always      |
+| property    | syntax               | default            | printed     |
+| ----------- | -------------------- | ------------------ | ----------- |
+| outline     | `<gen-rounded-rect>` | 0 0 50 5           | always      |
 
 The following properties can be set for circle contours:
 
