@@ -1,0 +1,8 @@
+{
+  "string": [
+    { "name": "app_name", "value": "GTK4 Demo" },
+    { "name": "module_desc", "value": "GTK4 demo application for harmony" },
+    { "name": "EntryAbility_desc", "value": "GTK4 demo application" },
+    { "name": "EntryAbility_label", "value": "GTK4 Demo" }
+  ]
+}

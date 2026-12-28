@@ -34,6 +34,16 @@ option('android-backend',
        value: true,
        description : 'Enable the Android gdk backend (only when building on Android)')
 
+option('harmony-backend',
+       type: 'boolean',
+       value: true,
+       description : 'Enable the harmony gdk backend (only when building for harmony)')
+
+option('harmony-simbox',
+       type: 'boolean',
+       value: false,
+       description : 'Build the harmony simulation harness for host-side testing')
+
 # Media backends
 # For distros: GTK guarantees support for WebM video (VP8 and VP9), so a supported build
 # should provide that.

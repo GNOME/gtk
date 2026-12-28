@@ -1,0 +1,31 @@
+# Meson cross file for building GTK for harmony (aarch64-linux-ohos).
+# @HARMONY_SDK@ and @HARMONY_PREFIX@ are substituted by
+# build-aux/harmony/build-deps.sh and .gitlab-ci/harmony-build.sh.
+
+[binaries]
+c = '@HARMONY_SDK@/llvm/bin/aarch64-unknown-linux-ohos-clang'
+cpp = '@HARMONY_SDK@/llvm/bin/aarch64-unknown-linux-ohos-clang++'
+ar = '@HARMONY_SDK@/llvm/bin/llvm-ar'
+strip = '@HARMONY_SDK@/llvm/bin/llvm-strip'
+ranlib = '@HARMONY_SDK@/llvm/bin/llvm-ranlib'
+nm = '@HARMONY_SDK@/llvm/bin/llvm-nm'
+objcopy = '@HARMONY_SDK@/llvm/bin/llvm-objcopy'
+pkg-config = 'pkg-config'
+
+[built-in options]
+c_args = ['-fPIC', '-O2', '-I@HARMONY_PREFIX@/include']
+c_link_args = ['-L@HARMONY_PREFIX@/lib', '-Wl,-rpath-link,@HARMONY_PREFIX@/lib']
+cpp_args = ['-fPIC', '-O2', '-I@HARMONY_PREFIX@/include']
+cpp_link_args = ['-L@HARMONY_PREFIX@/lib', '-Wl,-rpath-link,@HARMONY_PREFIX@/lib']
+
+[host_machine]
+system = 'linux'
+cpu_family = 'aarch64'
+cpu = 'aarch64'
+endian = 'little'
+
+[properties]
+pkg_config_libdir = '@HARMONY_PREFIX@/lib/pkgconfig'
+needs_exe_wrapper = true
+harmony = true
+sysroot_libdir = '@HARMONY_SDK@/sysroot/usr/lib/aarch64-linux-ohos'

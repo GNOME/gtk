@@ -119,6 +119,7 @@ broadway_enabled = get_option('broadway-backend')
 macos_enabled    = get_option('macos-backend')
 win32_enabled    = get_option('win32-backend')
 android_enabled  = get_option('android-backend')
+harmony_enabled  = get_option('harmony-backend')
 vulkan_enabled   = get_option('vulkan')
 
 os_unix   = false
@@ -126,8 +127,14 @@ os_linux  = false
 os_win32  = false
 os_darwin = false
 os_android = false
+os_harmony = false
 
 cc = meson.get_compiler('c')
+
+# The harmony target is identified by the cross/native file property, so
+# that no platform-specific compiler macro needs to be tested here.
+os_harmony = meson.get_external_property('harmony', false)
+harmony_sysroot_libdir = meson.get_external_property('sysroot_libdir', '')
 
 # Some windowing system backends depend on the platform we're
 # building for, so we need to ensure they are disabled; in other
@@ -175,6 +182,13 @@ if os_android
   x11_enabled = false
 else
   android_enabled = false
+endif
+
+if os_harmony
+  wayland_enabled = false
+  x11_enabled = false
+else
+  harmony_enabled = false
 endif
 
 gtk_prefix = get_option('prefix')
@@ -951,6 +965,9 @@ subdir('po')
 subdir('docs/reference')
 if get_option('build-demos')
   subdir('demos')
+endif
+if get_option('harmony-simbox') and harmony_enabled
+  subdir('build-aux/harmony/simbox')
 endif
 if get_option('build-tests')
   subdir('tests')

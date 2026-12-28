@@ -90,6 +90,15 @@ G_STATIC_ASSERT (G_ALIGNOF (gsize) == G_ALIGNOF (void *));
  */
 
 /**
+ * GDK_WINDOWING_HARMONY:
+ *
+ * The `GDK_WINDOWING_HARMONY` macro is defined if the harmony backend
+ * is supported.
+ *
+ * Use this macro to guard code that is specific to the harmony backend.
+ */
+
+/**
  * GDK_DISABLE_DEPRECATION_WARNINGS:
  *
  * A macro that should be defined before including the gdk.h header.

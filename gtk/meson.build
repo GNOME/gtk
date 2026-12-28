@@ -705,6 +705,10 @@ if win32_enabled
   gtk_sources += ['gtkmountoperation-stub.c']
 endif
 
+if harmony_enabled
+  gtk_sources += files(['gtkharmony.c'])
+endif
+
 if macos_enabled
   gtk_sources += files([
     'gtksearchenginequartz.c',

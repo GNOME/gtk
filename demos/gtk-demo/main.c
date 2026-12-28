@@ -1129,9 +1129,26 @@ out:
   return 0;
 }
 
-G_MODULE_EXPORT
-int
-main (int argc, char **argv)
+#ifdef GDK_WINDOWING_HARMONY
+static gboolean
+gtk4_demo_harmony_autoquit (gpointer data)
+{
+  g_application_quit (G_APPLICATION (data));
+  return G_SOURCE_REMOVE;
+}
+#endif
+
+#ifdef GDK_WINDOWING_HARMONY
+#ifdef GTK4_DEMO_LIBRARY
+#define GTK4_DEMO_ENTRY G_MODULE_EXPORT int gtk4_demo_main
+#else
+#define GTK4_DEMO_ENTRY G_MODULE_EXPORT int main
+#endif
+#else
+#define GTK4_DEMO_ENTRY G_MODULE_EXPORT int main
+#endif
+
+GTK4_DEMO_ENTRY (int argc, char **argv)
 {
   GtkApplication *app;
   static GActionEntry app_entries[] = {
@@ -1173,6 +1190,16 @@ main (int argc, char **argv)
 
   g_signal_connect (app, "command-line", G_CALLBACK (command_line), NULL);
   g_signal_connect (app, "activate", G_CALLBACK (activate), NULL);
+
+#ifdef GDK_WINDOWING_HARMONY
+  if (g_getenv ("GTK_HARMONY_AUTOQUIT") != NULL)
+    {
+      int seconds = atoi (g_getenv ("GTK_HARMONY_AUTOQUIT"));
+
+      if (seconds > 0)
+        g_timeout_add_seconds (seconds, gtk4_demo_harmony_autoquit, app);
+    }
+#endif
 
   g_application_run (G_APPLICATION (app), argc, argv);
 
