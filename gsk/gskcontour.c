@@ -2399,17 +2399,19 @@ gsk_rounded_rect_contour_get_flags (const GskContour *contour)
 {
   const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
   gboolean smooth = TRUE;
+  gboolean flat = TRUE;
 
   for (unsigned int i = 0; i < 4; i++)
     {
       if (self->rect.corner[i].width == 0 || self->rect.corner[i].height == 0)
-        {
-          smooth = FALSE;
-          break;
-        }
+        smooth = FALSE;
+      else
+        flat = FALSE;
     }
 
-  return GSK_PATH_CLOSED | GSK_PATH_OBTUSE | (smooth ? GSK_PATH_SMOOTH : 0);
+  return GSK_PATH_CLOSED | GSK_PATH_OBTUSE |
+         (smooth ? GSK_PATH_SMOOTH : 0) |
+         (flat ? GSK_PATH_FLAT : 0);
 }
 
 static gboolean
