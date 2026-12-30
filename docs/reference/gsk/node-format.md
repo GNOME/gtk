@@ -150,6 +150,15 @@ Rounded rectangles use a CSS-like syntax:
 
     rounded-rect: <rect> [ "/" <number>{1,4} [ "/" <number>{1,4} ] ]
 
+If there is one "/", the numbers after it specify the corner radii.
+If there are two "/", the first set of numbers specifies the corner widths,
+and the second set specifies the corner heights.
+
+If there are less than 4 widths or heights specified, they are completed
+according to the CSS "four sides" scheme.
+
+If there are no widths or heights specified, they default to 0.
+
 # Paths
 
 The syntax for paths is as follows:
