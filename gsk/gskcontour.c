@@ -2417,20 +2417,19 @@ static GskPathFlags
 gsk_rounded_rect_contour_get_flags (const GskContour *contour)
 {
   const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
-  gboolean smooth = TRUE;
-  gboolean flat = TRUE;
+  GskPathFlags flags;
+
+  flags = GSK_PATH_CLOSED | GSK_PATH_OBTUSE | GSK_PATH_SMOOTH | GSK_PATH_FLAT;
 
   for (unsigned int i = 0; i < 4; i++)
     {
       if (self->rect.corner[i].width == 0 || self->rect.corner[i].height == 0)
-        smooth = FALSE;
+        flags &= ~GSK_PATH_SMOOTH;
       else
-        flat = FALSE;
+        flags &= ~GSK_PATH_FLAT;
     }
 
-  return GSK_PATH_CLOSED | GSK_PATH_OBTUSE |
-         (smooth ? GSK_PATH_SMOOTH : 0) |
-         (flat ? GSK_PATH_FLAT : 0);
+  return flags;
 }
 
 static gboolean
@@ -2497,6 +2496,19 @@ get_rounded_rect_points (const GskRoundedRect *rect,
   pts[13] = GRAPHENE_POINT_INIT (rect->bounds.origin.x + rect->corner[GSK_CORNER_TOP_LEFT].width, rect->bounds.origin.y);
 }
 
+static size_t
+rounded_rect_corner_n_ops (const GskRoundedRect *rect,
+                           GskCorner             idx)
+{
+  if (rect->corner[idx].width == 0 && rect->corner[idx].height == 0)
+    return 0; /* no corner at all */
+
+  if (rect->corner[idx].width == 0 || rect->corner[idx].height == 0)
+    return 1; /* degenerate corner */
+
+  return 1;
+}
+
 static gboolean
 gsk_rounded_rect_contour_foreach (const GskContour   *contour,
                                   GskPathForeachFunc  func,
@@ -2553,7 +2565,7 @@ gsk_rounded_rect_contour_reverse (const GskContour *contour)
   gsk_rounded_rect_contour_copy (contour, (GskContour *)copy);
   copy->ccw = !self->ccw;
 
-  return (GskContour *)copy;
+  return (GskContour *) copy;
 }
 
 static int
@@ -2775,30 +2787,22 @@ rounded_rect_compute_n_ops (const GskRoundedRect *rect)
   if (!graphene_point_equal (&pts[0], &pts[1]))
     n_ops++;
 
-  if (!graphene_point_equal (&pts[1], &pts[2]) ||
-      !graphene_point_equal (&pts[2], &pts[3]))
-    n_ops++;
+  n_ops += rounded_rect_corner_n_ops (rect, GSK_CORNER_TOP_RIGHT);
 
   if (!graphene_point_equal (&pts[3], &pts[4]))
     n_ops++;
 
-  if (!graphene_point_equal (&pts[4], &pts[5]) ||
-      !graphene_point_equal (&pts[5], &pts[6]))
-    n_ops++;
+  n_ops += rounded_rect_corner_n_ops (rect, GSK_CORNER_BOTTOM_RIGHT);
 
   if (!graphene_point_equal (&pts[6], &pts[7]))
     n_ops++;
 
-  if (!graphene_point_equal (&pts[7], &pts[8]) ||
-      !graphene_point_equal (&pts[8], &pts[9]))
-    n_ops++;
+  n_ops += rounded_rect_corner_n_ops (rect, GSK_CORNER_BOTTOM_LEFT);
 
   if (!graphene_point_equal (&pts[9], &pts[10]))
     n_ops++;
 
-  if (!graphene_point_equal (&pts[10], &pts[11]) ||
-      !graphene_point_equal (&pts[11], &pts[12]))
-    n_ops++;
+  n_ops += rounded_rect_corner_n_ops (rect, GSK_CORNER_TOP_LEFT);
 
   return n_ops;
 }
