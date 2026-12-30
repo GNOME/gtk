@@ -2417,20 +2417,19 @@ static GskPathFlags
 gsk_rounded_rect_contour_get_flags (const GskContour *contour)
 {
   const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
-  gboolean smooth = TRUE;
-  gboolean flat = TRUE;
+  GskPathFlags flags;
+
+  flags = GSK_PATH_CLOSED | GSK_PATH_OBTUSE | GSK_PATH_SMOOTH | GSK_PATH_FLAT;
 
   for (unsigned int i = 0; i < 4; i++)
     {
       if (self->rect.corner[i].width == 0 || self->rect.corner[i].height == 0)
-        smooth = FALSE;
+        flags &= ~GSK_PATH_SMOOTH;
       else
-        flat = FALSE;
+        flags &= ~GSK_PATH_FLAT;
     }
 
-  return GSK_PATH_CLOSED | GSK_PATH_OBTUSE |
-         (smooth ? GSK_PATH_SMOOTH : 0) |
-         (flat ? GSK_PATH_FLAT : 0);
+  return flags;
 }
 
 static gboolean
@@ -2553,7 +2552,7 @@ gsk_rounded_rect_contour_reverse (const GskContour *contour)
   gsk_rounded_rect_contour_copy (contour, (GskContour *)copy);
   copy->ccw = !self->ccw;
 
-  return (GskContour *)copy;
+  return (GskContour *) copy;
 }
 
 static int
