@@ -213,6 +213,37 @@ gdk_win32_gl_context_finalize_frame (GdkDrawContext      *draw_context,
   GDK_DRAW_CONTEXT_CLASS (gdk_win32_gl_context_parent_class)->finalize_frame (draw_context, frame);
 }
 
+gboolean
+gdk_win32_gl_context_check_device_luid (GdkGLContext *context)
+{
+  GdkWin32GLContext *self = GDK_WIN32_GL_CONTEXT (context);
+  LUID gl_luid, d3d_luid;
+
+  g_return_val_if_fail ((self->d3d12_device != NULL || self->d3d11_device != NULL), FALSE);
+
+  glGetUnsignedBytevEXT (GL_DEVICE_LUID_EXT, (GLubyte*)&gl_luid);
+
+  if (self->d3d12_device != NULL)
+    ID3D12Device_GetAdapterLuid (self->d3d12_device, &d3d_luid);
+  else if (self->d3d11_device != NULL)
+    {
+      IDXGIDevice *dxgi_device;
+      IDXGIAdapter *dxgi_adapter;
+      DXGI_ADAPTER_DESC adapter_desc;
+
+      hr_warn (ID3D11Device5_QueryInterface (self->d3d11_device, &IID_IDXGIDevice, (void **)&dxgi_device));
+      hr_warn (IDXGIDevice_GetAdapter (dxgi_device, &dxgi_adapter));
+      hr_warn (IDXGIAdapter_GetDesc (dxgi_adapter, &adapter_desc));
+
+      d3d_luid = adapter_desc.AdapterLuid;
+
+      g_win32_clear_com (&dxgi_adapter);
+      g_win32_clear_com (&dxgi_device);
+    }
+
+  return (memcmp (&d3d_luid, &gl_luid, sizeof (LUID)) == 0);
+}
+
 static void
 gdk_win32_gl_context_dispose (GObject *object)
 {
