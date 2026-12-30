@@ -1,0 +1,9 @@
+clip {
+  clip: 60 0 50 50;
+  child: outset-shadow {
+    outline: 0 0 50 50;
+    color: rgb(255,0,0);
+    dx: 60;
+    dy: 0;
+  }
+}

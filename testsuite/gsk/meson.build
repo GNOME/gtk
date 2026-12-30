@@ -210,6 +210,7 @@ compare_render_tests = [
   'outset_shadow_offset_x',
   'outset_shadow_offset_y',
   'outset_shadow_rounded_top',
+  'outset-shadow-outline-clipped',
   'outset-shadow-scale-offset',
   'outset_shadow_simple',
   'paste-behind-clip',

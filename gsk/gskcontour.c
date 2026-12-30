@@ -1374,14 +1374,7 @@ gsk_standard_contour_equal (const GskContour       *contour1,
 
   for (gsize i = 0; i < std1->n_ops; i++)
     {
-      if (gsk_pathop_op (std1->ops[i]) != gsk_pathop_op (std2->ops[i]))
-        return FALSE;
-    }
-
-  for (gsize i = 0; i < std1->n_points; i++)
-    {
-      if (std1->points[i].pt.x + offset->x != std2->points[i].pt.x ||
-          std1->points[i].pt.y + offset->y != std2->points[i].pt.y)
+      if (!gsk_pathop_equal (std1->ops[i], std2->ops[i], offset))
         return FALSE;
     }
 
@@ -1462,8 +1455,34 @@ gsk_standard_contour_init (GskContour             *contour,
     }
 
   gsk_bounding_box_init (&self->bounds,  &self->points[0].pt, &self->points[0].pt);
-  for (gsize i = 1; i < self->n_points; i ++)
-    gsk_bounding_box_expand (&self->bounds, &self->points[i].pt);
+  for (gsize i = 1; i < self->n_ops; i++)
+    {
+      const graphene_point_t *pts = gsk_pathop_points (self->ops[i]);
+
+      switch (gsk_pathop_op (self->ops[i]))
+        {
+        case GSK_PATH_CUBIC:
+          gsk_bounding_box_expand (&self->bounds, &pts[3]);
+          G_GNUC_FALLTHROUGH;
+        case GSK_PATH_QUAD:
+          gsk_bounding_box_expand (&self->bounds, &pts[2]);
+          G_GNUC_FALLTHROUGH;
+        case GSK_PATH_LINE:
+        case GSK_PATH_CLOSE:
+          gsk_bounding_box_expand (&self->bounds, &pts[1]);
+          break;
+
+        case GSK_PATH_CONIC:
+          /* pts[2] is the weight */
+          gsk_bounding_box_expand (&self->bounds, &pts[1]);
+          gsk_bounding_box_expand (&self->bounds, &pts[3]);
+          break;
+
+        case GSK_PATH_MOVE:
+        default:
+          g_assert_not_reached ();
+        }
+    }
 
   self->contour.hash ^= gsk_bounding_box_hash_size (&self->bounds);
   self->contour.hash ^= GPOINTER_TO_UINT (self->contour.klass);
@@ -2707,12 +2726,13 @@ gsk_rounded_rect_contour_equal (const GskContour       *contour1,
   const GskRoundedRectContour *c2 = (const GskRoundedRectContour *) contour2;
 
   return c1->rect.bounds.origin.x + offset->x == c2->rect.bounds.origin.x
-      && c1->rect.bounds.origin.y + offset->x == c2->rect.bounds.origin.y
+      && c1->rect.bounds.origin.y + offset->y == c2->rect.bounds.origin.y
       && gsk_size_equal (&c1->rect.bounds.size, &c2->rect.bounds.size)
       && gsk_size_equal (&c1->rect.corner[0], &c2->rect.corner[0])
       && gsk_size_equal (&c1->rect.corner[1], &c2->rect.corner[1])
       && gsk_size_equal (&c1->rect.corner[2], &c2->rect.corner[2])
-      && gsk_size_equal (&c1->rect.corner[3], &c2->rect.corner[3]);
+      && gsk_size_equal (&c1->rect.corner[3], &c2->rect.corner[3])
+      && c1->ccw == c2->ccw;
 }
 
 static const GskContourClass GSK_ROUNDED_RECT_CONTOUR_CLASS =

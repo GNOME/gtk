@@ -621,6 +621,15 @@ test_angles (void)
   g_assert_true (gsk_path_get_flags (path) == (GSK_PATH_FLAT | GSK_PATH_CLOSED));
   gsk_path_unref (path);
 
+  /* a sharp corner after a conic */
+  builder = gsk_path_builder_new ();
+  gsk_path_builder_move_to (builder, 100, 100);
+  gsk_path_builder_conic_to (builder, 200, 100, 200, 200, 0.5);
+  gsk_path_builder_line_to (builder, 300, 110);
+  path = gsk_path_builder_free_to_path (builder);
+  g_assert_true (gsk_path_get_flags (path) == 0);
+  gsk_path_unref (path);
+
   for (unsigned int i = 0; i < 360; i++)
     {
       GskTransform *t = gsk_transform_rotate (NULL, i);
@@ -646,6 +655,81 @@ test_angles (void)
     }
 }
 
+static void
+test_conic_bounds (void)
+{
+  GskPath *path;
+  graphene_rect_t bounds;
+
+  path = gsk_path_parse ("M 100 100 O 200 100 200 200 0.5 Z");
+
+  g_assert_true (gsk_path_get_bounds (path, &bounds));
+  g_assert_true (graphene_rect_equal (&bounds, &GRAPHENE_RECT_INIT (100, 100, 100, 100)));
+
+  gsk_path_unref (path);
+}
+
+static void
+test_conic_translatable (void)
+{
+  GskPath *path, *moved, *other;
+
+  path = gsk_path_parse ("M 100 100 O 200 100 200 200 0.5 Z");
+  moved = gsk_path_parse ("M 300 110 O 400 110 400 210 0.5 Z");
+  other = gsk_path_parse ("M 300 110 O 400 110 400 210 0.6 Z");
+
+  g_assert_true (gsk_path_translatable (path, moved));
+  g_assert_false (gsk_path_translatable (path, other));
+
+  gsk_path_unref (path);
+  gsk_path_unref (moved);
+  gsk_path_unref (other);
+}
+
+static void
+test_rounded_rect_translatable (void)
+{
+  GskPath *paths[2];
+
+  for (int i = 0; i < 2; i++)
+    {
+      GskPathBuilder *builder = gsk_path_builder_new ();
+      GskRoundedRect rect;
+
+      gsk_rounded_rect_init_from_rect (&rect, &GRAPHENE_RECT_INIT (10 * i, 20 * i, 100, 100), 10);
+      gsk_path_builder_add_rounded_rect (builder, &rect);
+      paths[i] = gsk_path_builder_free_to_path (builder);
+    }
+
+  g_assert_true (gsk_path_translatable (paths[0], paths[1]));
+
+  gsk_path_unref (paths[0]);
+  gsk_path_unref (paths[1]);
+}
+
+static void
+test_rounded_rect_reversed (void)
+{
+  GskPathBuilder *builder;
+  GskRoundedRect rect;
+  GskPath *path, *reversed;
+
+  gsk_rounded_rect_init_from_rect (&rect, &GRAPHENE_RECT_INIT (0, 0, 100, 100), 10);
+  builder = gsk_path_builder_new ();
+  gsk_path_builder_add_rounded_rect (builder, &rect);
+  path = gsk_path_builder_free_to_path (builder);
+
+  builder = gsk_path_builder_new ();
+  gsk_path_builder_add_reverse_path (builder, path);
+  reversed = gsk_path_builder_free_to_path (builder);
+
+  g_assert_false (gsk_path_equal (path, reversed));
+  g_assert_false (gsk_path_translatable (path, reversed));
+
+  gsk_path_unref (path);
+  gsk_path_unref (reversed);
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -658,6 +742,11 @@ main (int argc, char *argv[])
   g_test_add_func ("/path/angles", test_angles);
 
   add_classify_tests ();
+
+  g_test_add_func ("/path/conic/bounds", test_conic_bounds);
+  g_test_add_func ("/path/conic/translatable", test_conic_translatable);
+  g_test_add_func ("/path/rounded-rect/translatable", test_rounded_rect_translatable);
+  g_test_add_func ("/path/rounded-rect/reversed", test_rounded_rect_reversed);
 
   return g_test_run ();
 }

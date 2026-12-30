@@ -91,9 +91,12 @@ gsk_outset_shadow_node_draw (GskRenderNode *node,
   if (!gsk_cairo_rect_snap (cr, &outline.bounds, self->snap, &outline.bounds))
     return;
 
-   _graphene_rect_init_from_clip_extents (&clip_rect, cr);
+  gsk_rounded_rect_init_copy (&clip_box, &outline);
+  gsk_outset_shadow_node_get_extents (node, extents);
+  gsk_rounded_rect_shrink (&clip_box, -extents[0], -extents[1], -extents[2], -extents[3]);
+
   _graphene_rect_init_from_clip_extents (&clip_rect, cr);
-  if (!gsk_rounded_rect_intersects_rect (&outline, &clip_rect))
+  if (!gsk_rect_intersects (&clip_box.bounds, &clip_rect))
     return;
 
   blur_radius = self->blur_radius / 2;
@@ -101,10 +104,6 @@ gsk_outset_shadow_node_draw (GskRenderNode *node,
   clip_radius = gsk_cairo_blur_compute_pixels (blur_radius);
 
   cairo_save (cr);
-
-  gsk_rounded_rect_init_copy (&clip_box, &outline);
-  gsk_outset_shadow_node_get_extents (node, extents);
-  gsk_rounded_rect_shrink (&clip_box, -extents[0], -extents[1], -extents[2], -extents[3]);
 
   cairo_set_fill_rule (cr, CAIRO_FILL_RULE_EVEN_ODD);
   gsk_rounded_rect_path (&outline, cr);

@@ -24,7 +24,7 @@ clip {
         transform: translate(900, 200) rotate(330);
         child: stroke {
           child: color {
-            bounds: -290 -140 580 280;
+            bounds: -260 -110 520 220;
             color: rgb(0,0,255);
           }
           path: "M 250 0 O 250 100, 0 100, 0.70710676908493042\

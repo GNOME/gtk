@@ -248,10 +248,16 @@ gsk_path_builder_append_current (GskPathBuilder         *self,
     }
 
   if (gsk_points_get_size (&self->points) > 1)
-    self->flags = update_angle_flags (self->flags,
-                                      &gsk_points_get (&self->points, gsk_points_get_size (&self->points) - 2)->pt,
-                                      &gsk_points_get (&self->points, gsk_points_get_size (&self->points) - 1)->pt,
-                                      &points[0].pt);
+    {
+      gskpathop previous = *gsk_path_ops_get (&self->ops, gsk_path_ops_get_size (&self->ops) - 1);
+      /* the weight of a conic is stored before its end */
+      gsize back = gsk_pathop_op (previous) == GSK_PATH_CONIC ? 3 : 2;
+
+      self->flags = update_angle_flags (self->flags,
+                                        &gsk_points_get (&self->points, gsk_points_get_size (&self->points) - back)->pt,
+                                        &gsk_points_get (&self->points, gsk_points_get_size (&self->points) - 1)->pt,
+                                        &points[0].pt);
+    }
 
   gsk_path_ops_append (&self->ops, (gskpathop[1]) { gsk_pathop_encode_index (op, gsk_points_get_size (&self->points) - 1) } );
   gsk_points_splice (&self->points, gsk_points_get_size (&self->points), 0, FALSE, points, n_points);
