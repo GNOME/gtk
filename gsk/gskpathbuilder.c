@@ -594,7 +594,7 @@ gsk_path_builder_add_rounded_rect (GskPathBuilder       *self,
   g_return_if_fail (self != NULL);
   g_return_if_fail (rect != NULL);
 
-  gsk_path_builder_add_contour (self, gsk_rounded_rect_contour_new (rect));
+  gsk_path_builder_add_contour (self, gsk_reclipse_contour_new (&GSK_RECLIPSE_INIT_UNIFORM (rect, 2)));
 }
 
 void

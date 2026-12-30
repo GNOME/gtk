@@ -44,7 +44,6 @@ gboolean                gsk_contour_get_circle                  (const GskContou
 GskContour *            gsk_rect_contour_new                    (const graphene_rect_t  *rect);
 gboolean                gsk_contour_get_rect                    (const GskContour       *contour,
                                                                  graphene_rect_t        *rect);
-GskContour *            gsk_rounded_rect_contour_new            (const GskRoundedRect   *rounded_rect);
 gboolean                gsk_contour_get_rounded_rect            (const GskContour       *contour,
                                                                  GskRoundedRect         *rect);
 GskContour *            gsk_reclipse_contour_new                (const GskReclipse      *reclipse);
