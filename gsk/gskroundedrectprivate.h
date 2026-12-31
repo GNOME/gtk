@@ -59,7 +59,7 @@ gboolean                 gsk_rounded_rect_equal                 (gconstpointer  
 char *                   gsk_rounded_rect_to_string             (const GskRoundedRect     *self) G_GNUC_MALLOC;
 
 gboolean                 gsk_rounded_rect_get_largest_cover     (const GskRoundedRect     *self,
-                                                                 const graphene_rect_t    *rect,
+                                                                 const graphene_rect_t    *clip,
                                                                  graphene_rect_t          *result) G_GNUC_WARN_UNUSED_RESULT;
 
 typedef enum {
