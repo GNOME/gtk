@@ -180,3 +180,31 @@ gsk_reclipse_equal (gconstpointer rect1,
          self1->exponent[GSK_CORNER_BOTTOM_RIGHT] == self2->exponent[GSK_CORNER_BOTTOM_RIGHT] &&
          self1->exponent[GSK_CORNER_BOTTOM_LEFT] == self2->exponent[GSK_CORNER_BOTTOM_LEFT];
 }
+
+/*< private >
+ * gsk_reclipse_get_largest_cover:
+ * @self: the reclipse to intersect with
+ * @clip: the rectangle to intersect
+ * @result: (out caller-allocates): The resulting rectangle
+ *
+ * Computes the largest rectangle that is fully covered by both
+ * the given rect and the reclipse.
+ *
+ * In particular, this function respects corners, so
+ *
+ *     gsk_reclipse_get_largest_cover (self, &self->bounds, &rect)
+ *
+ * can be used to compute a decomposition for the reclipse itself.
+ *
+ * Returns: true if the result is nonempty.
+ */
+gboolean
+gsk_reclipse_get_largest_cover (const GskReclipse     *self,
+                                const graphene_rect_t *clip,
+                                graphene_rect_t       *result)
+{
+  /* Note this works because the rounded rect implementation
+   * avoids the corners entirely.
+   */
+  return gsk_rounded_rect_get_largest_cover (&self->rect, clip, result);
+}
