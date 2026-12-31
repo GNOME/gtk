@@ -1038,6 +1038,8 @@ gsk_rounded_rect_to_string (const GskRoundedRect *self)
  *
  * can be used to compute a decomposition for
  * the rounded rectangle itself.
+ *
+ * Returns: true if the result is nonempty.
  */
 gboolean
 gsk_rounded_rect_get_largest_cover (const GskRoundedRect  *self,
