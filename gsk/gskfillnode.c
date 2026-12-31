@@ -21,10 +21,11 @@
 #include "gskfillnode.h"
 
 #include "gskcolornodeprivate.h"
-#include "gskpath.h"
+#include "gskpathprivate.h"
 #include "gskrectprivate.h"
 #include "gskrendernodeprivate.h"
 #include "gskrenderreplay.h"
+#include "gpu/gskgpuocclusionprivate.h"
 
 #include <gdk/gdkcairoprivate.h>
 
@@ -117,6 +118,33 @@ gsk_fill_node_diff (GskRenderNode *node1,
     }
 }
 
+static void
+gsk_fill_node_render_opacity (GskRenderNode  *node,
+                              GskOpacityData *data)
+{
+  GskFillNode *self = (GskFillNode *) node;
+  GskOpacityData child_data;
+
+  child_data = GSK_OPACITY_DATA_INIT_COPY (data);
+  gsk_render_node_render_opacity (self->child, &child_data);
+
+  if (gsk_render_node_clears_background (self->child) &&
+      !gsk_rect_contains_rect (&child_data.opaque, &node->bounds))
+    {
+      if (!gsk_rect_subtract (&data->opaque, &node->bounds, &data->opaque))
+        data->opaque = GRAPHENE_RECT_INIT (0, 0, 0, 0);
+    }
+
+  if (!gsk_rect_is_empty (&child_data.opaque) &&
+      gsk_path_get_largest_cover (self->path, self->fill_rule, &child_data.opaque, &child_data.opaque))
+    {
+      if (gsk_rect_is_empty (&data->opaque))
+        data->opaque = child_data.opaque;
+      else
+        gsk_rect_coverage (&data->opaque, &child_data.opaque, &data->opaque);
+    }
+}
+
 static GskRenderNode **
 gsk_fill_node_get_children (GskRenderNode *node,
                             gsize         *n_children)
@@ -150,6 +178,16 @@ gsk_fill_node_replay (GskRenderNode   *node,
   return result;
 }
 
+static GskGpuRenderPass *
+gsk_fill_node_occlusion (GskRenderNode   *node,
+                         GskNodeWalker   *walker,
+                         GskGpuOcclusion *occlusion)
+{
+  GskFillNode *self = (GskFillNode *) node;
+
+  return gsk_gpu_occlusion_try_node (occlusion, self->child, 0);
+}
+
 static void
 gsk_fill_node_class_init (gpointer g_class,
                           gpointer class_data)
@@ -163,6 +201,8 @@ gsk_fill_node_class_init (gpointer g_class,
   node_class->diff = gsk_fill_node_diff;
   node_class->get_children = gsk_fill_node_get_children;
   node_class->replay = gsk_fill_node_replay;
+  node_class->render_opacity = gsk_fill_node_render_opacity;
+  node_class->occlusion = gsk_fill_node_occlusion;
 }
 
 GSK_DEFINE_RENDER_NODE_TYPE (GskFillNode, gsk_fill_node)

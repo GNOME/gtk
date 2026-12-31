@@ -119,4 +119,9 @@ gboolean                gsk_contour_equal                       (const GskContou
                                                                  const GskContour       *contour2,
                                                                  const graphene_point_t *offset);
 
+gboolean                gsk_contour_get_largest_cover           (const GskContour       *self,
+                                                                 GskFillRule             fill_rule,
+                                                                 const graphene_rect_t  *clip,
+                                                                 graphene_rect_t        *result);
+
 G_END_DECLS

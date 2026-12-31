@@ -107,6 +107,10 @@ struct _GskContourClass
   gboolean              (* equal)               (const GskContour       *contour1,
                                                  const GskContour       *contour2,
                                                  const graphene_point_t *offset);
+  gboolean              (* get_largest_cover)   (const GskContour       *contour,
+                                                 GskFillRule             fill_rule,
+                                                 const graphene_rect_t  *clip,
+                                                 graphene_rect_t        *result);
 };
 
 /* {{{ Utilities */
@@ -1382,6 +1386,15 @@ gsk_standard_contour_equal (const GskContour       *contour1,
   return TRUE;
 }
 
+static gboolean
+gsk_standard_contour_get_largest_cover (const GskContour      *contour,
+                                        GskFillRule            fill_rule,
+                                        const graphene_rect_t *clip,
+                                        graphene_rect_t       *result)
+{
+  return FALSE;
+}
+
 static const GskContourClass GSK_STANDARD_CONTOUR_CLASS =
 {
   sizeof (GskStandardContour),
@@ -1407,6 +1420,7 @@ static const GskContourClass GSK_STANDARD_CONTOUR_CLASS =
   gsk_standard_contour_get_point,
   gsk_standard_contour_get_distance,
   gsk_standard_contour_equal,
+  gsk_standard_contour_get_largest_cover,
 };
 
 /* You must ensure the contour has enough size allocated,
@@ -1942,6 +1956,20 @@ gsk_circle_contour_equal (const GskContour       *contour1,
          c1->ccw == c2->ccw;
 }
 
+static gboolean
+gsk_circle_contour_get_largest_cover (const GskContour      *contour,
+                                      GskFillRule            fill_rule,
+                                      const graphene_rect_t *clip,
+                                      graphene_rect_t       *result)
+{
+  const GskCircleContour *self = (const GskCircleContour *) contour;
+  float d = self->radius * M_SQRT2;
+
+  graphene_rect_init (result, self->center.x - d/2, self->center.x - d/2, d, d);
+
+  return gsk_rect_intersection (result, clip, result);
+}
+
 static const GskContourClass GSK_CIRCLE_CONTOUR_CLASS =
 {
   sizeof (GskCircleContour),
@@ -1967,6 +1995,7 @@ static const GskContourClass GSK_CIRCLE_CONTOUR_CLASS =
   gsk_circle_contour_get_point,
   gsk_circle_contour_get_distance,
   gsk_circle_contour_equal,
+  gsk_circle_contour_get_largest_cover,
 };
 
 GskContour *
@@ -2324,6 +2353,17 @@ gsk_rect_contour_equal (const GskContour       *contour1,
          c1->height == c2->height;
 }
 
+static gboolean
+gsk_rect_contour_get_largest_cover (const GskContour      *contour,
+                                    GskFillRule            fill_rule,
+                                    const graphene_rect_t *clip,
+                                    graphene_rect_t       *result)
+{
+  const GskRectContour *self = (const GskRectContour *) contour;
+
+  return gsk_rect_intersection (&self->rect, clip, result);
+}
+
 static const GskContourClass GSK_RECT_CONTOUR_CLASS =
 {
   sizeof (GskRectContour),
@@ -2349,6 +2389,7 @@ static const GskContourClass GSK_RECT_CONTOUR_CLASS =
   gsk_rect_contour_get_point,
   gsk_rect_contour_get_distance,
   gsk_rect_contour_equal,
+  gsk_rect_contour_get_largest_cover,
 };
 
 GskContour *
@@ -2945,6 +2986,17 @@ gsk_reclipse_contour_equal (const GskContour       *contour1,
       && c1->ccw == c2->ccw;
 }
 
+static gboolean
+gsk_reclipse_contour_get_largest_cover (const GskContour      *contour,
+                                        GskFillRule            fill_rule,
+                                        const graphene_rect_t *clip,
+                                        graphene_rect_t       *result)
+{
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
+
+  return gsk_reclipse_get_largest_cover (&self->reclipse, clip, result);
+}
+
 static const GskContourClass GSK_RECLIPSE_CONTOUR_CLASS =
 {
   sizeof (GskReclipseContour),
@@ -2970,6 +3022,7 @@ static const GskContourClass GSK_RECLIPSE_CONTOUR_CLASS =
   gsk_reclipse_contour_get_point,
   gsk_reclipse_contour_get_distance,
   gsk_reclipse_contour_equal,
+  gsk_reclipse_contour_get_largest_cover,
 };
 
 static size_t
@@ -3263,6 +3316,15 @@ gsk_contour_equal (const GskContour       *contour1,
     return FALSE;
 
   return contour1->klass->equal (contour1, contour2, offset);
+}
+
+gboolean
+gsk_contour_get_largest_cover (const GskContour      *self,
+                               GskFillRule            fill_rule,
+                               const graphene_rect_t *clip,
+                               graphene_rect_t       *result)
+{
+  return self->klass->get_largest_cover (self, fill_rule, clip, result);
 }
 
 /* }}} */

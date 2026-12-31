@@ -75,4 +75,9 @@ gboolean      gsk_reclipse_contains_point       (const GskReclipse      *self,
 gboolean      gsk_reclipse_equal                (gconstpointer           rect1,
                                                  gconstpointer           rect2) G_GNUC_PURE;
 
+gboolean      gsk_reclipse_get_largest_cover    (const GskReclipse      *self,
+                                                 const graphene_rect_t  *clip,
+                                                 graphene_rect_t        *result) G_GNUC_WARN_UNUSED_RESULT;
+
+
 G_END_DECLS

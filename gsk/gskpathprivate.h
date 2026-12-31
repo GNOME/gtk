@@ -151,4 +151,9 @@ void gsk_path_get_stroke_bounding_box (GskPath         *self,
                                        const GskStroke *stroke,
                                        GskBoundingBox  *box);
 
+gboolean gsk_path_get_largest_cover (GskPath               *path,
+                                     GskFillRule            fill_rule,
+                                     const graphene_rect_t *clip,
+                                     graphene_rect_t       *result);
+
 G_END_DECLS

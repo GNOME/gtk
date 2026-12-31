@@ -1,0 +1,7 @@
+/* 5 0 10 20 */
+
+fill {
+  path: rounded-rect {
+    outline: 0 0 20 20 / 5;
+  }
+}

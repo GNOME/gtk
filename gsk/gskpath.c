@@ -155,9 +155,35 @@ gsk_path_get_n_contours (const GskPath *self)
   return self->n_contours;
 }
 
-/* }}} */
-/* }}} */
+/*< private >
+ * gsk_path_get_largest_cover:
+ * @self: the path to intersect with
+ * @fill_rule: the fill rule
+ * @clip: the rectangle to intersect
+ * @result: (out caller-allocates): The resulting rectangle
+ *
+ * Tries to determine a large rectangle that is fully covered by both
+ * the given rect and the rounded rectangle.
+ *
+ * Note that this is best-effort - we don't do complex path analysis
+ * to find an optimal answer. Mainly, this handles rect and rounded
+ * rect contours.
+ *
+ * Returns: true if the result is nonempty
+ */
+gboolean
+gsk_path_get_largest_cover (GskPath               *self,
+                            GskFillRule            fill_rule,
+                            const graphene_rect_t *clip,
+                            graphene_rect_t       *result)
+{
+  if (self->n_contours == 1)
+    return gsk_contour_get_largest_cover (self->contours[0], fill_rule, clip, result);
 
+  return FALSE;
+}
+
+/* }}} */
 /* {{{ Public API */
 
 /**
@@ -1098,5 +1124,4 @@ gsk_path_foreach_with_tolerance (GskPath             *self,
 }
 
 /* }}} */
-
 /* vim:set foldmethod=marker: */
