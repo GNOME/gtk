@@ -22,6 +22,7 @@
 #include "gskpathprivate.h"
 
 #include "gskcontourprivate.h"
+#include "gskreclipseprivate.h"
 #include "gskroundedrectprivate.h"
 
 /* Some svg simplifiers (tinysvg, looking at you) replace
@@ -715,8 +716,9 @@ path_is_pill3 (GskPathOperation *ops,
  * in @rect.
  */
 GskPathClassification
-gsk_path_classify (GskPath        *path,
-                   GskRoundedRect *rect)
+gsk_path_classify (GskPath     *path,
+                   gboolean     allow_approximation,
+                   GskReclipse *reclipse)
 {
   const GskContour *contour;
   graphene_point_t center;
@@ -727,6 +729,8 @@ gsk_path_classify (GskPath        *path,
   size_t n_contours;
   size_t n_ops;
   size_t n_points;
+
+  memset (reclipse, 0, sizeof (GskReclipse));
 
   n_contours = gsk_path_get_n_contours (path);
 
@@ -740,22 +744,28 @@ gsk_path_classify (GskPath        *path,
 
   contour = gsk_path_get_contour (path, 0);
 
-  if (gsk_contour_get_rect (contour, &rect->bounds))
+  if (gsk_contour_get_rect (contour, &reclipse->bounds))
     {
-      memset (rect->corner, 0, sizeof (graphene_size_t) * 4);
       return GSK_PATH_RECT;
-    }
-  else if (gsk_contour_get_rounded_rect (contour, rect))
-    {
-      return GSK_PATH_ROUNDED_RECT;
     }
   else if (gsk_contour_get_circle (contour, &center, &radius, &ccw))
     {
-      gsk_rounded_rect_init_from_ellipse (rect,
+      gsk_rounded_rect_init_from_ellipse (&reclipse->rect,
                                           center.x, center.y,
                                           radius, radius);
       return GSK_PATH_CIRCLE;
     }
+  else if (gsk_contour_get_rounded_rect (contour, &reclipse->rect))
+    {
+      return GSK_PATH_ROUNDED_RECT;
+    }
+  else if (gsk_contour_get_reclipse (contour, reclipse))
+    {
+      return GSK_PATH_RECLIPSE;
+    }
+
+  if (!allow_approximation)
+    return GSK_PATH_GENERAL;
 
   n_ops = gsk_contour_get_standard_ops (contour, G_N_ELEMENTS (ops), ops);
   n_points = gsk_contour_get_standard_points (contour, G_N_ELEMENTS (points), points);
@@ -763,28 +773,28 @@ gsk_path_classify (GskPath        *path,
   if (n_ops < 5 || n_ops > 10)
     return GSK_PATH_GENERAL;
 
-  if (path_is_rect (ops, n_ops, points, n_points, &rect->bounds))
+  if (path_is_rect (ops, n_ops, points, n_points, &reclipse->bounds))
     {
       return GSK_PATH_RECT;
     }
-  else if (path_is_rounded_rect (ops, n_ops, points, n_points, rect) ||
-           path_is_rounded_rect2 (ops, n_ops, points, n_points, rect) ||
-           path_is_pill (ops, n_ops, points, n_points, rect) ||
-           path_is_pill2 (ops, n_ops, points, n_points, rect) ||
-           path_is_pill3 (ops, n_ops, points, n_points, rect))
+  else if (path_is_rounded_rect (ops, n_ops, points, n_points, &reclipse->rect) ||
+           path_is_rounded_rect2 (ops, n_ops, points, n_points, &reclipse->rect) ||
+           path_is_pill (ops, n_ops, points, n_points, &reclipse->rect) ||
+           path_is_pill2 (ops, n_ops, points, n_points, &reclipse->rect) ||
+           path_is_pill3 (ops, n_ops, points, n_points, &reclipse->rect))
     {
       return GSK_PATH_APPROXIMATE_ROUNDED_RECT;
     }
-  else if (path_is_circle (ops, n_ops, points, n_points, rect) ||
-           path_is_circle2 (ops, n_ops, points, n_points, rect))
+  else if (path_is_circle (ops, n_ops, points, n_points, &reclipse->rect) ||
+           path_is_circle2 (ops, n_ops, points, n_points, &reclipse->rect))
     {
       return GSK_PATH_APPROXIMATE_CIRCLE;
     }
-  else if (path_is_precise_circle (ops, n_ops, points, n_points, rect))
+  else if (path_is_precise_circle (ops, n_ops, points, n_points, &reclipse->rect))
     {
       return GSK_PATH_CIRCLE;
     }
-  else if (path_is_precise_rounded_rect (ops, n_ops, points, n_points, rect))
+  else if (path_is_precise_rounded_rect (ops, n_ops, points, n_points, &reclipse->rect))
     {
       return GSK_PATH_ROUNDED_RECT;
     }

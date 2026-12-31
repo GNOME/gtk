@@ -133,15 +133,17 @@ typedef enum
 {
   GSK_PATH_EMPTY,
   GSK_PATH_RECT,
-  GSK_PATH_ROUNDED_RECT,
   GSK_PATH_CIRCLE,
+  GSK_PATH_ROUNDED_RECT,
+  GSK_PATH_RECLIPSE,
   GSK_PATH_APPROXIMATE_ROUNDED_RECT,
   GSK_PATH_APPROXIMATE_CIRCLE,
   GSK_PATH_GENERAL,
 } GskPathClassification;
 
-GskPathClassification gsk_path_classify (GskPath        *path,
-                                         GskRoundedRect *rect);
+GskPathClassification gsk_path_classify (GskPath     *path,
+                                         gboolean     allow_approximations,
+                                         GskReclipse *rect);
 
 void gsk_path_get_bounding_box        (GskPath         *self,
                                        GskBoundingBox  *box);

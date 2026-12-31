@@ -236,12 +236,13 @@ classify_test_path (gconstpointer data)
   const ClassifyTestData *d = data;
   GskPath *path;
   GskPathClassification result;
-  GskRoundedRect rect;
+  GskReclipse reclipse;
   const char *kind[] = {
     [GSK_PATH_EMPTY] = "empty",
     [GSK_PATH_RECT] = "rect",
-    [GSK_PATH_ROUNDED_RECT] = "rounded",
     [GSK_PATH_CIRCLE] = "circle",
+    [GSK_PATH_ROUNDED_RECT] = "rounded",
+    [GSK_PATH_RECLIPSE] = "reclipse",
     [GSK_PATH_APPROXIMATE_ROUNDED_RECT] = "approx rounded",
     [GSK_PATH_APPROXIMATE_CIRCLE] = "approx circle",
     [GSK_PATH_GENERAL] = "general"
@@ -252,7 +253,7 @@ classify_test_path (gconstpointer data)
 
   path = gsk_path_parse (d->path_str);
 
-  result = gsk_path_classify (path, &rect);
+  result = gsk_path_classify (path, TRUE, &reclipse);
   if (result != d->expected)
     g_test_fail_printf ("Expected '%s', got '%s'", kind[d->expected], kind[result]);
 

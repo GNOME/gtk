@@ -23,12 +23,12 @@
 
 #include "gtksvgpathutilsprivate.h"
 
+#include "gsk/gskreclipseprivate.h"
 #include "gsk/gskroundedrectprivate.h"
 #include "gsk/gskpathprivate.h"
 #include "gsk/gskcontourprivate.h"
 
 #include <math.h>
-
 
 /* {{{ Builder */
 
@@ -111,19 +111,20 @@ svg_snapshot_push_fill (GtkSnapshot *snapshot,
                         GskPath     *path,
                         GskFillRule  rule)
 {
-  GskRoundedRect rect = { 0, };
+  GskReclipse reclipse = { 0, };
 
-  switch (gsk_path_classify (path, &rect))
+  switch (gsk_path_classify (path, TRUE, &reclipse))
     {
     case GSK_PATH_RECT:
-      gtk_snapshot_push_clip (snapshot, &rect.bounds);
+      gtk_snapshot_push_clip (snapshot, &reclipse.bounds);
       break;
     case GSK_PATH_ROUNDED_RECT:
     case GSK_PATH_CIRCLE:
     case GSK_PATH_APPROXIMATE_ROUNDED_RECT:
     case GSK_PATH_APPROXIMATE_CIRCLE:
-      gtk_snapshot_push_rounded_clip (snapshot, &rect);
+      gtk_snapshot_push_rounded_clip (snapshot, &reclipse.rect);
       break;
+    case GSK_PATH_RECLIPSE:
     case GSK_PATH_GENERAL:
       gtk_snapshot_push_fill (snapshot, path, rule);
       break;
