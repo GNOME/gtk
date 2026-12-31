@@ -24,6 +24,7 @@
 #include "gskpathpoint.h"
 #include "gskpathopprivate.h"
 #include "gskboundingboxprivate.h"
+#include "gskreclipseprivate.h"
 
 G_BEGIN_DECLS
 
@@ -43,9 +44,11 @@ gboolean                gsk_contour_get_circle                  (const GskContou
 GskContour *            gsk_rect_contour_new                    (const graphene_rect_t  *rect);
 gboolean                gsk_contour_get_rect                    (const GskContour       *contour,
                                                                  graphene_rect_t        *rect);
-GskContour *            gsk_rounded_rect_contour_new            (const GskRoundedRect   *rounded_rect);
 gboolean                gsk_contour_get_rounded_rect            (const GskContour       *contour,
                                                                  GskRoundedRect         *rect);
+GskContour *            gsk_reclipse_contour_new                (const GskReclipse      *reclipse);
+gboolean                gsk_contour_get_reclipse                (const GskContour       *contour,
+                                                                 GskReclipse            *reclipse);
 
 size_t                  gsk_contour_get_standard_ops            (const GskContour       *self,
                                                                  size_t                  n_ops,

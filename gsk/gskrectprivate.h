@@ -206,7 +206,10 @@ static inline guint
 gsk_float_hash (float f)
 {
   /* Convert to 24.8 fixed point to get enough accuracy for a pixel */
-  return (guint) (gint) fmod (f * 256.0f, G_MAXINT);
+  if (isfinite (f))
+    return (guint) (gint) fmod (f * 256.0f, G_MAXINT);
+  else
+    return (guint) fpclassify (f);
 }
 
 static inline guint

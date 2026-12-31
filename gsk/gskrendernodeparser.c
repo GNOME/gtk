@@ -61,6 +61,7 @@
 #include "gskrepeatnodeprivate.h"
 #include "gskroundedclipnodeprivate.h"
 #include "gskroundedrectprivate.h"
+#include "gskreclipseprivate.h"
 #include "gskshadownodeprivate.h"
 #include "gskstroke.h"
 #include "gskstrokenode.h"
@@ -1385,6 +1386,95 @@ parse_rounded_rect (GtkCssParser *parser,
     }
 
   gsk_rounded_rect_init (out_rect, &r, &corners[0], &corners[1], &corners[2], &corners[3]);
+
+  return TRUE;
+}
+
+static gboolean
+parse_reclipse (GtkCssParser *parser,
+                Context      *context,
+                gpointer      out_reclipse)
+{
+  graphene_rect_t r;
+  graphene_size_t corners[4] = { 0, };
+  float exponent[4] = { 2, 2, 2, 2 };
+  double d;
+  guint i;
+
+  if (!parse_rect (parser, context, &r))
+    return FALSE;
+
+  if (!gtk_css_parser_try_delim (parser, '/'))
+    goto done;
+
+  for (i = 0; i < 4; i++)
+    {
+      if (!gtk_css_parser_has_number (parser))
+        break;
+      if (!gtk_css_parser_consume_number (parser, &d))
+        return FALSE;
+      corners[i].width = d;
+    }
+
+  /* The magic (i - 1) >> 1 below makes it take the correct value
+   * according to spec. Feel free to check the 4 cases
+   */
+  if (i > 0)
+    for (; i < 4; i++)
+      corners[i].width = corners[(i - 1) >> 1].width;
+
+  for (i = 0; i < 4; i++)
+    corners[i].height = corners[i].width;
+
+  if (!gtk_css_parser_try_delim (parser, '/'))
+    goto done;
+
+  for (i = 0; i < 4; i++)
+    {
+      if (!gtk_css_parser_has_number (parser))
+        break;
+      if (!gtk_css_parser_consume_number (parser, &d))
+        return FALSE;
+      corners[i].height = d;
+    }
+
+  if (i > 0)
+    for (; i < 4; i++)
+       corners[i].height = corners[(i - 1) >> 1].height;
+
+  if (!gtk_css_parser_try_delim (parser, '/'))
+    goto done;
+
+  for (i = 0; i < 4; i++)
+    {
+      if (!gtk_css_parser_has_number (parser) &&
+          !gtk_css_parser_has_ident (parser, "inf") &&
+          !gtk_css_parser_has_ident (parser, "infinity"))
+        break;
+      if (gtk_css_parser_try_ident (parser, "inf") ||
+          gtk_css_parser_try_ident (parser, "infinity"))
+        d = INFINITY;
+      else if (!gtk_css_parser_consume_number (parser, &d))
+        return FALSE;
+      if (d < 0)
+        {
+          gtk_css_parser_error_syntax (parser, "Exponents must be non-negative");
+          return FALSE;
+        }
+      exponent[i] = d;
+    }
+
+  if (i == 0)
+    {
+      gtk_css_parser_error_syntax (parser, "Expected a number");
+      return FALSE;
+    }
+
+  for (; i < 4; i++)
+    exponent[i] = exponent[(i - 1) >> 1];
+
+done:
+  gsk_reclipse_init (out_reclipse, &r, corners, exponent);
 
   return TRUE;
 }
@@ -3914,19 +4004,20 @@ static GskPath *
 parse_rounded_rect_path (GtkCssParser *parser,
                          Context      *context)
 {
-  GskRoundedRect rect = GSK_ROUNDED_RECT_INIT (0, 0, 50, 50);
+  GskReclipse reclipse = GSK_RECLIPSE_INIT (0, 0, 50, 50);
   const Declaration declarations[] = {
-    { "outline", parse_rounded_rect, NULL, &rect },
+    { "outline", parse_reclipse, NULL, &reclipse },
   };
   GskPathBuilder *builder;
 
   parse_declarations (parser, context, declarations, G_N_ELEMENTS (declarations));
 
   builder = gsk_path_builder_new ();
-  if (gsk_rounded_rect_is_rectilinear (&rect))
-    gsk_path_builder_add_rect (builder, &rect.bounds);
+  if (gsk_reclipse_is_elliptical (&reclipse))
+    gsk_path_builder_add_rounded_rect (builder, &reclipse.rect);
   else
-    gsk_path_builder_add_rounded_rect (builder, &rect);
+    gsk_path_builder_add_reclipse (builder, &reclipse);
+
   return gsk_path_builder_free_to_path (builder);
 }
 
@@ -5298,7 +5389,6 @@ string_append_double (GString *string,
   g_string_append (string, buf);
 }
 
-
 static void
 append_rect (GString               *str,
              const graphene_rect_t *r)
@@ -5382,6 +5472,69 @@ append_rounded_rect (GString              *str,
 }
 
 static void
+append_reclipse (GString           *str,
+                 const GskReclipse *r)
+{
+  if (gsk_reclipse_is_elliptical (r))
+    {
+      append_rounded_rect (str, &r->rect);
+    }
+  else
+    {
+      gboolean all_the_same, all_square;
+      float k;
+      int i;
+
+      append_rounded_rect (str, &r->rect);
+
+      k = r->exponent[0];
+      all_the_same = TRUE;
+      all_square = TRUE;
+
+      for (i = 0; i < 4; i ++)
+        {
+          if (r->corner[i].width != r->corner[i].height)
+            all_square = FALSE;
+
+          if (r->exponent[i] != k)
+            all_the_same = FALSE;
+        }
+
+      if (gsk_rounded_rect_is_rectilinear (&r->rect))
+        g_string_append (str, " /// ");
+      else if (all_square)
+        g_string_append (str, " // ");
+      else
+        g_string_append (str, " / ");
+
+      if (all_the_same)
+        {
+          string_append_double (str, k);
+        }
+      else
+        {
+          int n;
+
+          if (r->exponent[3] != r->exponent[1])
+            n = 4;
+          else if (r->exponent[2] != r->exponent[0])
+            n = 3;
+          else if (r->exponent[1] != r->exponent[0])
+            n = 2;
+          else
+            n = 1;
+
+          for (i = 0; i < n; i++)
+            {
+              if (i > 0)
+                g_string_append_c (str, ' ');
+              string_append_double (str, r->exponent[i]);
+            }
+        }
+    }
+}
+
+static void
 append_point (GString                *str,
               const graphene_point_t *p)
 {
@@ -5417,6 +5570,39 @@ append_float_param (Printer    *p,
   g_string_append_printf (p->str, "%s: ", param_name);
   string_append_double (p->str, value);
   g_string_append (p->str, ";\n");
+}
+
+static void
+append_float4_param (Printer     *p,
+                     const char  *param_name,
+                     const float  values[4],
+                     float        default_value)
+{
+  unsigned int n;
+
+  if (values[3] != values[1])
+    n = 4;
+  else if (values[2] != values[0])
+    n = 3;
+  else if (values[1] != values[0])
+    n = 2;
+  else if (values[0] != default_value)
+    n = 1;
+  else
+    n = 0;
+
+  if (n > 0)
+    {
+      _indent (p);
+      g_string_append_printf (p->str, "%s: ", param_name);
+      for (unsigned int i = 0; i < n; i++)
+        {
+          if (i > 0)
+            g_string_append_c (p->str, ' ');
+          string_append_double (p->str, values[i]);
+        }
+      g_string_append (p->str, ";\n");
+    }
 }
 
 static void
@@ -5533,6 +5719,18 @@ append_rounded_rect_param (Printer              *p,
   _indent (p);
   g_string_append_printf (p->str, "%s: ", param_name);
   append_rounded_rect (p->str, value);
+  g_string_append_c (p->str, ';');
+  g_string_append_c (p->str, '\n');
+}
+
+static void
+append_reclipse_param (Printer           *p,
+                       const char        *param_name,
+                       const GskReclipse *value)
+{
+  _indent (p);
+  g_string_append_printf (p->str, "%s: ", param_name);
+  append_reclipse (p->str, value);
   g_string_append_c (p->str, ';');
   g_string_append_c (p->str, '\n');
 }
@@ -6408,6 +6606,7 @@ append_contour (Printer          *p,
 {
   graphene_rect_t rect;
   GskRoundedRect rr;
+  GskReclipse reclipse;
   graphene_point_t center;
   float radius;
   gboolean ccw;
@@ -6422,6 +6621,15 @@ append_contour (Printer          *p,
       g_string_append (p->str, "rounded-rect {\n");
       p->indentation_level ++;
       append_rounded_rect_param (p, "outline", &rr);
+      p->indentation_level --;
+      _indent (p);
+      g_string_append (p->str, "}\n");
+    }
+  else if (gsk_contour_get_reclipse (contour, &reclipse))
+    {
+      g_string_append (p->str, "rounded-rect {\n");
+      p->indentation_level ++;
+      append_reclipse_param (p, "outline", &reclipse);
       p->indentation_level --;
       _indent (p);
       g_string_append (p->str, "}\n");
@@ -6984,30 +7192,7 @@ render_node_print (Printer       *p,
 
         append_rounded_rect_param (p, "outline", gsk_border_node_get_outline (node));
         append_snap_param (p, "snap", gsk_border_node_get_snap (node));
-
-        if (widths[3] != widths[1])
-          n = 4;
-        else if (widths[2] != widths[0])
-          n = 3;
-        else if (widths[1] != widths[0])
-          n = 2;
-        else if (widths[0] != 1.0)
-          n = 1;
-        else
-          n = 0;
-
-        if (n > 0)
-          {
-            _indent (p);
-            g_string_append (p->str, "widths: ");
-            for (i = 0; i < n; i++)
-              {
-                if (i > 0)
-                  g_string_append_c (p->str, ' ');
-                string_append_double (p->str, widths[i]);
-              }
-            g_string_append (p->str, ";\n");
-          }
+        append_float4_param (p, "widths", widths, 1);
         append_snap_param (p, "border-snap", gsk_border_node_get_border_snap (node));
 
         end_node (p);

@@ -75,7 +75,7 @@ default:
 
 .container.fedora:
   variables:
-    BASE_TAG: '2026-12-08.0'
+    BASE_TAG: '2026-12-31.0'
     FDO_DISTRIBUTION_VERSION: 45
     FDO_DISTRIBUTION_TAG: "x86_64-${BASE_TAG}"
     FDO_DISTRIBUTION_PACKAGES:
@@ -97,6 +97,7 @@ default:
       libasan
       libcloudproviders-devel
       libubsan
+      llvm
       mesa-vulkan-drivers
       meson
       mingw64-filesystem

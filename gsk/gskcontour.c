@@ -28,6 +28,7 @@
 #include "gskstrokeprivate.h"
 #include "gskrectprivate.h"
 #include "gskroundedrectprivate.h"
+#include "gskreclipseprivate.h"
 
 #include <float.h>
 
@@ -2391,72 +2392,95 @@ gsk_contour_get_rect (const GskContour *contour,
 }
 
 /* }}} */
-/* {{{ Rounded Rectangle */
+/* {{{ Reclipse */
 
-typedef struct _GskRoundedRectContour GskRoundedRectContour;
-struct _GskRoundedRectContour
+/* Cut-off points at which we approximate a superellipse by a pair of lines */
+#define RECLIPSE_RECT_EXP 20
+#define RECLIPSE_NOTCH_EXP (1/20.)
+
+typedef struct _GskReclipseContour GskReclipseContour;
+struct _GskReclipseContour
 {
   GskContour contour;
 
-  GskRoundedRect rect;
+  GskReclipse reclipse;
   gboolean ccw;
   gsize n_ops;
 };
 
 static void
-gsk_rounded_rect_contour_copy (const GskContour *contour,
-                               GskContour       *dest)
+gsk_reclipse_contour_copy (const GskContour *contour,
+                           GskContour       *dest)
 {
-  const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
-  GskRoundedRectContour *target = (GskRoundedRectContour *) dest;
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
+  GskReclipseContour *target = (GskReclipseContour *) dest;
 
   *target = *self;
 }
 
 static GskPathFlags
-gsk_rounded_rect_contour_get_flags (const GskContour *contour)
+gsk_reclipse_contour_get_flags (const GskContour *contour)
 {
-  const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
   GskPathFlags flags;
 
   flags = GSK_PATH_CLOSED | GSK_PATH_OBTUSE | GSK_PATH_SMOOTH | GSK_PATH_FLAT;
 
   for (unsigned int i = 0; i < 4; i++)
     {
-      if (self->rect.corner[i].width == 0 || self->rect.corner[i].height == 0)
+      if (self->reclipse.corner[i].width == 0 || self->reclipse.corner[i].height == 0)
         flags &= ~GSK_PATH_SMOOTH;
-      else
+      else if (self->reclipse.exponent[i] > 0 &&
+               self->reclipse.exponent[i] < INFINITY &&
+               self->reclipse.exponent[i] != 1)
         flags &= ~GSK_PATH_FLAT;
+
+      if (self->reclipse.exponent[i] <= 1)
+        flags &= ~(GSK_PATH_OBTUSE | GSK_PATH_SMOOTH);
+      else if (self->reclipse.exponent[i] == INFINITY)
+        flags &= ~GSK_PATH_SMOOTH;
     }
 
   return flags;
 }
 
 static gboolean
-gsk_rounded_rect_contour_get_bounds (const GskContour *contour,
-                                     GskBoundingBox   *bounds)
+gsk_reclipse_contour_get_bounds (const GskContour *contour,
+                                 GskBoundingBox   *bounds)
 {
-  const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
 
-  gsk_bounding_box_init_from_rect (bounds, &self->rect.bounds);
+  gsk_bounding_box_init_from_rect (bounds, &self->reclipse.bounds);
 
   return TRUE;
 }
 
 static gboolean
-gsk_rounded_rect_contour_get_stroke_bounds (const GskContour *contour,
-                                            const GskStroke  *stroke,
-                                            GskBoundingBox   *bounds)
+gsk_reclipse_contour_get_stroke_bounds (const GskContour *contour,
+                                        const GskStroke  *stroke,
+                                        GskBoundingBox   *bounds)
 {
-  const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
-  GskBoundingBox b;
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
 
-  gsk_bounding_box_init_from_rect (&b, &self->rect.bounds);
-  gsk_bounding_box_init (bounds,
-                         &GRAPHENE_POINT_INIT (b.min.x - stroke->line_width,
-                                               b.min.y - stroke->line_width),
-                         &GRAPHENE_POINT_INIT (b.max.x + stroke->line_width,
-                                               b.max.y + stroke->line_width));
+  if (gsk_reclipse_contour_get_flags (contour) & GSK_PATH_OBTUSE)
+    {
+      GskBoundingBox b;
+
+      gsk_bounding_box_init_from_rect (&b, &self->reclipse.bounds);
+      gsk_bounding_box_init (bounds,
+                             &GRAPHENE_POINT_INIT (b.min.x - stroke->line_width,
+                                                   b.min.y - stroke->line_width),
+                             &GRAPHENE_POINT_INIT (b.max.x + stroke->line_width,
+                                                   b.max.y + stroke->line_width));
+    }
+  else
+    {
+      GskPath *path;
+
+      path = convert_to_standard_contour (contour);
+      gsk_path_get_stroke_bounding_box (path, stroke, bounds);
+      gsk_path_unref (path);
+    }
 
   return TRUE;
 }
@@ -2482,30 +2506,192 @@ get_rounded_rect_points (const GskRoundedRect *rect,
 }
 
 static size_t
-rounded_rect_corner_n_ops (const GskRoundedRect *rect,
-                           GskCorner             idx)
+reclipse_corner_n_ops (const GskReclipse *rect,
+                       GskCorner          idx)
 {
+  float k = rect->exponent[idx];
+
   if (rect->corner[idx].width == 0 && rect->corner[idx].height == 0)
     return 0; /* no corner at all */
 
   if (rect->corner[idx].width == 0 || rect->corner[idx].height == 0)
     return 1; /* degenerate corner */
 
-  return 1;
+  if (k == INFINITY)
+    return 2;
+
+  if (k == 0)
+    return 2;
+
+  if (k == 2)
+    return 1; /* ellipse */
+
+  if (k == 1)
+    return 1; /* bevel */
+
+  return 3;
+}
+
+/* The following code emits cubics that approximate a superellipse
+ * quarter.
+ *
+ * The curve connects (sx, sy) to (ex, ey), with tangent directions
+ * (ux, uy) at the start and (vx, vy) at the end. p = 2/k, where k
+ * is the superellipse exponent.
+ */
+static void
+superellipse_arc (const graphene_point_t *s,
+                  const graphene_point_t *e,
+                  const graphene_vec2_t  *u,
+                  const graphene_vec2_t  *v,
+                  float                   p,
+                  unsigned int            n_segments,
+                  GskPathForeachFunc      func,
+                  gpointer                user_data)
+{
+  float ux = graphene_vec2_get_x (u);
+  float uy = graphene_vec2_get_y (u);
+  float vx = graphene_vec2_get_x (v);
+  float vy = graphene_vec2_get_y (v);
+  float ru = (e->x - s->x) * ux + (e->y - s->y) * uy;
+  float rv = (e->x - s->x) * vx + (e->y - s->y) * vy;
+  float dt = (float) (M_PI / 2.0) / n_segments;
+  float cur_x = s->x;
+  float cur_y = s->y;
+  float cur_dx = ux;
+  float cur_dy = uy;
+
+  for (unsigned int i = 0; i < n_segments; i++)
+    {
+      float t1 = (i + 1) * dt;
+      float tm = (i + 0.5) * dt;
+      float next_x, next_y, next_dx, next_dy;
+      float mid_x, mid_y;
+      float vvx, vvy, D, alpha, beta;
+
+      if (i == n_segments - 1)
+        {
+          next_x = e->x;
+          next_y = e->y;
+          next_dx = vx;
+          next_dy = vy;
+        }
+      else
+        {
+          float ss = sin (t1);
+          float cc = cos (t1);
+          float sp = pow (ss, p);
+          float cp = pow (cc, p);
+          float A = pow (ss, p - 1) * cc * ru;
+          float B = pow (cc, p - 1) * ss * rv;
+
+          next_x = s->x + sp * ru * ux + (1 - cp) * rv * vx;
+          next_y = s->y + sp * ru * uy + (1 - cp) * rv * vy;
+          next_dx = A * ux + B * vx;
+          next_dy = A * uy + B * vy;
+        }
+
+      {
+        float spm = pow (sin (tm), p);
+        float cpm = pow (cos (tm), p);
+        mid_x = s->x + spm * ru * ux + (1 - cpm) * rv * vx;
+        mid_y = s->y + spm * ru * uy + (1 - cpm) * rv * vy;
+      }
+
+      vvx = (mid_x - 0.5 * (cur_x + next_x)) / 0.375;
+      vvy = (mid_y - 0.5 * (cur_y + next_y)) / 0.375;
+      D = cur_dx * next_dy - cur_dy * next_dx;
+      alpha = (vvx * next_dy - vvy * next_dx) / D;
+      beta  = (vvx * cur_dy  - vvy * cur_dx)  / D;
+
+      func (GSK_PATH_CUBIC, (graphene_point_t[]) {
+              { cur_x, cur_y },
+              { cur_x + alpha * cur_dx, cur_y + alpha * cur_dy },
+              { next_x - beta * next_dx, next_y - beta * next_dy },
+              { next_x, next_y },
+            },
+            4, 0, user_data);
+
+      cur_x = next_x;
+      cur_y = next_y;
+      cur_dx = next_dx;
+      cur_dy = next_dy;
+    }
 }
 
 static gboolean
-gsk_rounded_rect_contour_foreach (const GskContour   *contour,
-                                  GskPathForeachFunc  func,
-                                  gpointer            user_data)
+emit_superellipse_corner (const graphene_size_t  *corner,
+                          float                   k,
+                          const graphene_point_t  pts[3],
+                          GskPathForeachFunc      func,
+                          gpointer                user_data)
 {
-  const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
+  graphene_vec2_t u, v;
+
+  if (graphene_point_equal (&pts[0], &pts[1]))
+    {
+      if (graphene_point_equal (&pts[1], &pts[2]))
+        return TRUE;
+      else
+        return func (GSK_PATH_LINE, &pts[1], 2, 0.f, user_data);
+    }
+  else if (graphene_point_equal (&pts[1], &pts[2]))
+    return func (GSK_PATH_LINE, &pts[0], 2, 0.f, user_data);
+
+  if (k == 2) /* ellipsis */
+    {
+      return func (GSK_PATH_CONIC, pts, 3, M_SQRT1_2, user_data);
+    }
+
+  if (k == 1) /* bevel */
+    {
+      graphene_point_t pts2[2];
+      pts2[0] = pts[0];
+      pts2[1] = pts[2];
+      return func (GSK_PATH_LINE, pts2, 2, 0.f, user_data);
+    }
+
+  if (k == INFINITY)
+    {
+      return func (GSK_PATH_LINE, &pts[0], 2, 0.f, user_data) &&
+             func (GSK_PATH_LINE, &pts[1], 2, 0.f, user_data);
+    }
+
+  if (k == 0)
+    {
+      graphene_point_t pts2[3];
+      pts2[0] = pts[0];
+      pts2[1].x = pts[2].x + pts[0].x - pts[1].x;
+      pts2[1].y = pts[2].y + pts[0].y - pts[1].y;
+      pts2[2] = pts[2];
+      return func (GSK_PATH_LINE, &pts2[0], 2, 0.f, user_data) &&
+             func (GSK_PATH_LINE, &pts2[1], 2, 0.f, user_data);
+    }
+
+  graphene_vec2_init (&u, pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  graphene_vec2_normalize (&u, &u);
+
+  graphene_vec2_init (&v, pts[2].x - pts[1].x, pts[2].y - pts[1].y);
+  graphene_vec2_normalize (&v, &v);
+
+  superellipse_arc (&pts[0], &pts[2], &u, &v, 2 / k, 3, func, user_data);
+
+  return TRUE;
+}
+
+static gboolean
+gsk_reclipse_contour_foreach (const GskContour   *contour,
+                              GskPathForeachFunc  func,
+                              gpointer            user_data)
+{
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
   graphene_point_t pts[14];
 
-  get_rounded_rect_points (&self->rect, pts);
+  get_rounded_rect_points (&self->reclipse.rect, pts);
   if (self->ccw)
     {
       graphene_point_t p;
+
 #define SWAP(a,b,c) a = b; b = c; c = a;
       SWAP (p, pts[1], pts[11]);
       SWAP (p, pts[2], pts[10]);
@@ -2515,13 +2701,25 @@ gsk_rounded_rect_contour_foreach (const GskContour   *contour,
 #undef SWAP
 
       return func (GSK_PATH_MOVE, &pts[0], 1, 0.f, user_data) &&
-             maybe_emit_conic (&pts[0], M_SQRT1_2, func, user_data) &&
+             emit_superellipse_corner (&self->reclipse.corner[GSK_CORNER_TOP_LEFT],
+                                       self->reclipse.exponent[GSK_CORNER_TOP_LEFT],
+                                       &pts[0],
+                                       func, user_data) &&
              maybe_emit_line (&pts[2], func, user_data) &&
-             maybe_emit_conic (&pts[3], M_SQRT1_2, func, user_data) &&
+             emit_superellipse_corner (&self->reclipse.corner[GSK_CORNER_BOTTOM_LEFT],
+                                       self->reclipse.exponent[GSK_CORNER_BOTTOM_LEFT],
+                                       &pts[3],
+                                       func, user_data) &&
              maybe_emit_line (&pts[5], func, user_data) &&
-             maybe_emit_conic (&pts[6], M_SQRT1_2, func, user_data) &&
+             emit_superellipse_corner (&self->reclipse.corner[GSK_CORNER_BOTTOM_RIGHT],
+                                       self->reclipse.exponent[GSK_CORNER_BOTTOM_RIGHT],
+                                       &pts[6],
+                                       func, user_data) &&
              maybe_emit_line (&pts[8], func, user_data) &&
-             maybe_emit_conic (&pts[9], M_SQRT1_2, func, user_data) &&
+             emit_superellipse_corner (&self->reclipse.corner[GSK_CORNER_TOP_RIGHT],
+                                       self->reclipse.exponent[GSK_CORNER_TOP_RIGHT],
+                                       &pts[9],
+                                       func, user_data) &&
              maybe_emit_line (&pts[11], func, user_data) &&
              func (GSK_PATH_CLOSE, &pts[12], 2, 0.f, user_data);
     }
@@ -2529,64 +2727,76 @@ gsk_rounded_rect_contour_foreach (const GskContour   *contour,
     {
       return func (GSK_PATH_MOVE, &pts[0], 1, 0.f, user_data) &&
              maybe_emit_line (&pts[0], func, user_data) &&
-             maybe_emit_conic (&pts[1], M_SQRT1_2, func, user_data) &&
+             emit_superellipse_corner (&self->reclipse.corner[GSK_CORNER_TOP_RIGHT],
+                                       self->reclipse.exponent[GSK_CORNER_TOP_RIGHT],
+                                       &pts[1],
+                                       func, user_data) &&
              maybe_emit_line (&pts[3], func, user_data) &&
-             maybe_emit_conic (&pts[4], M_SQRT1_2, func, user_data) &&
+             emit_superellipse_corner (&self->reclipse.corner[GSK_CORNER_BOTTOM_RIGHT],
+                                       self->reclipse.exponent[GSK_CORNER_BOTTOM_RIGHT],
+                                       &pts[4],
+                                       func, user_data) &&
              maybe_emit_line (&pts[6], func, user_data) &&
-             maybe_emit_conic (&pts[7], M_SQRT1_2, func, user_data) &&
+             emit_superellipse_corner (&self->reclipse.corner[GSK_CORNER_BOTTOM_LEFT],
+                                       self->reclipse.exponent[GSK_CORNER_BOTTOM_LEFT],
+                                       &pts[7],
+                                       func, user_data) &&
              maybe_emit_line (&pts[9], func, user_data) &&
-             maybe_emit_conic (&pts[10], M_SQRT1_2, func, user_data) &&
+             emit_superellipse_corner (&self->reclipse.corner[GSK_CORNER_TOP_LEFT],
+                                       self->reclipse.exponent[GSK_CORNER_TOP_LEFT],
+                                       &pts[10],
+                                       func, user_data) &&
              func (GSK_PATH_CLOSE, &pts[12], 2, 0.f, user_data);
     }
 }
 
 static GskContour *
-gsk_rounded_rect_contour_reverse (const GskContour *contour)
+gsk_reclipse_contour_reverse (const GskContour *contour)
 {
-  const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
-  GskRoundedRectContour *copy;
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
+  GskReclipseContour *copy;
 
-  copy = g_new0 (GskRoundedRectContour, 1);
-  gsk_rounded_rect_contour_copy (contour, (GskContour *)copy);
+  copy = g_new0 (GskReclipseContour, 1);
+  gsk_reclipse_contour_copy (contour, (GskContour *)copy);
   copy->ccw = !self->ccw;
 
   return (GskContour *) copy;
 }
 
 static int
-gsk_rounded_rect_contour_get_winding (const GskContour       *contour,
-                                      const graphene_point_t *point)
+gsk_reclipse_contour_get_winding (const GskContour       *contour,
+                                  const graphene_point_t *point)
 {
-  const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
 
-  if (gsk_rounded_rect_contains_point (&self->rect, point))
+  if (gsk_reclipse_contains_point (&self->reclipse, point))
     return self->ccw ? -1 : 1;
 
   return 0;
 }
 
 static gsize
-gsk_rounded_rect_contour_get_n_ops (const GskContour *contour)
+gsk_reclipse_contour_get_n_ops (const GskContour *contour)
 {
-  const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
 
   return self->n_ops;
 }
 
 static gboolean
-gsk_rounded_rect_contour_get_closest_point (const GskContour       *contour,
-                                            const graphene_point_t *point,
-                                            float                   threshold,
-                                            GskPathPoint           *result,
-                                            float                  *out_dist)
+gsk_reclipse_contour_get_closest_point (const GskContour       *contour,
+                                        const graphene_point_t *point,
+                                        float                   threshold,
+                                        GskPathPoint           *result,
+                                        float                  *out_dist)
 {
   return contour_get_closest_point (contour, point, threshold, result, out_dist);
 }
 
 static void
-gsk_rounded_rect_contour_get_position (const GskContour   *contour,
-                                       const GskPathPoint *point,
-                                       graphene_point_t   *position)
+gsk_reclipse_contour_get_position (const GskContour   *contour,
+                                   const GskPathPoint *point,
+                                   graphene_point_t   *position)
 {
   GskCurve curve;
 
@@ -2602,12 +2812,12 @@ gsk_rounded_rect_contour_get_position (const GskContour   *contour,
 }
 
 static void
-gsk_rounded_rect_contour_get_tangent (const GskContour   *contour,
-                                      const GskPathPoint *point,
-                                      GskPathDirection    direction,
-                                      graphene_vec2_t    *tangent)
+gsk_reclipse_contour_get_tangent (const GskContour   *contour,
+                                  const GskPathPoint *point,
+                                  GskPathDirection    direction,
+                                  graphene_vec2_t    *tangent)
 {
-  const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
   gsize idx = point->idx;
   float t = point->t;
   GskCurve curve;
@@ -2627,12 +2837,12 @@ gsk_rounded_rect_contour_get_tangent (const GskContour   *contour,
 }
 
 static float
-gsk_rounded_rect_contour_get_curvature (const GskContour   *contour,
-                                        const GskPathPoint *point,
-                                        GskPathDirection    direction,
-                                        graphene_point_t   *center)
+gsk_reclipse_contour_get_curvature (const GskContour   *contour,
+                                    const GskPathPoint *point,
+                                    GskPathDirection    direction,
+                                    graphene_point_t   *center)
 {
-  const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
   GskCurve curve;
   gsize idx = point->idx;
   float t = point->t;
@@ -2650,11 +2860,11 @@ gsk_rounded_rect_contour_get_curvature (const GskContour   *contour,
 }
 
 static void
-gsk_rounded_rect_contour_add_segment (const GskContour   *contour,
-                                      GskPathBuilder     *builder,
-                                      gboolean            emit_move_to,
-                                      const GskPathPoint *start,
-                                      const GskPathPoint *end)
+gsk_reclipse_contour_add_segment (const GskContour   *contour,
+                                  GskPathBuilder     *builder,
+                                  gboolean            emit_move_to,
+                                  const GskPathPoint *start,
+                                  const GskPathPoint *end)
 {
   contour_add_segment (contour, builder, emit_move_to, start, end);
 }
@@ -2663,18 +2873,18 @@ typedef struct
 {
   GskContour *contour;
   gpointer measure_data;
-} RoundedRectMeasureData;
+} ReclipseMeasureData;
 
 static gpointer
-gsk_rounded_rect_contour_init_measure (const GskContour *contour,
-                                       float             tolerance,
-                                       float            *out_length)
+gsk_reclipse_contour_init_measure (const GskContour *contour,
+                                   float             tolerance,
+                                   float            *out_length)
 {
-  RoundedRectMeasureData *data;
+  ReclipseMeasureData *data;
   GskPath *path;
 
   path = convert_to_standard_contour (contour);
-  data = g_new (RoundedRectMeasureData, 1);
+  data = g_new (ReclipseMeasureData, 1);
   data->contour = gsk_contour_dup (gsk_path_get_contour (path, 0));
   data->measure_data = gsk_standard_contour_init_measure (data->contour, tolerance, out_length);
   gsk_path_unref (path);
@@ -2683,10 +2893,10 @@ gsk_rounded_rect_contour_init_measure (const GskContour *contour,
 }
 
 static void
-gsk_rounded_rect_contour_free_measure (const GskContour *contour,
-                                       gpointer          measure_data)
+gsk_reclipse_contour_free_measure (const GskContour *contour,
+                                   gpointer          measure_data)
 {
-  RoundedRectMeasureData *data = measure_data;
+  ReclipseMeasureData *data = measure_data;
 
   gsk_standard_contour_free_measure (data->contour, data->measure_data);
   g_free (data->contour);
@@ -2694,138 +2904,163 @@ gsk_rounded_rect_contour_free_measure (const GskContour *contour,
 }
 
 static void
-gsk_rounded_rect_contour_get_point (const GskContour *contour,
-                                    gpointer          measure_data,
-                                    float             distance,
-                                    GskPathPoint     *result)
+gsk_reclipse_contour_get_point (const GskContour *contour,
+                                gpointer          measure_data,
+                                float             distance,
+                                GskPathPoint     *result)
 {
-  RoundedRectMeasureData *data = measure_data;
+  ReclipseMeasureData *data = measure_data;
 
   gsk_standard_contour_get_point (data->contour, data->measure_data, distance, result);
 }
 
 static float
-gsk_rounded_rect_contour_get_distance (const GskContour   *contour,
-                                       const GskPathPoint *point,
-                                       gpointer            measure_data)
+gsk_reclipse_contour_get_distance (const GskContour   *contour,
+                                   const GskPathPoint *point,
+                                   gpointer            measure_data)
 {
-  RoundedRectMeasureData *data = measure_data;
+  ReclipseMeasureData *data = measure_data;
 
   return gsk_standard_contour_get_distance (data->contour, point, data->measure_data);
 }
 
 static gboolean
-gsk_rounded_rect_contour_equal (const GskContour       *contour1,
-                                const GskContour       *contour2,
-                                const graphene_point_t *offset)
+gsk_reclipse_contour_equal (const GskContour       *contour1,
+                            const GskContour       *contour2,
+                            const graphene_point_t *offset)
 {
-  const GskRoundedRectContour *c1 = (const GskRoundedRectContour *) contour1;
-  const GskRoundedRectContour *c2 = (const GskRoundedRectContour *) contour2;
+  const GskReclipseContour *c1 = (const GskReclipseContour *) contour1;
+  const GskReclipseContour *c2 = (const GskReclipseContour *) contour2;
 
-  return c1->rect.bounds.origin.x + offset->x == c2->rect.bounds.origin.x
-      && c1->rect.bounds.origin.y + offset->y == c2->rect.bounds.origin.y
-      && gsk_size_equal (&c1->rect.bounds.size, &c2->rect.bounds.size)
-      && gsk_size_equal (&c1->rect.corner[0], &c2->rect.corner[0])
-      && gsk_size_equal (&c1->rect.corner[1], &c2->rect.corner[1])
-      && gsk_size_equal (&c1->rect.corner[2], &c2->rect.corner[2])
-      && gsk_size_equal (&c1->rect.corner[3], &c2->rect.corner[3])
+  return c1->reclipse.bounds.origin.x + offset->x == c2->reclipse.bounds.origin.x
+      && c1->reclipse.bounds.origin.y + offset->y == c2->reclipse.bounds.origin.y
+      && gsk_size_equal (&c1->reclipse.bounds.size, &c2->reclipse.bounds.size)
+      && gsk_size_equal (&c1->reclipse.corner[0], &c2->reclipse.corner[0])
+      && gsk_size_equal (&c1->reclipse.corner[1], &c2->reclipse.corner[1])
+      && gsk_size_equal (&c1->reclipse.corner[2], &c2->reclipse.corner[2])
+      && gsk_size_equal (&c1->reclipse.corner[3], &c2->reclipse.corner[3])
+      && c1->reclipse.exponent[0] == c2->reclipse.exponent[0]
+      && c1->reclipse.exponent[1] == c2->reclipse.exponent[1]
+      && c1->reclipse.exponent[2] == c2->reclipse.exponent[2]
+      && c1->reclipse.exponent[3] == c2->reclipse.exponent[3]
       && c1->ccw == c2->ccw;
 }
 
-static const GskContourClass GSK_ROUNDED_RECT_CONTOUR_CLASS =
+static const GskContourClass GSK_RECLIPSE_CONTOUR_CLASS =
 {
-  sizeof (GskRoundedRectContour),
-  "GskRoundedRectContour",
-  gsk_rounded_rect_contour_copy,
+  sizeof (GskReclipseContour),
+  "GskReclipseContour",
+  gsk_reclipse_contour_copy,
   gsk_contour_get_size_default,
-  gsk_rounded_rect_contour_get_flags,
+  gsk_reclipse_contour_get_flags,
   gsk_contour_print_default,
-  gsk_rounded_rect_contour_get_bounds,
-  gsk_rounded_rect_contour_get_bounds,
-  gsk_rounded_rect_contour_get_stroke_bounds,
-  gsk_rounded_rect_contour_foreach,
-  gsk_rounded_rect_contour_reverse,
-  gsk_rounded_rect_contour_get_winding,
-  gsk_rounded_rect_contour_get_n_ops,
-  gsk_rounded_rect_contour_get_closest_point,
-  gsk_rounded_rect_contour_get_position,
-  gsk_rounded_rect_contour_get_tangent,
-  gsk_rounded_rect_contour_get_curvature,
-  gsk_rounded_rect_contour_add_segment,
-  gsk_rounded_rect_contour_init_measure,
-  gsk_rounded_rect_contour_free_measure,
-  gsk_rounded_rect_contour_get_point,
-  gsk_rounded_rect_contour_get_distance,
-  gsk_rounded_rect_contour_equal,
+  gsk_reclipse_contour_get_bounds,
+  gsk_reclipse_contour_get_bounds,
+  gsk_reclipse_contour_get_stroke_bounds,
+  gsk_reclipse_contour_foreach,
+  gsk_reclipse_contour_reverse,
+  gsk_reclipse_contour_get_winding,
+  gsk_reclipse_contour_get_n_ops,
+  gsk_reclipse_contour_get_closest_point,
+  gsk_reclipse_contour_get_position,
+  gsk_reclipse_contour_get_tangent,
+  gsk_reclipse_contour_get_curvature,
+  gsk_reclipse_contour_add_segment,
+  gsk_reclipse_contour_init_measure,
+  gsk_reclipse_contour_free_measure,
+  gsk_reclipse_contour_get_point,
+  gsk_reclipse_contour_get_distance,
+  gsk_reclipse_contour_equal,
 };
 
-static gsize
-rounded_rect_compute_n_ops (const GskRoundedRect *rect)
+static size_t
+reclipse_compute_n_ops (const GskReclipse *reclipse)
 {
   graphene_point_t pts[14];
   gsize n_ops;
 
-  get_rounded_rect_points (rect, pts);
+  get_rounded_rect_points (&reclipse->rect, pts);
 
   n_ops = 2;
 
   if (!graphene_point_equal (&pts[0], &pts[1]))
     n_ops++;
 
-  n_ops += rounded_rect_corner_n_ops (rect, GSK_CORNER_TOP_RIGHT);
+  n_ops += reclipse_corner_n_ops (reclipse, GSK_CORNER_TOP_RIGHT);
 
   if (!graphene_point_equal (&pts[3], &pts[4]))
     n_ops++;
 
-  n_ops += rounded_rect_corner_n_ops (rect, GSK_CORNER_BOTTOM_RIGHT);
+  n_ops += reclipse_corner_n_ops (reclipse, GSK_CORNER_BOTTOM_RIGHT);
 
   if (!graphene_point_equal (&pts[6], &pts[7]))
     n_ops++;
 
-  n_ops += rounded_rect_corner_n_ops (rect, GSK_CORNER_BOTTOM_LEFT);
+  n_ops += reclipse_corner_n_ops (reclipse, GSK_CORNER_BOTTOM_LEFT);
 
   if (!graphene_point_equal (&pts[9], &pts[10]))
     n_ops++;
 
-  n_ops += rounded_rect_corner_n_ops (rect, GSK_CORNER_TOP_LEFT);
+  n_ops += reclipse_corner_n_ops (reclipse, GSK_CORNER_TOP_LEFT);
 
   return n_ops;
 }
 
 GskContour *
-gsk_rounded_rect_contour_new (const GskRoundedRect *rect)
+gsk_reclipse_contour_new (const GskReclipse *reclipse)
 {
-  GskRoundedRectContour *self;
+  GskReclipseContour *self;
 
-  self = g_new0 (GskRoundedRectContour, 1);
+  self = g_new0 (GskReclipseContour, 1);
 
-  self->contour.klass = &GSK_ROUNDED_RECT_CONTOUR_CLASS;
+  self->contour.klass = &GSK_RECLIPSE_CONTOUR_CLASS;
 
-  self->rect = *rect;
-  gsk_rounded_rect_normalize (&self->rect);
+  self->reclipse = *reclipse;
+  gsk_reclipse_normalize (&self->reclipse);
 
-  self->n_ops = rounded_rect_compute_n_ops (&self->rect);
+  self->n_ops = reclipse_compute_n_ops (&self->reclipse);
 
-  self->contour.hash = gsk_size_hash (&self->rect.bounds.size);
-  self->contour.hash ^= gsk_uint_rotate_left (gsk_size_hash (&self->rect.corner[0]), 5);
-  self->contour.hash ^= gsk_uint_rotate_left (gsk_size_hash (&self->rect.corner[1]), 12);
-  self->contour.hash ^= gsk_uint_rotate_left (gsk_size_hash (&self->rect.corner[2]), 19);
-  self->contour.hash ^= gsk_uint_rotate_left (gsk_size_hash (&self->rect.corner[3]), 26);
+  self->contour.hash = gsk_size_hash (&self->reclipse.bounds.size);
+  self->contour.hash ^= gsk_uint_rotate_left (gsk_size_hash (&self->reclipse.corner[0]), 5);
+  self->contour.hash ^= gsk_uint_rotate_left (gsk_size_hash (&self->reclipse.corner[1]), 12);
+  self->contour.hash ^= gsk_uint_rotate_left (gsk_size_hash (&self->reclipse.corner[2]), 19);
+  self->contour.hash ^= gsk_uint_rotate_left (gsk_size_hash (&self->reclipse.corner[3]), 26);
   self->contour.hash ^= GPOINTER_TO_UINT (self->contour.klass);
+  self->contour.hash ^= gsk_uint_rotate_left (gsk_float_hash (self->reclipse.exponent[0]), 7);
+  self->contour.hash ^= gsk_uint_rotate_left (gsk_float_hash (self->reclipse.exponent[1]), 14);
+  self->contour.hash ^= gsk_uint_rotate_left (gsk_float_hash (self->reclipse.exponent[2]), 21);
+  self->contour.hash ^= gsk_uint_rotate_left (gsk_float_hash (self->reclipse.exponent[3]), 28);
 
   return (GskContour *) self;
+}
+
+gboolean
+gsk_contour_get_reclipse (const GskContour *contour,
+                          GskReclipse      *reclipse)
+{
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
+
+  if (contour->klass != &GSK_RECLIPSE_CONTOUR_CLASS)
+    return FALSE;
+
+  *reclipse = self->reclipse;
+
+  return TRUE;
 }
 
 gboolean
 gsk_contour_get_rounded_rect (const GskContour *contour,
                               GskRoundedRect   *rect)
 {
-  const GskRoundedRectContour *self = (const GskRoundedRectContour *) contour;
+  const GskReclipseContour *self = (const GskReclipseContour *) contour;
 
-  if (contour->klass != &GSK_ROUNDED_RECT_CONTOUR_CLASS)
+  if (contour->klass != &GSK_RECLIPSE_CONTOUR_CLASS)
     return FALSE;
 
-  *rect = self->rect;
+  if (!gsk_reclipse_is_elliptical (&self->reclipse))
+    return FALSE;
+
+  *rect = *(GskRoundedRect *) &self->reclipse;
 
   return TRUE;
 }
