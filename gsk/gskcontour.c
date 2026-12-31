@@ -2019,10 +2019,15 @@ struct _GskRectContour
 {
   GskContour contour;
 
-  float x;
-  float y;
-  float width;
-  float height;
+  union {
+    struct {
+      float x;
+      float y;
+      float width;
+      float height;
+    };
+    graphene_rect_t rect;
+  };
 
   gsize n_ops;
 };
@@ -2054,7 +2059,7 @@ gsk_rect_contour_print (const GskContour *contour,
 {
   const GskRectContour *self = (const GskRectContour *) contour;
 
-  _g_string_append_point (string, "M ", &GRAPHENE_POINT_INIT (self->x, self->y));
+  _g_string_append_point (string, "M ", &self->rect.origin);
   _g_string_append_float (string, " h ", self->width);
   _g_string_append_float (string, " v ", self->height);
   _g_string_append_float (string, " h ", - self->width);
@@ -2067,9 +2072,7 @@ gsk_rect_contour_get_bounds (const GskContour *contour,
 {
   const GskRectContour *self = (const GskRectContour *) contour;
 
-  gsk_bounding_box_init (bounds,
-                         &GRAPHENE_POINT_INIT (self->x, self->y),
-                         &GRAPHENE_POINT_INIT (self->x + self->width, self->y + self->height));
+  gsk_bounding_box_init_from_rect (bounds, &self->rect);
 
   return TRUE;
 }
@@ -2082,8 +2085,7 @@ gsk_rect_contour_get_stroke_bounds (const GskContour *contour,
   const GskRectContour *self = (const GskRectContour *) contour;
   graphene_rect_t rect;
 
-  graphene_rect_init (&rect, self->x, self->y, self->width, self->height);
-  graphene_rect_inset (&rect, - 0.5 * stroke->line_width, - 0.5 * stroke->line_width);
+  graphene_rect_inset_r (&self->rect, - 0.5 * stroke->line_width, - 0.5 * stroke->line_width, &rect);
   gsk_bounding_box_init_from_rect (bounds, &rect);
 
   return TRUE;
@@ -2126,11 +2128,8 @@ gsk_rect_contour_get_winding (const GskContour       *contour,
                               const graphene_point_t *point)
 {
   const GskRectContour *self = (const GskRectContour *) contour;
-  graphene_rect_t rect;
 
-  graphene_rect_init (&rect, self->x, self->y, self->width, self->height);
-
-  if (graphene_rect_contains_point (&rect, point))
+  if (graphene_rect_contains_point (&self->rect, point))
     {
       if ((self->width < 0) != (self->height < 0))
         return -1;
