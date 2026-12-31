@@ -36,9 +36,9 @@ static inline GskBoundingBox *
 gsk_bounding_box_init_from_rect (GskBoundingBox        *self,
                                  const graphene_rect_t *bounds)
 {
-  self->min = bounds->origin;
-  self->max.x = bounds->origin.x + bounds->size.width;
-  self->max.y = bounds->origin.y + bounds->size.height;
+  graphene_rect_get_top_left (bounds, &self->min);
+  graphene_rect_get_bottom_right (bounds, &self->max);
+
   return self;
 }
 
