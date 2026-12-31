@@ -2444,21 +2444,6 @@ gsk_rounded_rect_contour_get_bounds (const GskContour *contour,
 }
 
 static gboolean
-gsk_rounded_rect_contour_get_tight_bounds (const GskContour *contour,
-                                           GskBoundingBox   *bounds)
-{
-  GskPath *path;
-  graphene_rect_t b;
-  gboolean ret;
-
-  path = convert_to_standard_contour (contour);
-  ret = gsk_path_get_tight_bounds (path, &b);
-  gsk_bounding_box_init_from_rect (bounds, &b);
-  gsk_path_unref (path);
-
-  return ret;
-}
-static gboolean
 gsk_rounded_rect_contour_get_stroke_bounds (const GskContour *contour,
                                             const GskStroke  *stroke,
                                             GskBoundingBox   *bounds)
@@ -2756,7 +2741,7 @@ static const GskContourClass GSK_ROUNDED_RECT_CONTOUR_CLASS =
   gsk_rounded_rect_contour_get_flags,
   gsk_contour_print_default,
   gsk_rounded_rect_contour_get_bounds,
-  gsk_rounded_rect_contour_get_tight_bounds,
+  gsk_rounded_rect_contour_get_bounds,
   gsk_rounded_rect_contour_get_stroke_bounds,
   gsk_rounded_rect_contour_foreach,
   gsk_rounded_rect_contour_reverse,
