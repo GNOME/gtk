@@ -1026,7 +1026,7 @@ gsk_rounded_rect_to_string (const GskRoundedRect *self)
 /*< private >
  * gsk_rounded_rect_get_largest_cover:
  * @self: the rounded rectangle to intersect with
- * @rect: the rectangle to intersect
+ * @clip: the rectangle to intersect
  * @result: (out caller-allocates): The resulting rectangle
  *
  * Computes the largest rectangle that is fully covered by both
@@ -1043,7 +1043,7 @@ gsk_rounded_rect_to_string (const GskRoundedRect *self)
  */
 gboolean
 gsk_rounded_rect_get_largest_cover (const GskRoundedRect  *self,
-                                    const graphene_rect_t *rect,
+                                    const graphene_rect_t *clip,
                                     graphene_rect_t       *result)
 {
   graphene_rect_t wide, high;
@@ -1055,14 +1055,14 @@ gsk_rounded_rect_get_largest_cover (const GskRoundedRect  *self,
   end = MAX(self->corner[GSK_CORNER_BOTTOM_LEFT].height, self->corner[GSK_CORNER_BOTTOM_RIGHT].height);
   wide.size.height -= MIN (wide.size.height, start + end);
   wide.origin.y += start;
-  empty_wide = !gsk_rect_intersection (&wide, rect, &wide);
+  empty_wide = !gsk_rect_intersection (&wide, clip, &wide);
 
   high = self->bounds;
   start = MAX(self->corner[GSK_CORNER_TOP_LEFT].width, self->corner[GSK_CORNER_BOTTOM_LEFT].width);
   end = MAX(self->corner[GSK_CORNER_TOP_RIGHT].width, self->corner[GSK_CORNER_BOTTOM_RIGHT].width);
   high.size.width -= MIN (high.size.width, start + end);
   high.origin.x += start;
-  empty_high = !gsk_rect_intersection (&high, rect, &high);
+  empty_high = !gsk_rect_intersection (&high, clip, &high);
 
   if (empty_wide && empty_high)
     return FALSE;
