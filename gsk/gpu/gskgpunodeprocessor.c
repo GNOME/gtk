@@ -4056,10 +4056,7 @@ gsk_gpu_node_processor_add_fill_node (GskNodeWalker    *walker,
                                            &mask_rect,
                                            &cache_color);
   if (mask_image == NULL)
-    {
-      gdk_color_finish (&cache_color);
-      return;
-    }
+    return;
 
   if (color)
     {
