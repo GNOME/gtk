@@ -48,16 +48,16 @@ struct _GskReclipse
     (GskReclipse) { .rect = GSK_ROUNDED_RECT_INIT (_x,_y,_w,_h), \
                     .exponent = { 2, 2, 2, 2 } }
 
-#define GSK_RECLIPSE_INIT_UNIFORM(rect,exp) \
-    (GskReclipse) { .rect = *rect, \
-                    .exponent = { exp, exp, exp, exp } }
+#define GSK_RECLIPSE_INIT_UNIFORM(rr,exp) \
+    (GskReclipse) { .rect = *(rr), \
+                    .exponent = { (exp), (exp), (exp), (exp) } }
 
-#define GSK_RECLIPSE_INIT_FROM_ROUNDED_RECT(rect,exp) \
-    (GskReclipse) { .rect = *rect, \
-                    .exponent[0] = exp[0], \
-                    .exponent[1] = exp[1], \
-                    .exponent[2] = exp[2], \
-                    .exponent[3] = exp[3] }
+#define GSK_RECLIPSE_INIT_FROM_ROUNDED_RECT(rr,exp) \
+    (GskReclipse) { .rect = *(rr), \
+                    .exponent[0] = (exp)[0], \
+                    .exponent[1] = (exp)[1], \
+                    .exponent[2] = (exp)[2], \
+                    .exponent[3] = (exp)[3] }
 
 GskReclipse * gsk_reclipse_init                 (GskReclipse            *self,
                                                  const graphene_rect_t  *bounds,
