@@ -69,3 +69,13 @@ fill {
   }
   fill-rule: winding;
 }
+fill {
+  child: color {
+    bounds: 10 10 20 30;
+    color: rgb(255,0,204);
+  }
+  path: rounded-rect {
+    outline: 10 10 20 30 / 4 / 6 / 8;
+  }
+  fill-rule: winding;
+}

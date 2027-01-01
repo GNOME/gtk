@@ -4063,18 +4063,20 @@ parse_contour (GtkCssParser *parser,
     }
   else if (gtk_css_parser_has_number (parser))
     {
-      GskRoundedRect rect = GSK_ROUNDED_RECT_INIT (0, 0, 50, 50);
+      GskReclipse reclipse = GSK_RECLIPSE_INIT (0, 0, 50, 50);
       GskPathBuilder *builder;
 
-      if (!parse_rounded_rect (parser, context, &rect))
+      if (!parse_reclipse (parser, context, &reclipse))
         return FALSE;
 
       builder = gsk_path_builder_new ();
 
-      if (gsk_rounded_rect_is_rectilinear (&rect))
-        gsk_path_builder_add_rect (builder, &rect.bounds);
+      if (gsk_rounded_rect_is_rectilinear (&reclipse.rect))
+        gsk_path_builder_add_rect (builder, &reclipse.bounds);
+      else if (gsk_reclipse_is_elliptical (&reclipse))
+        gsk_path_builder_add_rounded_rect (builder, &reclipse.rect);
       else
-        gsk_path_builder_add_rounded_rect (builder, &rect);
+        gsk_path_builder_add_reclipse (builder, &reclipse);
 
       return gsk_path_builder_free_to_path (builder);
     }
