@@ -490,12 +490,18 @@ gtk_css_value_number_print (const GtkCssValue *value,
         if (isinf (value->dimension.value))
           {
             if (value->dimension.value > 0)
-              g_string_append (string, "infinite");
+              g_string_append (string, "infinity");
             else
-              g_string_append (string, "-infinite");
+              g_string_append (string, "-infinity");
           }
         else if (isnan (value->dimension.value))
-          g_string_append (string, "NaN");
+          {
+            g_string_append (string, "NaN");
+          }
+        else if (value->dimension.value == DBL_MAX) /* used for animation-iteration-count infinite */
+          {
+              g_string_append (string, "infinite");
+          }
         else
           {
             g_ascii_dtostr (buf, sizeof (buf), value->dimension.value);

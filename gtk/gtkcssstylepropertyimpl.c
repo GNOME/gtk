@@ -767,7 +767,7 @@ static GtkCssValue *
 iteration_count_parse_one (GtkCssParser *parser)
 {
   if (gtk_css_parser_try_ident (parser, "infinite"))
-    return gtk_css_number_value_new (HUGE_VAL, GTK_CSS_NUMBER);
+    return gtk_css_number_value_new (DBL_MAX, GTK_CSS_NUMBER);
 
   return gtk_css_number_value_parse (parser, GTK_CSS_PARSE_NUMBER | GTK_CSS_POSITIVE_ONLY);
 }
