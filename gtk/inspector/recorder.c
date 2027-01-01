@@ -1443,19 +1443,22 @@ G_GNUC_END_IGNORE_DEPRECATIONS
 
     case GSK_INSET_SHADOW_NODE:
       {
+        const GskRoundedRect *outline = gsk_inset_shadow_node_get_outline (node);
         const GdkColor *color = gsk_inset_shadow_node_get_gdk_color (node);
         float dx = gsk_inset_shadow_node_get_dx (node);
         float dy = gsk_inset_shadow_node_get_dy (node);
         float spread = gsk_inset_shadow_node_get_spread (node);
         float radius = gsk_inset_shadow_node_get_blur_radius (node);
+        char *s = gsk_rounded_rect_to_string (outline);
 
-        add_color_row (store, "Color", color);
-
-        add_text_row (store, "Offset", "%.2f %.2f", dx, dy);
+        add_text_row (store, "Outline", "%s", s);
         add_snap_row (store, "Snap", gsk_inset_shadow_node_get_snap (node));
-
+        add_color_row (store, "Color", color);
+        add_text_row (store, "Offset", "%.2f %.2f", dx, dy);
         add_float_row (store, "Spread", spread);
         add_float_row (store, "Radius", radius);
+
+        g_free (s);
       }
       break;
 
@@ -1467,18 +1470,16 @@ G_GNUC_END_IGNORE_DEPRECATIONS
         float dy = gsk_outset_shadow_node_get_dy (node);
         float spread = gsk_outset_shadow_node_get_spread (node);
         float radius = gsk_outset_shadow_node_get_blur_radius (node);
-        float rect[12];
+        char *s = gsk_rounded_rect_to_string (outline);
 
-        gsk_rounded_rect_to_float (outline, graphene_point_zero (), rect);
-        add_rect_row (store, "Outline", &outline->bounds);
+        add_text_row (store, "Outline", "%s", s);
         add_snap_row (store, "Snap", gsk_outset_shadow_node_get_snap (node));
-
         add_color_row (store, "Color", color);
-
         add_text_row (store, "Offset", "%.2f %.2f", dx, dy);
-
         add_float_row (store, "Spread", spread);
         add_float_row (store, "Radius", radius);
+
+        g_free (s);
       }
       break;
 
@@ -1540,13 +1541,12 @@ G_GNUC_END_IGNORE_DEPRECATIONS
     case GSK_ROUNDED_CLIP_NODE:
       {
         const GskRoundedRect *clip = gsk_rounded_clip_node_get_clip (node);
-        add_rect_row (store, "Clip", &clip->bounds);
+        char *s = gsk_rounded_rect_to_string (clip);
+
+        add_text_row (store, "Clip", "%s", s);
         add_snap_row (store, "Snap", gsk_rounded_clip_node_get_snap (node));
 
-        add_text_row (store, "Top Left Corner Size", "%.2f x %.2f", clip->corner[0].width, clip->corner[0].height);
-        add_text_row (store, "Top Right Corner Size", "%.2f x %.2f", clip->corner[1].width, clip->corner[1].height);
-        add_text_row (store, "Bottom Right Corner Size", "%.2f x %.2f", clip->corner[2].width, clip->corner[2].height);
-        add_text_row (store, "Bottom Left Corner Size", "%.2f x %.2f", clip->corner[3].width, clip->corner[3].height);
+        g_free (s);
       }
       break;
 

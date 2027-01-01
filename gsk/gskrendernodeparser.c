@@ -5473,6 +5473,14 @@ append_rounded_rect (GString              *str,
     }
 }
 
+char *
+gsk_rounded_rect_to_string (const GskRoundedRect *rect)
+{
+  GString *s = g_string_new ("");
+  append_rounded_rect (s, rect);
+  return g_string_free (s, FALSE);
+}
+
 static void
 append_reclipse (GString           *str,
                  const GskReclipse *r)
@@ -5534,6 +5542,14 @@ append_reclipse (GString           *str,
             }
         }
     }
+}
+
+char *
+gsk_reclipse_to_string (const GskReclipse *reclipse)
+{
+  GString *s = g_string_new ("");
+  append_reclipse (s, reclipse);
+  return g_string_free (s, FALSE);
 }
 
 static void

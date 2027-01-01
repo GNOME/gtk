@@ -79,5 +79,6 @@ gboolean      gsk_reclipse_get_largest_cover    (const GskReclipse      *self,
                                                  const graphene_rect_t  *clip,
                                                  graphene_rect_t        *result) G_GNUC_WARN_UNUSED_RESULT;
 
+char *        gsk_reclipse_to_string            (const GskReclipse      *self) G_GNUC_MALLOC;
 
 G_END_DECLS
