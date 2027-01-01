@@ -32,11 +32,11 @@ d {
 e {
   margin-bottom: NaN;
   margin-left: NaN;
-  margin-right: infinite;
+  margin-right: infinity;
   margin-top: 0;
   padding-bottom: 0;
-  padding-left: infinite;
-  padding-right: -infinite;
+  padding-left: infinity;
+  padding-right: -infinity;
   padding-top: 0;
 }
 

@@ -730,7 +730,8 @@ gsk_path_classify (GskPath     *path,
   size_t n_ops;
   size_t n_points;
 
-  memset (reclipse, 0, sizeof (GskReclipse));
+  memset (&reclipse->rect, 0, sizeof (GskRoundedRect));
+  reclipse->exponent[0] = reclipse->exponent[1] = reclipse->exponent[2] = reclipse->exponent[3] = 2;
 
   n_contours = gsk_path_get_n_contours (path);
 
