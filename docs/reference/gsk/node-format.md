@@ -195,7 +195,7 @@ The syntax for paths is as follows:
 Paths can reference a previously defined path by name just like textures can.
 When defining a named path, the long syntax must be used even when specifying a path with a single contour.
 
-    contour: <string> | <rounded-rect> | rect { … } | rounded-rect { … } | circle { … }
+    contour: <string> | <gen-rounded-rect> | rect { … } | rounded-rect { … } | circle { … }
 
 The string uses SVG path syntax.
 The rounded-rect can be used as a shortcut for specifying a rounded rectangle
@@ -204,9 +204,9 @@ The rounded-rect can be used as a shortcut for specifying a rounded rectangle
 
 The following properties can be set for rect contours:
 
-| property    | syntax           | default                | printed     |
-| ----------- | ---------------- | ---------------------- | ----------- |
-| outline     | `<rect>`         | 0 0 50 50              | always      |
+| property    | syntax               | default            | printed     |
+| ----------- | -------------------- | ------------------ | ----------- |
+| outline     | `<rect>`             | 0 0 50 50          | always      |
 
 The following properties can be set for rounded-rect contours:
 
@@ -216,10 +216,10 @@ The following properties can be set for rounded-rect contours:
 
 The following properties can be set for circle contours:
 
-| property    | syntax           | default                | printed     |
-| ----------- | ---------------- | ---------------------- | ----------- |
-| center      | `<point>`        | 10 10                  | always      |
-| radius      | `<boolean>`      | 10                     | always      |
+| property    | syntax               | default            | printed     |
+| ----------- | -------------------- | ------------------ | ----------- |
+| center      | `<point>`            | 10 10              | always      |
+| radius      | `<boolean>`          | 10                 | always      |
 
 # Snapping
 
