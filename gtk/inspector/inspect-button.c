@@ -68,6 +68,8 @@ find_widget_at_pointer (GdkDevice *device)
 static void
 clear_flash (GtkInspectorWindow *iw)
 {
+  g_clear_handle_id (&iw->flash_cnx, g_source_remove);
+
   if (iw->flash_overlay)
     {
       gtk_inspector_window_remove_overlay (iw, iw->flash_overlay);
@@ -201,8 +203,8 @@ on_flash_timeout (GtkInspectorWindow *iw)
 
   if (iw->flash_count == 6)
     {
-      clear_flash (iw);
       iw->flash_cnx = 0;
+      clear_flash (iw);
 
       return G_SOURCE_REMOVE;
     }
@@ -216,8 +218,6 @@ gtk_inspector_flash_widget (GtkInspectorWindow *iw,
 {
   if (!gtk_widget_get_visible (widget) || !gtk_widget_get_mapped (widget))
     return;
-
-  g_clear_handle_id (&iw->flash_cnx, g_source_remove);
 
   start_flash (iw, widget);
   iw->flash_cnx = g_timeout_add (150, (GSourceFunc) on_flash_timeout, iw);
