@@ -421,7 +421,7 @@ gdk_rgba_to_string (const GdkRGBA *rgba)
  *
  * Appends a representation of @rgba to @string.
  *
- * Returns: A newly allocated text string
+ * Returns: (transfer none): The same @string passed in
  *
  * Since: 4.22
  */
