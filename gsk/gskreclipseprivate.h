@@ -64,6 +64,14 @@ GskReclipse * gsk_reclipse_init                 (GskReclipse            *self,
                                                  const graphene_size_t   corner[4],
                                                  float                   exponent[4]);
 
+GskReclipse * gsk_reclipse_init_copy            (GskReclipse            *self,
+                                                 const GskReclipse      *reclipse);
+GskReclipse * gsk_reclipse_init_from_rect       (GskReclipse            *self,
+                                                 const graphene_rect_t  *rect);
+GskReclipse * gsk_reclipse_init_from_ellipse    (GskReclipse            *self,
+                                                 const graphene_point_t *center,
+                                                 float                   rx,
+                                                 float                   ry);
 GskReclipse * gsk_reclipse_normalize            (GskReclipse            *self);
 
 gboolean      gsk_reclipse_is_rectilinear       (const GskReclipse      *self) G_GNUC_PURE;

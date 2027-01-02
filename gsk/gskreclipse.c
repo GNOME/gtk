@@ -43,16 +43,63 @@ gsk_reclipse_init (GskReclipse           *self,
                    const graphene_size_t  corner[4],
                    float                  exponent[4])
 {
-  gsk_rounded_rect_init ((GskRoundedRect *) self,
-                         bounds,
-                         &corner[GSK_CORNER_TOP_LEFT],
-                         &corner[GSK_CORNER_TOP_RIGHT],
-                         &corner[GSK_CORNER_BOTTOM_RIGHT],
-                         &corner[GSK_CORNER_BOTTOM_LEFT]);
+  self->bounds = *bounds;
+  self->corner[GSK_CORNER_TOP_LEFT] = corner[GSK_CORNER_TOP_LEFT];
+  self->corner[GSK_CORNER_TOP_RIGHT] = corner[GSK_CORNER_TOP_RIGHT];
+  self->corner[GSK_CORNER_BOTTOM_RIGHT] = corner[GSK_CORNER_BOTTOM_RIGHT];
+  self->corner[GSK_CORNER_BOTTOM_LEFT] = corner[GSK_CORNER_BOTTOM_LEFT];
   self->exponent[GSK_CORNER_TOP_LEFT] = exponent[GSK_CORNER_TOP_LEFT];
   self->exponent[GSK_CORNER_TOP_RIGHT] = exponent[GSK_CORNER_TOP_RIGHT];
   self->exponent[GSK_CORNER_BOTTOM_RIGHT] = exponent[GSK_CORNER_BOTTOM_RIGHT];
   self->exponent[GSK_CORNER_BOTTOM_LEFT] = exponent[GSK_CORNER_BOTTOM_LEFT];
+
+  return self;
+}
+
+GskReclipse *
+gsk_reclipse_init_copy (GskReclipse       *self,
+                        const GskReclipse *reclipse)
+{
+  *self = *reclipse;
+
+  return self;
+}
+
+GskReclipse *
+gsk_reclipse_init_from_rect (GskReclipse           *self,
+                             const graphene_rect_t *rect)
+{
+  self->bounds = *rect;
+  self->corner[GSK_CORNER_TOP_LEFT] = (graphene_size_t) { 0, 0 };
+  self->corner[GSK_CORNER_TOP_RIGHT] = (graphene_size_t) { 0, 0 };
+  self->corner[GSK_CORNER_BOTTOM_RIGHT] = (graphene_size_t) { 0, 0 };
+  self->corner[GSK_CORNER_BOTTOM_LEFT] = (graphene_size_t) { 0, 0 };
+  self->exponent[GSK_CORNER_TOP_LEFT] = 2;
+  self->exponent[GSK_CORNER_TOP_RIGHT] = 2;
+  self->exponent[GSK_CORNER_BOTTOM_RIGHT] = 2;
+  self->exponent[GSK_CORNER_BOTTOM_LEFT] = 2;
+
+  return self;
+}
+
+GskReclipse *
+gsk_reclipse_init_from_ellipse (GskReclipse            *self,
+                                const graphene_point_t *center,
+                                float                   rx,
+                                float                   ry)
+{
+  self->bounds.origin.x = center->x - rx;
+  self->bounds.origin.y = center->y - ry;
+  self->bounds.size.width = 2 * rx;
+  self->bounds.size.height = 2 * ry;
+  self->corner[GSK_CORNER_TOP_LEFT] = (graphene_size_t) { rx, ry };
+  self->corner[GSK_CORNER_TOP_RIGHT] = (graphene_size_t) { rx, ry };
+  self->corner[GSK_CORNER_BOTTOM_RIGHT] = (graphene_size_t) { rx, ry };
+  self->corner[GSK_CORNER_BOTTOM_LEFT] = (graphene_size_t) { rx, ry };
+  self->exponent[GSK_CORNER_TOP_LEFT] = 2;
+  self->exponent[GSK_CORNER_TOP_RIGHT] = 2;
+  self->exponent[GSK_CORNER_BOTTOM_RIGHT] = 2;
+  self->exponent[GSK_CORNER_BOTTOM_LEFT] = 2;
 
   return self;
 }
